@@ -36,17 +36,16 @@ export const CLUE_CARDS = [
   { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
 ];
 
-// Free play: how many BRAND NEW dishes (2 API requests each) one player may
-// fetch per day. Dishes already saved in Firestore are always free to play.
-// Our free Spoonacular key only has 50 points per day, shared by everyone!
-export const FREE_PLAY_NEW_DISHES_PER_DAY = 3;
-
-// The dish list grows a little every day: the first player of the day fetches
-// NAME_PAGES_PER_DAY more pages of 100 popular main courses (≈ 2 points each),
-// until we have MAX_DISH_NAMES. Spoonacular stops at offset 900, so 1000 is
-// the most one search can give.
-export const NAME_PAGES_PER_DAY = 3;
+// Our dish database grows every day (see dishCacheSource.js). Playing never
+// uses the API; ALL our 50 points/day go into this:
+//   - one search for 100 more dishes with info (≈ 4.5 points), until we have
+//     MAX_DISH_NAMES (Spoonacular stops at offset 900, so 1000 is the most
+//     one search can give)
+//   - prices for PRICED_DISHES_PER_DAY dishes (1 point each), which makes
+//     them playable
+// 4.5 + 40 ≈ 45 points, a little below 50 so a retry or a test still fits.
 export const MAX_DISH_NAMES = 1000;
+export const PRICED_DISHES_PER_DAY = 40;
 
 // Options shown on the Free play screen (Spoonacular accepts these values).
 export const CUISINE_OPTIONS = [

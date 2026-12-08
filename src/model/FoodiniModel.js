@@ -25,12 +25,11 @@ import {
   computeStreak,
   computeStats,
   suggestDishNames,
-  pickUnusedDish,
+  pickDish,
 } from "./gameLogic.js";
-import { START_BUDGET, FREE_PLAY_NEW_DISHES_PER_DAY } from "./gameRules.js";
-import { findRandomDish, fetchDishById } from "../services/foodSource.js";
+import { START_BUDGET } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
-import { getDishNames, findCachedDish, rememberDish } from "../services/dishCacheSource.js";
+import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
 import { saveDailyScore, getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
 
 // A fresh, empty game. "mode" is "daily" or "free".
@@ -68,9 +67,6 @@ export const model = {
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
-  // How many NEW dishes (= API requests) this player fetched for free play today.
-  // Saved in Firestore, so reloading doesn't reset it. Protects our API quota.
-  freeFetches: { dateKey: "", count: 0 },
 
   // ===== Guess box ===========================================================
   guessText: "",
@@ -120,9 +116,12 @@ export const model = {
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
     return suggestDishNames(names, this.guessText, 6);
   },
-  get freePlayNewDishesLeft() {
-    const usedToday = this.freeFetches.dateKey === todayKey() ? this.freeFetches.count : 0;
-    return Math.max(0, FREE_PLAY_NEW_DISHES_PER_DAY - usedToday);
+  // How many dishes in our database are ready to play (shown on Free play).
+  get readyDishCount() {
+    function isReadyCB(entry) {
+      return entry.ready;
+    }
+    return (this.dishNamesPromiseState.data || []).filter(isReadyCB).length;
   },
   get streak() {
     return computeStreak(this.history, this.today);
@@ -162,17 +161,13 @@ export const model = {
   // Loads the guess-box names once per visit (from Firestore, see dishCacheSource.js).
   loadDishNames() {
     if (this.dishNamesPromiseState.promise) return;
-    resolvePromise(getDishNames(), this.dishNamesPromiseState);
+    resolvePromise(getDishList(), this.dishNamesPromiseState);
   },
 
-  // Free play saves API points: first we look for a dish that is already saved
-  // in Firestore (and that you haven't played, and isn't today's daily dish).
-  // Only if there is none do we fetch a new one, max a few times per day:
-  // a random unplayed dish from our stored name list (the same list the daily
-  // dish comes from), or, when filters are set, a Spoonacular search (the
-  // name list doesn't know cuisines or diets).
+  // Free play never uses the API: it picks a random dish from our own database
+  // that you haven't played (and that isn't today's daily dish) and that
+  // matches the filters. The database grows every day (dishCacheSource.js).
   startFreeGame() {
-    const theModel = this;
     const filters = { ...this.freePlayFilters };
     function playedIdCB(entry) {
       return entry.dishId;
@@ -180,33 +175,19 @@ export const model = {
     const excludeIds = this.history.map(playedIdCB);
     if (this.dailyDishPromiseState.data) excludeIds.push(this.dailyDishPromiseState.data.id);
 
-    function fetchNewDishIfNeededACB(cachedDish) {
-      if (cachedDish) return cachedDish;
-      if (theModel.freePlayNewDishesLeft <= 0) {
+    function pickACB(list) {
+      const choice = pickDish(list, excludeIds, filters, Math.random());
+      if (!choice) {
         throw new Error(
-          "You have played every saved dish with these filters, and today's new dishes are used up. Try other filters, or come back tomorrow!",
+          "No dish in our database fits these filters yet (or you played them all). The database grows every day, so try other filters or come back tomorrow!",
         );
       }
-      const today = todayKey();
-      const usedToday = theModel.freeFetches.dateKey === today ? theModel.freeFetches.count : 0;
-      theModel.freeFetches = { dateKey: today, count: usedToday + 1 };
-      function rememberACB(newDish) {
-        rememberDish(newDish).catch(console.error); // next players can reuse it
-        return newDish;
-      }
-      function pickFromNameListACB(names) {
-        const choice = pickUnusedDish(names, excludeIds, Math.random());
-        if (!choice) return findRandomDish(filters); // played them all!
-        return fetchDishById(choice.id);
-      }
-      const hasFilters = filters.cuisine || filters.diet;
-      const newDish = hasFilters ? findRandomDish(filters) : getDishNames().then(pickFromNameListACB);
-      return newDish.then(rememberACB);
+      return getSavedDish(choice.id);
     }
 
     this.activeMode = "free";
     this.freeGame = newGameProgress("free", todayKey());
-    resolvePromise(findCachedDish(filters, excludeIds).then(fetchNewDishIfNeededACB), this.freeDishPromiseState);
+    resolvePromise(getDishList().then(pickACB), this.freeDishPromiseState);
     this.clearGuessBox();
   },
 

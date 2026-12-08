@@ -342,14 +342,22 @@ export function makeResultChartData(stats) {
   ];
 }
 
-// Today's dish: a random name from the list that has never been a daily dish.
-// randomNumber is Math.random() (passed in, so tests can choose it).
-// Returns null when every dish has been used.
-export function pickUnusedDish(names, usedIds, randomNumber) {
-  function isUnusedCB(name) {
-    return !usedIds.includes(name.id);
+// Picks a random PLAYABLE dish from our database list (see dishCacheSource.js)
+// that is not in excludeIds and matches the filters ({ cuisine, diet }, ""
+// means any). Used for the daily dish (excludeIds = old daily dishes) and free
+// play (excludeIds = dishes you played). randomNumber is Math.random(), passed
+// in so tests can choose it. Returns null when nothing fits.
+export function pickDish(list, excludeIds, filters, randomNumber) {
+  function matchesDietCB(diet) {
+    return diet.includes(filters.diet); // "lacto ovo vegetarian" matches "vegetarian"
   }
-  const unused = names.filter(isUnusedCB);
-  if (unused.length === 0) return null;
-  return unused[Math.floor(randomNumber * unused.length)];
+  function fitsCB(entry) {
+    if (!entry.ready || excludeIds.includes(entry.id)) return false;
+    if (filters.cuisine && !(entry.cuisines || []).includes(filters.cuisine)) return false;
+    if (filters.diet && !(entry.diets || []).some(matchesDietCB)) return false;
+    return true;
+  }
+  const candidates = list.filter(fitsCB);
+  if (candidates.length === 0) return null;
+  return candidates[Math.floor(randomNumber * candidates.length)];
 }

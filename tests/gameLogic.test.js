@@ -21,7 +21,7 @@ import {
   normalizeTitle,
   suggestDishNames,
   formatMoney,
-  pickUnusedDish,
+  pickDish,
 } from "../src/model/gameLogic.js";
 import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_INGREDIENT_CARDS } from "../src/model/gameRules.js";
 
@@ -162,14 +162,19 @@ test("money blocks: one per tenth of the budget, rounded up", () => {
   assert.equal(moneyBlocks(50, 10000).length, 10);
 });
 
-test("pickUnusedDish never picks a dish that was already a daily dish", () => {
-  const names = [
-    { id: 1, title: "Lasagna" },
-    { id: 2, title: "Pad Thai" },
-    { id: 3, title: "Ramen" },
+test("pickDish only picks ready dishes that are not excluded and match the filters", () => {
+  const list = [
+    { id: 1, title: "Lasagna", cuisines: ["Italian"], diets: [], ready: true },
+    { id: 2, title: "Pad Thai", cuisines: ["Thai"], diets: ["lacto ovo vegetarian"], ready: true },
+    { id: 3, title: "Ramen", cuisines: ["Japanese"], diets: [], ready: true },
+    { id: 4, title: "Risotto", cuisines: ["Italian"], diets: ["vegetarian"], ready: false },
   ];
-  assert.equal(pickUnusedDish(names, [1, 3], 0).id, 2);
-  assert.equal(pickUnusedDish(names, [1, 3], 0.99).id, 2);
-  assert.equal(pickUnusedDish(names, [], 0.99).id, 3);
-  assert.equal(pickUnusedDish(names, [1, 2, 3], 0.5), null);
+  const any = { cuisine: "", diet: "" };
+  assert.equal(pickDish(list, [1, 3], any, 0).id, 2);
+  assert.equal(pickDish(list, [1, 3], any, 0.99).id, 2); // 4 is not ready yet
+  assert.equal(pickDish(list, [], any, 0.99).id, 3);
+  assert.equal(pickDish(list, [1, 2, 3], any, 0.5), null);
+  assert.equal(pickDish(list, [], { cuisine: "Italian", diet: "" }, 0.99).id, 1);
+  assert.equal(pickDish(list, [], { cuisine: "", diet: "vegetarian" }, 0).id, 2);
+  assert.equal(pickDish(list, [], { cuisine: "Thai", diet: "vegan" }, 0), null);
 });

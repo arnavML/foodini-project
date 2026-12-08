@@ -11,12 +11,13 @@
 //
 // OUR API BUDGET IS SMALL (free key: 50 points/day, 1 request/second).
 // So this file is careful:
+//   - playing never calls Spoonacular. Only the daily database builder in
+//     dishCacheSource.js does, to add more dishes to our Firestore database
+//   - one search with addRecipeInformation=true gives 100 dishes with their
+//     title, image, cuisines, diets, ... (≈ 4.5 points), then each dish needs
+//     one price breakdown (1 point)
 //   - every request goes through a QUEUE that starts at most one request per
 //     ~1.1 seconds (see throttle() below)
-//   - a new dish costs only 2 requests: complexSearch with
-//     addRecipeInformation=true (gives title, image, cuisines, diets, ...)
-//     plus the price breakdown
-//   - autocomplete does NOT use the API at all (see dishCacheSource.js)
 //
 // "Fetch in 2 stages" (from the lectures):
 //   stage 1: fetch() gives us a Response (status code + headers)
@@ -108,21 +109,11 @@ export function getPriceBreakdown(id) {
 // Bigger helpers the rest of the app uses
 // ---------------------------------------------------------------------------
 
-// The search options every "give me a dish" request shares.
-// addRecipeInformation gives us title, image, cuisines, diets, ... in the SAME
-// request, and fillIngredients gives the ingredient list as a backup.
-const DISH_SEARCH_OPTIONS = {
-  type: "main course",
-  instructionsRequired: true,
-  addRecipeInformation: true,
-  fillIngredients: true,
-  number: 1,
-};
-
 // A search result (with recipe information) -> our small "dish" object.
 // One extra request: the price breakdown.
-function resultToDish(info) {
-  function priceFallbackACB() {
+export function priceDish(info) {
+  function priceFallbackACB(error) {
+    if (error.message.includes("quota")) throw error; // try again tomorrow instead
     // A few recipes have no price breakdown. Then we still play, using the
     // recipe's ingredient list with equal prices.
     function equalPriceCB(ingredient) {
@@ -136,36 +127,22 @@ function resultToDish(info) {
   return getPriceBreakdown(info.id).catch(priceFallbackACB).then(combineACB);
 }
 
-function firstResultToDishACB(results) {
-  if (!results || results.length === 0) throw new Error("No dish matches these filters. Try other ones!");
-  return resultToDish(results[0]);
-}
-
 // One dish by its Spoonacular id (2 requests): the recipe information, then
-// the price breakdown. Used for the daily dish, picked from our name list.
+// the price breakdown. Only a fallback, for when no dish in the database is
+// ready yet (see dailyDishSource.js).
 export function fetchDishById(id) {
-  return spoonacularFetch("recipes/" + id + "/information").then(resultToDish);
+  return spoonacularFetch("recipes/" + id + "/information").then(priceDish);
 }
 
-// A random dish for Free play (2 requests), optionally filtered.
-export function findRandomDish(filters) {
-  return searchRecipes({
-    ...DISH_SEARCH_OPTIONS,
-    sort: "random",
-    cuisine: filters.cuisine,
-    diet: filters.diet,
-  }).then(firstResultToDishACB);
-}
-
-// One page of 100 popular main course names (1 request, ≈ 2 points).
+// 100 popular main courses WITH their recipe info (1 request, ≈ 4.5 points).
 // offset 0 = the 100 most popular, offset 100 = the next 100, and so on.
-// See dishCacheSource.js for how the list grows a little every day.
-export function fetchPopularDishNames(offset) {
-  function toNameCB(result) {
-    return { id: result.id, title: result.title };
-  }
-  function toNamesACB(results) {
-    return results.map(toNameCB);
-  }
-  return searchRecipes({ type: "main course", sort: "popularity", number: 100, offset }).then(toNamesACB);
+// Used only by the daily database builder (dishCacheSource.js).
+export function fetchDishInfoPage(offset) {
+  return searchRecipes({
+    type: "main course",
+    sort: "popularity",
+    addRecipeInformation: true,
+    number: 100,
+    offset,
+  });
 }

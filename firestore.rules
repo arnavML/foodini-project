@@ -26,12 +26,19 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
-    // Guess-box name list: logged-in players may read it and add names.
+    // The list of every dish we know (guess box, daily dish, free play).
+    // The daily database builder runs in a player's browser, so logged-in
+    // players may update it.
     match /meta/dishNames {
       allow read, write: if request.auth != null;
     }
 
-    // Every dish we fetched (free-play pool): read by all, created once, never changed.
+    // Recipe info waiting for its prices (written by the daily builder).
+    match /drafts/{dishId} {
+      allow read, write: if request.auth != null;
+    }
+
+    // Finished, playable dishes: read by all, created once, never changed.
     match /dishes/{dishId} {
       allow read, create: if request.auth != null;
       allow update, delete: if false;

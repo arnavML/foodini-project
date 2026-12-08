@@ -5,7 +5,7 @@
 //   filters        -> { cuisine, diet }
 //   cuisines, diets -> option lists ("" means Any)
 //   hasGame        -> true if a free game is in progress
-//   newDishesLeft  -> brand-new dishes this player may still fetch today
+//   dishCount      -> how many dishes in our database are ready to play
 //   onFilterChange(name, value), onStart(), onResume()
 // -----------------------------------------------------------------------------
 export function FreePlayView(props) {
@@ -55,7 +55,7 @@ export function FreePlayView(props) {
         </button>
       )}
       <p className="text-xs text-ink/60">
-        Dishes other players found are free. New dishes left today: {props.newDishesLeft}.
+        {props.dishCount} dishes in our database so far. It grows every day.
       </p>
     </div>
   );

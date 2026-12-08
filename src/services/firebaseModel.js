@@ -3,7 +3,7 @@
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebaseModel.js).
 //
-//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, freeFetches }
+//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay }
 //
 // Flow:
 //   1. Firebase tells us who logged in (onAuthStateChanged).
@@ -35,7 +35,6 @@ export function modelToPersistence(model) {
     history: JSON.parse(JSON.stringify(model.history)),
     friends: JSON.parse(JSON.stringify(model.friends)),
     dailyGame: model.dailyGame ? JSON.parse(JSON.stringify(model.dailyGame)) : null,
-    freeFetches: { ...model.freeFetches },
     seenHowToPlay: model.seenHowToPlay,
   };
 }
@@ -46,7 +45,6 @@ export function persistenceToModel(data, model) {
   model.friends = saved.friends || [];
   // Only restore the daily game if it is from TODAY.
   model.dailyGame = saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null;
-  model.freeFetches = saved.freeFetches || { dateKey: "", count: 0 };
   model.seenHowToPlay = Boolean(saved.seenHowToPlay);
 }
 
@@ -110,7 +108,6 @@ export function connectToFirebase(model, watchFunction) {
       game && game.flippedIds.length,
       game && game.guesses.length,
       game && game.gaveUp,
-      model.freeFetches.count,
       model.seenHowToPlay,
     ];
   }
