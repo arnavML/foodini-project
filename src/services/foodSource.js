@@ -134,13 +134,14 @@ export function fetchDishById(id) {
   return spoonacularFetch("recipes/" + id + "/information").then(priceDish);
 }
 
-// 100 main courses WITH their recipe info (1 request, ≈ 4.5 points), sorted
-// by popularity. search = { cuisine ("" = any), sortDirection ("desc" = most
-// popular first) }. offset 0 = the first 100, offset 100 = the next 100, ...
+// 100 dishes WITH their recipe info (1 request, ≈ 4.5 points), sorted by
+// popularity. search = { type (e.g. "main course"), cuisine ("" = any),
+// sortDirection ("desc" = most popular first) }. offset 0 = the first 100,
+// offset 100 = the next 100, ...
 // Used only by the daily database builder (dishCacheSource.js).
 export function fetchDishInfoPage(search, offset) {
   return searchRecipes({
-    type: "main course",
+    type: search.type,
     sort: "popularity",
     sortDirection: search.sortDirection,
     cuisine: search.cuisine,

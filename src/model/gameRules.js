@@ -71,12 +71,19 @@ export const CUISINE_OPTIONS = [
 
 // The searches the builder works through, one after the other. One search
 // gives at most 1000 dishes (Spoonacular stops at offset 900), so after the
-// 1000 most popular main courses we search cuisine by cuisine, and then all
-// main courses LEAST popular first (Spoonacular has ~1700, so that reaches
-// the rest). Dishes we already have are skipped.
+// 1000 most popular main courses we search cuisine by cuisine, then all main
+// courses LEAST popular first (Spoonacular has ~1700, so that reaches the
+// rest), and then other kinds of dishes. Dishes we already have are skipped.
+// (No sauces, marinades or drinks: those aren't fun to guess.)
 function cuisineSearchCB(cuisine) {
-  return { cuisine, sortDirection: "desc" }; // "" = any cuisine
+  return { type: "main course", cuisine, sortDirection: "desc" }; // "" = any cuisine
 }
-export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB).concat([{ cuisine: "", sortDirection: "asc" }]);
+function typeSearchCB(type) {
+  return { type, cuisine: "", sortDirection: "desc" };
+}
+export const OTHER_DISH_TYPES = ["dessert", "soup", "salad", "breakfast", "appetizer", "side dish", "bread"];
+export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
+  .concat([{ type: "main course", cuisine: "", sortDirection: "asc" }])
+  .concat(OTHER_DISH_TYPES.map(typeSearchCB));
 
 export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
