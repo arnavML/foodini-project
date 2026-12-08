@@ -10,10 +10,10 @@
 // see functions/api/spoonacular/[[path]].js.
 // -----------------------------------------------------------------------------
 export const firebaseConfig = {
-  apiKey: "PASTE",
+  apiKey: "AIzaSyBDIKfxQQyELMJIVI3KM7VKoPxSYtmxp9o",
   authDomain: "foodini-eeea6.firebaseapp.com",
   projectId: "foodini-eeea6",
   storageBucket: "foodini-eeea6.firebasestorage.app",
-  messagingSenderId: "PASTE",
-  appId: "PASTE",
+  messagingSenderId: "185648458126",
+  appId: "1:185648458126:web:e8beeb260cdb2c7e8edcdf",
 };
