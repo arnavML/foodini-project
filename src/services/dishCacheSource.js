@@ -163,5 +163,12 @@ export function buildDishDatabase(dateKey) {
     }
     return nextACB(0);
   }
-  return runTransaction(db, claimTodayCB).then(step2ACB).then(step1ACB);
+  // If something fails (e.g. the quota is still used up just after midnight),
+  // we give today's turn back, so a later visit today can try again. All
+  // finished work is already saved, so it continues where this one stopped.
+  function giveTurnBackACB(error) {
+    setDoc(listRef, { lastCollectDay: "" }, { merge: true }).catch(console.error);
+    throw error;
+  }
+  return runTransaction(db, claimTodayCB).then(step2ACB).then(step1ACB).catch(giveTurnBackACB);
 }
