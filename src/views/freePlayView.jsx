@@ -29,40 +29,34 @@ export function FreePlayView(props) {
     );
   }
   return (
-    <div className="page max-w-lg">
-      <section className="panel">
-        <h1 className="title">Free play</h1>
-        <p className="mt-1 text-ink/70">
-          Practice with a random dish. It doesn't count for your streak or the leaderboard.
-        </p>
+    <div className="page flex flex-col gap-4">
+      <h1 className="title">Free play</h1>
+      <p className="text-sm">Random dish. Practice only: no streak, no leaderboard.</p>
 
-        <div className="mt-5 grid grid-cols-2 gap-3">
-          <label>
-            <span className="caps">Cuisine</span>
-            <select className="field mt-1 capitalize" value={props.filters.cuisine} onChange={cuisineChangedACB}>
-              {props.cuisines.map(renderOptionCB)}
-            </select>
-          </label>
-          <label>
-            <span className="caps">Diet</span>
-            <select className="field mt-1 capitalize" value={props.filters.diet} onChange={dietChangedACB}>
-              {props.diets.map(renderOptionCB)}
-            </select>
-          </label>
-        </div>
+      <label>
+        <span className="caps">Cuisine</span>
+        <select className="field mt-1" value={props.filters.cuisine} onChange={cuisineChangedACB}>
+          {props.cuisines.map(renderOptionCB)}
+        </select>
+      </label>
+      <label>
+        <span className="caps">Diet</span>
+        <select className="field mt-1" value={props.filters.diet} onChange={dietChangedACB}>
+          {props.diets.map(renderOptionCB)}
+        </select>
+      </label>
 
-        <button className="btn-main mt-5 w-full py-3" onClick={startClickedACB}>
-          Deal me a dish
+      <button className="btn-main py-3" onClick={startClickedACB}>
+        Deal a dish
+      </button>
+      {props.hasGame && (
+        <button className="btn-plain" onClick={resumeClickedACB}>
+          Resume current game
         </button>
-        {props.hasGame && (
-          <button className="btn-plain mt-2 w-full" onClick={resumeClickedACB}>
-            Resume current game
-          </button>
-        )}
-        <p className="mt-4 text-xs text-ink/50">
-          Dishes other players already found are always free. New ones left today: {props.newDishesLeft}.
-        </p>
-      </section>
+      )}
+      <p className="text-xs text-ink/60">
+        Dishes other players found are free. New dishes left today: {props.newDishesLeft}.
+      </p>
     </div>
   );
 }

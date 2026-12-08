@@ -12,7 +12,7 @@ import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRules.js";
-import { formatMoney, formatDay, plural } from "../model/gameLogic.js";
+import { formatMoney, formatDay, plural, moneyBlocks } from "../model/gameLogic.js";
 
 export const Game = observer(function GameRender(props) {
   const model = props.model;
@@ -74,17 +74,12 @@ export const Game = observer(function GameRender(props) {
     <GameBoardView
       status={
         <StatusView
-          title={isDaily ? "Daily dish · " + formatDay(game.dateKey) : "Free play"}
+          title={isDaily ? "Daily · " + formatDay(game.dateKey) : "Free play"}
           moneyText={formatMoney(model.currentBalance)}
-          budgetText={formatMoney(START_BUDGET)}
-          percentLeft={Math.max(0, (model.currentBalance / START_BUDGET) * 100)}
-          summary={
-            plural(game.flippedIds.length, "card") +
-            " flipped · " +
-            plural(wrongGuesses, "wrong guess", "wrong guesses")
-          }
+          blocks={moneyBlocks(model.currentBalance, START_BUDGET)}
+          summary={plural(game.flippedIds.length, "card") + " · " + wrongGuesses + " wrong"}
           guesses={game.guesses}
-          note={isDaily ? "" : "Free play doesn't change your streak or the leaderboard."}
+          note={isDaily ? "" : "Free play: no streak, no leaderboard."}
           finished={finished}
           onShowResult={showResultACB}
         />

@@ -6,13 +6,13 @@
 //   promise, no data  -> a loading animation
 // -----------------------------------------------------------------------------
 export function SuspenseView(props) {
-  if (!props.promise) return <p className="page text-center text-ink/50">no data</p>;
+  if (!props.promise) return <p className="page caps text-center">no data</p>;
   if (props.error) {
     return (
-      <div className="page max-w-md">
-        <p className="panel text-center text-tomato-dark">{props.error.toString()}</p>
+      <div className="page">
+        <p className="border-3 border-ink bg-miss p-4 font-bold text-white">{props.error.toString()}</p>
       </div>
     );
   }
-  return <img className="mx-auto my-16 block h-20 w-20" src="/loading.svg" alt="Loading..." />;
+  return <img className="mx-auto my-16 block h-16 w-16" src="/loading.svg" alt="Loading..." />;
 }

@@ -10,30 +10,30 @@ export function LoginView(props) {
   function loginClickedACB() {
     props.onLogin();
   }
+  const rules = [
+    ["1", "Start with " + props.budget + "."],
+    ["2", "Pay to flip tiles: ingredients and clues."],
+    ["3", "Guess the dish. Wrong = −" + props.penalty + "."],
+    ["4", "Score = money left."],
+  ];
+  function renderRuleCB(rule) {
+    return (
+      <li key={rule[0]} className="flex border-b-3 border-ink last:border-b-0">
+        <span className="w-10 shrink-0 border-r-3 border-ink bg-mustard py-2 text-center font-black">{rule[0]}</span>
+        <span className="px-3 py-2">{rule[1]}</span>
+      </li>
+    );
+  }
   return (
     <div className="flex min-h-screen items-center justify-center p-4">
-      <div className="panel w-full max-w-sm p-8 text-center">
-        <div className="text-6xl">🍝</div>
-        <h1 className="mt-2 font-display text-4xl font-bold text-tomato">Foodini</h1>
-        <p className="mt-2 text-ink/70">One hidden dish a day. Flip cards for hints, then guess it.</p>
-
-        <div className="mt-6 grid grid-cols-3 gap-2 text-sm">
-          <div className="rounded-xl bg-cream p-3">
-            <b className="block text-lg">{props.budget}</b>to start
-          </div>
-          <div className="rounded-xl bg-cream p-3">
-            <b className="block text-lg">🃏</b>cards cost money
-          </div>
-          <div className="rounded-xl bg-cream p-3">
-            <b className="block text-lg">−{props.penalty}</b>per wrong guess
-          </div>
-        </div>
-        <p className="mt-4 text-sm text-ink/60">Your score is the money you have left.</p>
-
+      <div className="w-full max-w-sm">
+        <h1 className="text-6xl font-black uppercase tracking-tighter">Foodini</h1>
+        <p className="caps mt-1">One hidden dish. Every day.</p>
+        <ol className="panel mt-6 p-0">{rules.map(renderRuleCB)}</ol>
         <button className="btn-main mt-6 w-full py-3 text-lg" onClick={loginClickedACB}>
           Sign in with Google
         </button>
-        {props.error && <p className="mt-3 text-sm text-tomato-dark">{props.error}</p>}
+        {props.error && <p className="mt-3 border-3 border-ink bg-miss p-2 text-sm text-white">{props.error}</p>}
       </div>
     </div>
   );

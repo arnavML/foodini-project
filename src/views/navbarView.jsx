@@ -1,6 +1,6 @@
 // navbarView.jsx
 // -----------------------------------------------------------------------------
-// The top bar on every page.
+// The top bar on every page: logo, streak, help, log out, and 4 page tabs.
 // Props:
 //   streak      -> days in a row
 //   currentPath -> e.g. "/stats", to highlight the open page
@@ -8,14 +8,14 @@
 // -----------------------------------------------------------------------------
 const LINKS = [
   { path: "/", text: "Today" },
-  { path: "/free", text: "Free play" },
+  { path: "/free", text: "Free" },
   { path: "/stats", text: "Stats" },
-  { path: "/leaderboard", text: "Leaderboard" },
+  { path: "/leaderboard", text: "Top" },
 ];
 
 export function NavbarView(props) {
   function dailyClickedACB(event) {
-    event.preventDefault(); // we start today's game first, then go to the page
+    event.preventDefault(); // start today's game first, then show the page
     props.onDailyClick();
   }
   function helpClickedACB() {
@@ -32,8 +32,8 @@ export function NavbarView(props) {
         href={"#" + link.path}
         onClick={link.path === "/" ? dailyClickedACB : undefined}
         className={
-          "rounded-lg px-3 py-1.5 text-sm font-semibold " +
-          (active ? "bg-ink text-white" : "text-ink/70 hover:bg-crust")
+          "caps flex-1 border-r-3 border-ink py-2 text-center last:border-r-0 " +
+          (active ? "bg-ink text-paper" : "hover:bg-mustard")
         }
       >
         {link.text}
@@ -41,25 +41,27 @@ export function NavbarView(props) {
     );
   }
   return (
-    <nav className="border-b border-crust bg-white">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-        <a className="font-display text-xl font-bold text-tomato" href="#/" onClick={dailyClickedACB}>
-          🍝 Foodini
+    <nav className="border-b-3 border-ink bg-white">
+      <div className="mx-auto flex max-w-lg items-center gap-2 px-4 py-3">
+        <a className="mr-auto text-2xl font-black uppercase tracking-tighter" href="#/" onClick={dailyClickedACB}>
+          Foodini
         </a>
-        <div className="order-last flex w-full gap-1 sm:order-none sm:w-auto">{LINKS.map(renderLinkCB)}</div>
-        <div className="ml-auto flex items-center gap-3 text-sm">
-          <span title="Days in a row solved">🔥 {props.streak}</span>
-          <button
-            className="h-7 w-7 rounded-full ring-1 ring-crust hover:bg-crust"
-            onClick={helpClickedACB}
-            title="How to play"
-          >
-            ?
-          </button>
-          <button className="text-ink/50 hover:text-ink" onClick={logoutClickedACB}>
-            Log out
-          </button>
-        </div>
+        <span className="border-3 border-ink px-2 py-0.5 text-sm font-bold" title="Days in a row solved">
+          🔥{props.streak}
+        </span>
+        <button
+          className="border-3 border-ink px-2 py-0.5 text-sm font-bold hover:bg-mustard"
+          onClick={helpClickedACB}
+          title="How to play"
+        >
+          ?
+        </button>
+        <button className="caps px-1 underline" onClick={logoutClickedACB}>
+          Exit
+        </button>
+      </div>
+      <div className="mx-auto max-w-lg px-4">
+        <div className="flex border-x-3 border-t-3 border-ink">{LINKS.map(renderLinkCB)}</div>
       </div>
     </nav>
   );

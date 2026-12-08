@@ -2,16 +2,17 @@
 // -----------------------------------------------------------------------------
 // Your statistics. Uses the 3rd-party chart library RECHARTS for the charts.
 // Props:
-//   name          -> the player's name
-//   numbers       -> [{ label, value }] already formatted (e.g. "$76")
+//   name          -> the player's first name
+//   numbers       -> [{ label, value }] already formatted (e.g. "$46")
 //   hasGames      -> false before the first finished game
-//   scoreChart    -> [{ day: "8 Dec", score: 76 }] last daily games (dollars)
+//   scoreChart    -> [{ day: "8 Dec", score: 46 }] last daily games (dollars)
 //   resultChart   -> [{ name: "Won", value: 3 }, { name: "Lost", value: 1 }]
-//   solvedDishes  -> [{ key, title, image, meta }] newest first
+//   solvedDishes  -> [{ key, title, meta }] newest first
 // -----------------------------------------------------------------------------
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, PieChart, Pie, Cell, Legend } from "recharts";
 
-const PIE_COLORS = ["#2f9e6b", "#e4572e"]; // won = basil, lost = tomato
+const INK = "#111111";
+const PIE_COLORS = ["#2fa65a", "#e8432e"]; // won = hit, lost = miss
 
 function dollarsCB(value) {
   return "$" + value;
@@ -20,52 +21,49 @@ function dollarsCB(value) {
 export function StatsView(props) {
   function renderNumberCB(item) {
     return (
-      <div key={item.label} className="panel p-4 text-center">
-        <div className="font-display text-2xl font-bold">{item.value}</div>
-        <div className="caps">{item.label}</div>
+      <div key={item.label} className="border-3 border-ink bg-white p-2 text-center">
+        <div className="text-2xl font-black">{item.value}</div>
+        <div className="text-[10px] font-bold uppercase">{item.label}</div>
       </div>
     );
   }
   function renderSliceCB(entry, index) {
-    return <Cell key={entry.name} fill={PIE_COLORS[index]} />;
+    return <Cell key={entry.name} fill={PIE_COLORS[index]} stroke={INK} strokeWidth={3} />;
   }
   function renderDishCB(dish) {
     return (
-      <li key={dish.key} className="flex items-center gap-3 rounded-xl bg-white p-2 ring-1 ring-crust">
-        {dish.image && <img className="h-12 w-12 rounded-lg object-cover" src={dish.image} alt="" />}
-        <div>
-          <div className="font-semibold leading-tight">{dish.title}</div>
-          <div className="text-xs text-ink/50">{dish.meta}</div>
-        </div>
+      <li key={dish.key} className="flex justify-between gap-2 border-b-2 border-ink py-2 last:border-b-0">
+        <span className="font-bold">{dish.title}</span>
+        <span className="shrink-0 text-ink/60">{dish.meta}</span>
       </li>
     );
   }
 
   return (
-    <div className="page flex flex-col gap-4">
+    <div className="page flex flex-col gap-5">
       <h1 className="title">{props.name}'s stats</h1>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{props.numbers.map(renderNumberCB)}</div>
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">{props.numbers.map(renderNumberCB)}</div>
 
       {!props.hasGames ? (
-        <p className="panel text-center text-ink/60">Finish your first game to see charts here.</p>
+        <p className="panel">Finish a game to see charts here.</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <>
           <section className="panel">
             <h2 className="caps">Daily scores</h2>
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={200}>
               <BarChart data={props.scoreChart}>
-                <XAxis dataKey="day" tickLine={false} />
-                <YAxis tickFormatter={dollarsCB} width={44} tickLine={false} />
+                <XAxis dataKey="day" tickLine={false} stroke={INK} />
+                <YAxis tickFormatter={dollarsCB} width={44} tickLine={false} stroke={INK} />
                 <Tooltip formatter={dollarsCB} />
-                <Bar dataKey="score" name="Money left" fill="#f2b134" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="score" name="Money left" fill="#ffcf33" stroke={INK} strokeWidth={3} />
               </BarChart>
             </ResponsiveContainer>
           </section>
           <section className="panel">
             <h2 className="caps">Wins and losses</h2>
-            <ResponsiveContainer width="100%" height={220}>
+            <ResponsiveContainer width="100%" height={200}>
               <PieChart>
-                <Pie data={props.resultChart} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80}>
+                <Pie data={props.resultChart} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80}>
                   {props.resultChart.map(renderSliceCB)}
                 </Pie>
                 <Tooltip />
@@ -73,15 +71,15 @@ export function StatsView(props) {
               </PieChart>
             </ResponsiveContainer>
           </section>
-        </div>
+        </>
       )}
 
-      <section>
-        <h2 className="caps mb-2">Solved dishes</h2>
+      <section className="panel">
+        <h2 className="caps">Solved dishes</h2>
         {props.solvedDishes.length === 0 ? (
-          <p className="text-ink/50">None yet.</p>
+          <p className="mt-2 text-sm text-ink/60">None yet.</p>
         ) : (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">{props.solvedDishes.map(renderDishCB)}</ul>
+          <ul className="mt-1 text-sm">{props.solvedDishes.map(renderDishCB)}</ul>
         )}
       </section>
     </div>

@@ -1,32 +1,36 @@
 /* index.css
    -----------------------------------------------------------------------------
-   The ONLY CSS file. Tailwind CSS generates the utility classes we use in the
-   views (e.g. "rounded-xl bg-white p-4"). Below we name our own colours once
-   (the "theme"), so the whole app uses the same palette:
-     bg-cream, text-ink, bg-tomato, bg-basil, ...
-   and add the few rules Tailwind can't express (card flip sizing).
+   The ONLY CSS file. Style: brutalist puzzle game.
+     - square corners, thick black borders, hard (not blurry) shadows
+     - one monospace font
+     - few colours, each with ONE meaning:
+         ink    = text, borders, main buttons
+         paper  = background
+         mustard = a revealed INGREDIENT
+         sky    = a revealed CLUE
+         hit    = correct guess, money still OK
+         miss   = wrong guess, money low
+   Tailwind CSS generates the utility classes the views use. Our colours are
+   named once in @theme, so we can write bg-mustard, text-miss, border-ink ...
    ----------------------------------------------------------------------------- */
 @import "tailwindcss";
 
 @theme {
-  --color-cream: #fdf7ee;
-  --color-crust: #f3e6d0;
-  --color-ink: #2b2118;
-  --color-tomato: #e4572e;
-  --color-tomato-dark: #c2401b;
-  --color-basil: #2f9e6b;
-  --color-saffron: #f2b134;
-  --color-plum: #6c4ab6;
-  --font-display: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --color-ink: #111111;
+  --color-paper: #f3f0e8;
+  --color-mustard: #ffcf33;
+  --color-sky: #8ab4ff;
+  --color-hit: #2fa65a;
+  --color-miss: #e8432e;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 }
 
 body {
-  @apply bg-cream text-ink antialiased;
-  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+  @apply bg-paper font-mono text-ink antialiased;
 }
 
-/* react-card-flip puts the two card faces in its own wrapper divs.
-   Make them fill the grid cell so every card has the same size. */
+/* react-card-flip wraps the two card faces in its own divs.
+   Make them fill the square tile. */
 .card-holder,
 .card-holder > div,
 .card-holder > div > div {
@@ -35,46 +39,50 @@ body {
 
 /* The "blurred photo" clue: blurry enough to be a hint, not the answer. */
 .blurred-photo {
-  filter: blur(9px) saturate(1.2);
-  transform: scale(1.15);
+  filter: blur(8px) grayscale(0.3);
+  transform: scale(1.2);
 }
 
 /* ---------------------------------------------------------------------------
-   Shared building blocks. Instead of repeating 8 Tailwind classes on every
-   button and box, the views use these short names. Change a look here and it
-   changes everywhere.
+   Shared building blocks. The views use these short names instead of
+   repeating long class lists. Change a look here and it changes everywhere.
    --------------------------------------------------------------------------- */
 @layer components {
   .page {
-    @apply mx-auto w-full max-w-5xl px-4 py-6;
+    @apply mx-auto w-full max-w-lg px-4 py-6;
   }
+  /* a white box with a thick border and a hard shadow */
   .panel {
-    @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-crust;
+    @apply border-3 border-ink bg-white p-4 shadow-[5px_5px_0_var(--color-ink)];
   }
   .title {
-    @apply font-display text-2xl font-bold sm:text-3xl;
+    @apply text-2xl font-black uppercase tracking-tight;
   }
   .caps {
-    @apply text-xs font-semibold uppercase tracking-wider text-ink/50;
+    @apply text-xs font-bold uppercase tracking-widest;
   }
+
   /* every button shares this base ... */
   .btn-main,
   .btn-plain,
   .btn-dark {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition
-      disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex items-center justify-center border-3 border-ink px-4 py-2.5 font-bold uppercase tracking-wide
+      shadow-[3px_3px_0_var(--color-ink)] transition-transform
+      active:translate-x-[3px] active:translate-y-[3px] active:shadow-none
+      disabled:cursor-not-allowed disabled:opacity-40 disabled:active:translate-0;
   }
   /* ... and has one of these colours */
   .btn-main {
-    @apply bg-tomato text-white shadow-sm hover:bg-tomato-dark;
+    @apply bg-ink text-paper hover:bg-ink/85;
   }
   .btn-plain {
-    @apply bg-white text-ink ring-1 ring-crust hover:bg-crust/60;
+    @apply bg-white hover:bg-paper;
   }
   .btn-dark {
-    @apply bg-ink text-white hover:bg-ink/80;
+    @apply bg-miss text-white;
   }
+
   .field {
-    @apply w-full rounded-xl border-2 border-crust bg-white px-4 py-2.5 outline-none transition focus:border-tomato;
+    @apply w-full border-3 border-ink bg-white px-3 py-2.5 outline-none placeholder:text-ink/40 focus:bg-mustard/20;
   }
 }

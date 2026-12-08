@@ -15,7 +15,7 @@ export function HowToPlayView(props) {
   }
   function renderClueCB(clue) {
     return (
-      <li key={clue.label} className="flex justify-between">
+      <li key={clue.label} className="flex justify-between border-b-2 border-ink py-1 last:border-b-0">
         <span>
           {clue.emoji} {clue.label}
         </span>
@@ -24,9 +24,9 @@ export function HowToPlayView(props) {
     );
   }
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={backdropClickedACB}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={backdropClickedACB}>
       <div
-        className="panel max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
+        className="panel max-h-[90vh] w-full max-w-sm overflow-y-auto"
         role="dialog"
         aria-modal="true"
         aria-labelledby="how-title"
@@ -34,26 +34,24 @@ export function HowToPlayView(props) {
         <h2 id="how-title" className="title">
           How to play
         </h2>
-        <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink/80">
-          <li>There is one hidden dish a day, the same for everyone.</li>
+        <ul className="mt-3 flex flex-col gap-2 text-sm">
           <li>
-            You start with <b>{props.budgetText}</b>. Each card costs money to flip.
+            One hidden dish a day, same for everyone. You start with <b>{props.budgetText}</b>.
           </li>
-          <li>
-            <b className="text-tomato">Red cards</b> show an ingredient. The pricier the ingredient, the pricier the
-            card.
+          <li className="flex items-center gap-2">
+            <span className="h-5 w-5 shrink-0 border-3 border-ink bg-mustard" /> Ingredient tile. Pricier ingredient =
+            pricier tile.
           </li>
-          <li>
-            <b className="text-plum">Purple cards</b> show a clue (prices below).
+          <li className="flex items-center gap-2">
+            <span className="h-5 w-5 shrink-0 border-3 border-ink bg-sky" /> Clue tile. Prices:
           </li>
-          <li>
-            Guess whenever you like. A wrong guess costs <b>{props.penaltyText}</b>.
-          </li>
-          <li>Your score is the money you have left.</li>
-        </ol>
-        <ul className="mt-4 space-y-1 rounded-xl bg-cream p-3 text-sm">{props.clues.map(renderClueCB)}</ul>
-        <button className="btn-main mt-5 w-full py-3" onClick={closeClickedACB}>
-          Let's play
+        </ul>
+        <ul className="mt-2 border-3 border-ink bg-paper px-3 py-1 text-sm">{props.clues.map(renderClueCB)}</ul>
+        <p className="mt-3 text-sm">
+          Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left.
+        </p>
+        <button className="btn-main mt-4 w-full" onClick={closeClickedACB}>
+          Play
         </button>
       </div>
     </div>

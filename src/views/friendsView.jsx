@@ -25,44 +25,39 @@ export function FriendsView(props) {
       props.onRemoveFriend(friend.uid);
     }
     return (
-      <li key={friend.uid} className="flex items-center justify-between rounded-lg bg-cream px-3 py-2">
+      <li key={friend.uid} className="flex justify-between border-b-2 border-ink py-1.5 last:border-b-0">
         {friend.name}
-        <button className="text-ink/40 hover:text-tomato" onClick={removeClickedACB} title="Remove friend">
-          ✕
+        <button className="font-bold hover:text-miss" onClick={removeClickedACB} title="Remove friend">
+          ✗
         </button>
       </li>
     );
   }
-  const messageColor =
-    props.status === "error" ? "text-tomato-dark" : props.status === "added" ? "text-basil" : "text-ink/50";
+  const messageColor = props.status === "error" ? "text-miss" : props.status === "added" ? "text-hit" : "text-ink/60";
 
   return (
     <section className="panel flex flex-col gap-3">
-      <h2 className="font-display text-xl font-bold">Friends</h2>
-
+      <h2 className="title text-xl">Friends</h2>
       <div>
-        <p className="caps">Your friend code</p>
+        <p className="caps">Your code (tap to copy)</p>
         <button
-          className="mt-1 w-full truncate rounded-lg bg-cream px-3 py-2 text-left font-mono text-xs hover:bg-crust"
+          className="mt-1 w-full truncate border-3 border-ink bg-paper px-2 py-1.5 text-left text-xs hover:bg-mustard"
           onClick={copyClickedACB}
-          title="Copy"
         >
           {props.codeCopied ? "Copied ✓" : props.friendCode}
         </button>
       </div>
-
       <form className="flex gap-2" onSubmit={formSubmittedACB}>
-        <input name="friendCode" className="field py-2 text-sm" placeholder="Paste a friend's code" />
-        <button className="btn-main py-2" type="submit" disabled={props.status === "adding"}>
+        <input name="friendCode" className="field py-1.5 text-sm" placeholder="Friend's code" />
+        <button className="btn-main py-1.5" type="submit" disabled={props.status === "adding"}>
           Add
         </button>
       </form>
-      {props.message && <p className={"text-sm " + messageColor}>{props.message}</p>}
-
+      {props.message && <p className={"text-sm font-bold " + messageColor}>{props.message}</p>}
       {props.friends.length === 0 ? (
-        <p className="text-sm text-ink/50">No friends yet. Share your code!</p>
+        <p className="text-sm text-ink/60">No friends yet. Share your code!</p>
       ) : (
-        <ul className="flex flex-col gap-2 text-sm">{props.friends.map(renderFriendCB)}</ul>
+        <ul className="text-sm">{props.friends.map(renderFriendCB)}</ul>
       )}
     </section>
   );

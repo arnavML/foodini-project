@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import {
   buildCards,
   formatDay,
+  moneyBlocks,
   plural,
   computeBalance,
   computeStatus,
@@ -151,4 +152,11 @@ test("small text helpers", () => {
   assert.equal(formatDay("2026-12-08"), "8 Dec");
   assert.equal(plural(1, "card"), "1 card");
   assert.equal(plural(0, "wrong guess", "wrong guesses"), "0 wrong guesses");
+});
+
+test("money blocks: one per tenth of the budget, rounded up", () => {
+  assert.deepEqual(moneyBlocks(4600, 10000).filter(Boolean).length, 5);
+  assert.deepEqual(moneyBlocks(10000, 10000).filter(Boolean).length, 10);
+  assert.deepEqual(moneyBlocks(0, 10000).filter(Boolean).length, 0);
+  assert.equal(moneyBlocks(50, 10000).length, 10);
 });
