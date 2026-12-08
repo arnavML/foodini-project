@@ -38,14 +38,14 @@ export const CLUE_CARDS = [
 
 // Our dish database grows every day (see dishCacheSource.js). Playing never
 // uses the API; ALL our 50 points/day go into this:
-//   - one search for 100 more dishes with info (≈ 4.5 points), until we have
-//     MAX_DISH_NAMES (Spoonacular stops at offset 900, so 1000 is the most
-//     one search can give)
 //   - prices for PRICED_DISHES_PER_DAY dishes (1 point each), which makes
-//     them playable
-// 4.5 + 40 ≈ 45 points, a little below 50 so a retry or a test still fits.
-export const MAX_DISH_NAMES = 1000;
-export const PRICED_DISHES_PER_DAY = 40;
+//     them playable. 3 a day is enough: we only need 1 daily dish a day,
+//     and free play has plenty to choose from.
+//   - INFO_PAGES_PER_DAY searches, each finding 100 more dishes with their
+//     info (≈ 4.5 points each)
+// 3 + 9 × 4.5 ≈ 44 points, a little below 50 so a retry or a test still fits.
+export const PRICED_DISHES_PER_DAY = 3;
+export const INFO_PAGES_PER_DAY = 9;
 
 // Options shown on the Free play screen (Spoonacular accepts these values).
 export const CUISINE_OPTIONS = [
@@ -68,4 +68,11 @@ export const CUISINE_OPTIONS = [
   "Thai",
   "Vietnamese",
 ];
+
+// The searches the builder works through, one after the other. One search
+// gives at most 1000 dishes (Spoonacular stops at offset 900), so after the
+// 1000 most popular main courses we search cuisine by cuisine. Dishes we
+// already have are skipped.
+export const DISH_SEARCHES = CUISINE_OPTIONS; // "" = any cuisine
+
 export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];

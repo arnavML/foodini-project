@@ -135,12 +135,13 @@ export function fetchDishById(id) {
 }
 
 // 100 popular main courses WITH their recipe info (1 request, ≈ 4.5 points).
-// offset 0 = the 100 most popular, offset 100 = the next 100, and so on.
-// Used only by the daily database builder (dishCacheSource.js).
-export function fetchDishInfoPage(offset) {
+// cuisine "" = any. offset 0 = the 100 most popular, offset 100 = the next
+// 100, and so on. Used only by the daily database builder (dishCacheSource.js).
+export function fetchDishInfoPage(cuisine, offset) {
   return searchRecipes({
     type: "main course",
     sort: "popularity",
+    cuisine,
     addRecipeInformation: true,
     number: 100,
     offset,

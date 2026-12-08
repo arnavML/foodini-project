@@ -5,7 +5,7 @@
 // making this database bigger, once per day (see buildDishDatabase).
 //
 // Firestore layout:
-//   meta/dishNames -> { names: [entry, ...], infoOffset, lastCollectDay }
+//   meta/dishNames -> { names: [entry, ...], searchIndex, infoOffset, lastCollectDay }
 //       entry = { id, title, cuisines, diets, ready }
 //       One small document with EVERY dish we know. The guess box filters it,
 //       and free play / the daily dish pick from it (ready = playable).
@@ -14,16 +14,19 @@
 //
 // Building happens in 2 steps, so each step uses the API as little as possible:
 //   1. Info: one search gives 100 dishes WITH their info (≈ 4.5 points).
-//      They become drafts, and their names go into the list.
+//      They become drafts, and their names go into the list. We work through
+//      the searches in gameRules.DISH_SEARCHES; searchIndex + infoOffset
+//      remember where we are.
 //   2. Prices: each draft needs its price breakdown (1 point each). Then it
 //      is saved in dishes/{id} and marked ready.
 // -----------------------------------------------------------------------------
 import { doc, getDoc, setDoc, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebaseApp.js";
 import { fetchDishInfoPage, priceDish } from "./foodSource.js";
-import { MAX_DISH_NAMES, PRICED_DISHES_PER_DAY } from "../model/gameRules.js";
+import { PRICED_DISHES_PER_DAY, INFO_PAGES_PER_DAY, DISH_SEARCHES } from "../model/gameRules.js";
 
 const PAGE_SIZE = 100;
+const MAX_OFFSET = 900; // Spoonacular's limit for one search
 const listRef = doc(db, "meta", "dishNames");
 
 // Resolves to the list of every dish we know: [{ id, title, cuisines, diets, ready }]
@@ -52,27 +55,35 @@ function saveList(list, extra) {
   return setDoc(listRef, { names: list, ...extra }, { merge: true });
 }
 
-// Step 1: 100 more dishes with info. Adds them to the list (or fills in the
-// cuisines/diets of names we already had) and saves each as a draft.
-function addInfoPage(list, offset) {
+// Step 1: 100 more dishes with info, from search number searchIndex at
+// offset. Adds them to the list (or fills in the cuisines/diets of names we
+// already had) and saves each as a draft. Resolves to where the NEXT page is.
+function addInfoPage(list, searchIndex, offset) {
   function entryForCB(info) {
     return { id: info.id, title: info.title, cuisines: info.cuisines || [], diets: info.diets || [], ready: false };
   }
-  function mergeACB(infos) {
-    function mergeOneCB(info) {
-      const newEntry = entryForCB(info);
-      const index = list.findIndex(function sameIdCB(entry) {
-        return entry.id === info.id;
-      });
-      if (index === -1) list.push(newEntry);
-      else list[index] = { ...newEntry, ready: Boolean(list[index].ready) };
-      return setDoc(doc(db, "drafts", String(info.id)), { info });
-    }
-    return Promise.all(infos.map(mergeOneCB)).then(function saveACB() {
-      return saveList(list, { infoOffset: offset + PAGE_SIZE });
+  function mergeOneCB(info) {
+    const index = list.findIndex(function sameIdCB(entry) {
+      return entry.id === info.id;
     });
+    if (index === -1) list.push(entryForCB(info));
+    else list[index] = { ...entryForCB(info), ready: Boolean(list[index].ready) };
+    return setDoc(doc(db, "drafts", String(info.id)), { info });
   }
-  return fetchDishInfoPage(offset).then(mergeACB);
+  function mergeACB(infos) {
+    // This search is used up when it gives less than a full page, or at the
+    // offset limit. Then the next page comes from the next search.
+    const searchDone = infos.length < PAGE_SIZE || offset >= MAX_OFFSET;
+    const next = searchDone ? { searchIndex: searchIndex + 1, infoOffset: 0 } : { searchIndex, infoOffset: offset + PAGE_SIZE };
+    return Promise.all(infos.map(mergeOneCB))
+      .then(function saveACB() {
+        return saveList(list, next);
+      })
+      .then(function nextACB() {
+        return next;
+      });
+  }
+  return fetchDishInfoPage(DISH_SEARCHES[searchIndex], offset).then(mergeACB);
 }
 
 // Step 2: prices for one entry. Uses no API if the dish is already saved.
@@ -111,34 +122,40 @@ function makeReady(list, entry) {
 // day simply continues.
 export function buildDishDatabase(dateKey) {
   let list = [];
-  let infoOffset = 0;
+  let where = { searchIndex: 0, infoOffset: 0 };
   function claimTodayCB(transaction) {
     function decideACB(snapshot) {
       const data = snapshot.exists() ? snapshot.data() : {};
       if (data.lastCollectDay === dateKey) return false; // someone already did it today
       list = data.names || [];
-      infoOffset = data.infoOffset || 0;
+      where = { searchIndex: data.searchIndex || 0, infoOffset: data.infoOffset || 0 };
       transaction.set(listRef, { lastCollectDay: dateKey }, { merge: true });
       return true;
     }
     return transaction.get(listRef).then(decideACB);
   }
+  // Step 1, page after page, until today's pages are done or every search is used up.
   function step1ACB(claimed) {
-    if (!claimed) return false;
-    if (infoOffset >= MAX_DISH_NAMES) return true;
-    return addInfoPage(list, infoOffset).then(function doneACB() {
-      return true;
-    });
-  }
-  function step2ACB(claimed) {
     if (!claimed) return;
+    function nextPageACB(pagesDone) {
+      if (pagesDone >= INFO_PAGES_PER_DAY || where.searchIndex >= DISH_SEARCHES.length) return true;
+      return addInfoPage(list, where.searchIndex, where.infoOffset).then(function movedACB(next) {
+        where = next;
+        return nextPageACB(pagesDone + 1);
+      });
+    }
+    return nextPageACB(0);
+  }
+  // Step 2 runs FIRST, so today's few playable dishes always fit in the quota.
+  function step2ACB(claimed) {
+    if (!claimed) return false;
     const waiting = list.filter(function notReadyCB(entry) {
       return !entry.ready;
     });
     let apiCalls = 0;
     // One dish after the other, until the day's budget is used.
     function nextACB(index) {
-      if (index >= waiting.length || apiCalls >= PRICED_DISHES_PER_DAY) return;
+      if (index >= waiting.length || apiCalls >= PRICED_DISHES_PER_DAY) return true;
       return makeReady(list, waiting[index]).then(function countACB(usedApi) {
         if (usedApi) apiCalls++;
         return nextACB(index + 1);
@@ -146,5 +163,5 @@ export function buildDishDatabase(dateKey) {
     }
     return nextACB(0);
   }
-  return runTransaction(db, claimTodayCB).then(step1ACB).then(step2ACB);
+  return runTransaction(db, claimTodayCB).then(step2ACB).then(step1ACB);
 }
