@@ -1,0 +1,42 @@
+// main.jsx
+// -----------------------------------------------------------------------------
+// The STARTING POINT of the app (index.html loads this file).
+// It wires the three MVP parts together:
+//   1. make the model reactive (MobX observable)
+//   2. connect it to Firebase (login + saving)
+//   3. set up the side effects (reactions)
+//   4. show the React app on the page
+// -----------------------------------------------------------------------------
+import { createRoot } from "react-dom/client";
+import { configure, observable, reaction } from "mobx";
+import { model } from "./model/FoodiniModel.js";
+import { connectToFirebase } from "./services/firebaseModel.js";
+import { ReactRoot } from "./presenters/ReactRoot.jsx";
+
+// Allow changing the model outside MobX "actions" (as in the course labs).
+configure({ enforceActions: "never" });
+
+// 1. The reactive model. From now on, ALWAYS use reactiveModel.
+const reactiveModel = observable(model);
+
+// 2. Login + saving to Firestore.
+connectToFirebase(reactiveModel, reaction);
+
+// 3. Side effects. reaction(check, effect) runs "effect" when "check" changes.
+//    (Guess-box suggestions need no side effect: they are computed from a name
+//     list loaded once, see model.guessSuggestions. That saves API points.)
+//    Leaderboard: reload when the scope, the day, the friends list or the
+//       login state changes.
+function leaderboardInputsCB() {
+  return [reactiveModel.leaderboardScope, reactiveModel.today, reactiveModel.friends.length, reactiveModel.ready];
+}
+function leaderboardACB() {
+  if (reactiveModel.ready) reactiveModel.leaderboardEffect();
+}
+reaction(leaderboardInputsCB, leaderboardACB);
+
+// 4. Show the app.
+createRoot(document.getElementById("root")).render(<ReactRoot model={reactiveModel} />);
+
+// Handy for debugging: type  myModel  in the browser console.
+window.myModel = reactiveModel;

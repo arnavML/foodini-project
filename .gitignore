@@ -1,0 +1,17 @@
+# Things git should NEVER save
+
+# Installed libraries. Everyone recreates them with "npm install".
+node_modules/
+
+# Built files. Recreated with "npm run build".
+dist/
+
+# Secrets for local development (SPOONACULAR_KEY=...). See README.
+.env.local
+.dev.vars
+
+# Tool caches and editor junk
+.wrangler/
+.firebase/
+.DS_Store
+*.log

@@ -1,0 +1,40 @@
+/* index.css
+   -----------------------------------------------------------------------------
+   The ONLY CSS file. Tailwind CSS generates the utility classes we use in the
+   views (e.g. "rounded-xl bg-white p-4"). Below we name our own colours once
+   (the "theme"), so the whole app uses the same palette:
+     bg-cream, text-ink, bg-tomato, bg-basil, ...
+   and add the few rules Tailwind can't express (card flip sizing).
+   ----------------------------------------------------------------------------- */
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #fdf7ee;
+  --color-crust: #f3e6d0;
+  --color-ink: #2b2118;
+  --color-tomato: #e4572e;
+  --color-tomato-dark: #c2401b;
+  --color-basil: #2f9e6b;
+  --color-saffron: #f2b134;
+  --color-plum: #6c4ab6;
+  --font-display: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  @apply bg-cream text-ink antialiased;
+  font-family: system-ui, "Segoe UI", Roboto, sans-serif;
+}
+
+/* react-card-flip puts the two card faces in its own wrapper divs.
+   Make them fill the grid cell so every card has the same size. */
+.card-holder,
+.card-holder > div,
+.card-holder > div > div {
+  height: 100%;
+}
+
+/* The "blurred photo" clue: blurry enough to be a hint, not the answer. */
+.blurred-photo {
+  filter: blur(9px) saturate(1.2);
+  transform: scale(1.15);
+}

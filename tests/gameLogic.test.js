@@ -1,0 +1,146 @@
+// tests/gameLogic.test.js
+// -----------------------------------------------------------------------------
+// Automatic checks of the game rules. Run with:   npm test
+// Uses Node's built-in test runner, so nothing extra to install.
+// -----------------------------------------------------------------------------
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildCards,
+  computeBalance,
+  computeStatus,
+  isCorrectGuess,
+  ingredientCardPrice,
+  computeStreak,
+  computeStats,
+  makeShareText,
+  makeDish,
+  normalizeTitle,
+  suggestDishNames,
+  formatMoney,
+} from "../src/model/gameLogic.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_INGREDIENT_CARDS } from "../src/model/gameRules.js";
+
+const dish = makeDish(
+  {
+    id: 42,
+    title: "Spaghetti Carbonara",
+    image: "x.jpg",
+    cuisines: ["Italian"],
+    dishTypes: ["main course"],
+    diets: [],
+    readyInMinutes: 25,
+    summary: "<b>Tasty</b> pasta",
+  },
+  {
+    ingredients: [
+      { name: "spaghetti", price: 100, image: "spaghetti.jpg" },
+      { name: "guanciale", price: 300 },
+      { name: "egg", price: 50 },
+      { name: "egg", price: 50 }, // duplicate on purpose
+      { name: "pecorino", price: 200 },
+    ],
+  },
+);
+
+test("makeDish strips HTML from the summary", () => {
+  assert.equal(dish.summary, "Tasty pasta");
+});
+
+test("buildCards makes unique ingredient cards plus every clue card", () => {
+  const cards = buildCards(dish, "2026-11-25");
+  const ingredientCards = cards.filter((c) => c.type === "ingredient");
+  assert.equal(ingredientCards.length, Math.min(4, MAX_INGREDIENT_CARDS));
+  assert.equal(cards.length, ingredientCards.length + CLUE_CARDS.length);
+});
+
+test("buildCards gives the same order for the same day", () => {
+  const a = buildCards(dish, "2026-11-25").map((c) => c.id);
+  const b = buildCards(dish, "2026-11-25").map((c) => c.id);
+  assert.deepEqual(a, b);
+});
+
+test("expensive ingredients cost more to flip", () => {
+  assert.ok(ingredientCardPrice(300, 650) > ingredientCardPrice(50, 650));
+});
+
+test("balance subtracts flipped cards and wrong guesses", () => {
+  const cards = [
+    { id: "a", price: 40 },
+    { id: "b", price: 80 },
+  ];
+  const guesses = [{ correct: false }, { correct: false }];
+  assert.equal(computeBalance(cards, ["a"], guesses), START_BUDGET - 40 - 2 * WRONG_GUESS_PENALTY);
+});
+
+test("status: won, lost by giving up, lost by money, playing", () => {
+  assert.equal(computeStatus(100, [{ correct: true }], false), "won");
+  assert.equal(computeStatus(100, [], true), "lost");
+  assert.equal(computeStatus(0, [], false), "lost");
+  assert.equal(computeStatus(100, [], false), "playing");
+});
+
+test("guesses match by id or by name", () => {
+  assert.ok(isCorrectGuess({ recipeId: 42, text: "whatever" }, dish));
+  assert.ok(isCorrectGuess({ text: "  spaghetti carbonara! " }, dish));
+  assert.ok(!isCorrectGuess({ text: "lasagna" }, dish));
+  assert.equal(normalizeTitle("Mac & Cheese"), "mac cheese");
+});
+
+test("streak counts consecutive won daily games", () => {
+  const history = [
+    { mode: "daily", dateKey: "2026-11-23", won: true },
+    { mode: "daily", dateKey: "2026-11-24", won: true },
+    { mode: "free", dateKey: "2026-11-25", won: true }, // free play doesn't count
+  ];
+  assert.equal(computeStreak(history, "2026-11-25"), 2); // today not played yet
+  history.push({ mode: "daily", dateKey: "2026-11-25", won: true });
+  assert.equal(computeStreak(history, "2026-11-25"), 3);
+  assert.equal(computeStreak(history, "2026-11-27"), 0);
+});
+
+test("stats", () => {
+  const s = computeStats([
+    { won: true, score: 300 },
+    { won: false, score: 0 },
+    { won: true, score: 100 },
+  ]);
+  assert.deepEqual(s, { played: 3, won: 2, winRate: 67, averageScore: 200, bestScore: 300 });
+});
+
+test("share text", () => {
+  const game = {
+    mode: "daily",
+    dateKey: "2026-11-25",
+    flippedIds: ["ing-0", "clue-photo"],
+    guesses: [{ correct: false }, { correct: true }],
+  };
+  assert.equal(makeShareText(game, 6450, "won"), "Foodini 2026-11-25 🍝 $64.50 left\n🥕🟦❌✅");
+});
+
+test("suggestions match every typed word and skip duplicates", () => {
+  const names = [
+    { id: 1, title: "Spaghetti Carbonara" },
+    { id: 2, title: "Spaghetti Bolognese" },
+    { id: 3, title: "Chicken Curry" },
+    { id: 4, title: "spaghetti carbonara" },
+  ];
+  assert.deepEqual(
+    suggestDishNames(names, "spag carb", 6).map((n) => n.id),
+    [1],
+  );
+  assert.equal(suggestDishNames(names, "spaghetti", 6).length, 2);
+  assert.deepEqual(suggestDishNames(names, "s", 6), []); // too short
+});
+
+test("money is shown from cents", () => {
+  assert.equal(formatMoney(10000), "$100");
+  assert.equal(formatMoney(650), "$6.50");
+  assert.equal(formatMoney(5), "$0.05");
+  assert.equal(formatMoney(-1000), "-$10");
+});
+
+test("a fresh game starts with the full $100 budget", () => {
+  assert.equal(START_BUDGET, 10000);
+  assert.equal(computeBalance([], [], []), START_BUDGET);
+});
