@@ -11,7 +11,7 @@ import { LeaderboardView } from "../views/leaderboardView.jsx";
 import { FriendsView } from "../views/friendsView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
-import { formatMoney } from "../model/gameLogic.js";
+import { formatMoney, formatDay } from "../model/gameLogic.js";
 
 export const Leaderboard = observer(function LeaderboardRender(props) {
   const model = props.model;
@@ -25,7 +25,6 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
     return {
       uid: entry.uid,
       name: entry.name,
-      photoURL: entry.photoURL,
       scoreText: entry.won ? formatMoney(entry.score) : "—",
       flips: entry.flips,
       mine: entry.uid === model.user.uid,
@@ -72,7 +71,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
     <LeaderboardPageView
       leaderboard={
         <LeaderboardView
-          dateKey={model.today}
+          dayText={formatDay(model.today)}
           scope={model.leaderboardScope}
           entries={entries}
           loadingContent={loadingContent}

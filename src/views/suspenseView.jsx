@@ -4,17 +4,15 @@
 //   no promise        -> "no data"
 //   promise + error   -> the error message
 //   promise, no data  -> a loading animation
-// The presenter decides when to show it: it shows the real view once
-// promiseState.data has arrived.
 // -----------------------------------------------------------------------------
 export function SuspenseView(props) {
-  if (!props.promise) return <span className="block p-8 text-center text-ink/60">no data</span>;
+  if (!props.promise) return <p className="page text-center text-ink/50">no data</p>;
   if (props.error) {
     return (
-      <span className="mx-auto my-8 block max-w-md rounded-xl border border-tomato/30 bg-tomato/10 p-4 text-center text-tomato-dark">
-        {props.error.toString()}
-      </span>
+      <div className="page max-w-md">
+        <p className="panel text-center text-tomato-dark">{props.error.toString()}</p>
+      </div>
     );
   }
-  return <img className="mx-auto my-12 block h-24 w-24" src="/loading.svg" alt="Loading..." />;
+  return <img className="mx-auto my-16 block h-20 w-20" src="/loading.svg" alt="Loading..." />;
 }

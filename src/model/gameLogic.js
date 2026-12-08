@@ -30,6 +30,18 @@ export function formatMoney(cents) {
   return sign + "$" + (Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2));
 }
 
+// "2026-12-08" -> "8 Dec"
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+export function formatDay(dateKey) {
+  const [, month, day] = dateKey.split("-").map(Number);
+  return day + " " + MONTHS[month - 1];
+}
+
+// plural(1, "card") -> "1 card", plural(3, "card") -> "3 cards"
+export function plural(count, word, pluralWord) {
+  return count + " " + (count === 1 ? word : pluralWord || word + "s");
+}
+
 // ---------------------------------------------------------------------------
 // 1. Making a "dish" object
 // ---------------------------------------------------------------------------
@@ -297,7 +309,7 @@ export function computeStats(history) {
 // 5. Data for the charts on the Stats page (recharts wants arrays of objects)
 // ---------------------------------------------------------------------------
 
-// Last 14 daily games -> [{ day: "11-25", score: 64.5 }, ...] oldest first
+// Last 14 daily games -> [{ day: "25 Nov", score: 64.5 }, ...] oldest first
 // (score in DOLLARS here, because the chart shows it directly)
 export function makeScoreChartData(history) {
   function isDailyCB(entry) {
@@ -307,7 +319,7 @@ export function makeScoreChartData(history) {
     return a.dateKey < b.dateKey ? -1 : 1;
   }
   function toPointCB(entry) {
-    return { day: entry.dateKey.slice(5), score: entry.score / 100 };
+    return { day: formatDay(entry.dateKey), score: entry.score / 100 };
   }
   return history.filter(isDailyCB).sort(byDateCB).slice(-14).map(toPointCB);
 }

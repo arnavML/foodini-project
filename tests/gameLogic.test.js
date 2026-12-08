@@ -7,6 +7,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCards,
+  formatDay,
+  plural,
   computeBalance,
   computeStatus,
   isCorrectGuess,
@@ -143,4 +145,10 @@ test("money is shown from cents", () => {
 test("a fresh game starts with the full $100 budget", () => {
   assert.equal(START_BUDGET, 10000);
   assert.equal(computeBalance([], [], []), START_BUDGET);
+});
+
+test("small text helpers", () => {
+  assert.equal(formatDay("2026-12-08"), "8 Dec");
+  assert.equal(plural(1, "card"), "1 card");
+  assert.equal(plural(0, "wrong guess", "wrong guesses"), "0 wrong guesses");
 });

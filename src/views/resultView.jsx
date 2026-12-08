@@ -3,15 +3,12 @@
 // The end of a game: score, share text, and what the dish was.
 // Props:
 //   finished, won, isDaily
-//   scoreText   -> "$6.40"
-//   shareText   -> emoji summary to paste to friends
-//   copied      -> true right after "Copy" was clicked
-//   dish        -> { title, image, summary, sourceUrl }
+//   scoreText  -> "$76"
+//   shareText  -> emoji summary to paste to friends
+//   copied     -> true right after "Copy" was clicked
+//   dish       -> { title, image, summary, sourceUrl }
 //   onCopyShare(), onBackToBoard(), onPlayFree(), onLeaderboard()
 // -----------------------------------------------------------------------------
-const BUTTON = "rounded-xl px-4 py-2 font-semibold ring-1 ring-crust hover:bg-crust";
-const MAIN_BUTTON = "rounded-xl bg-tomato px-4 py-2 font-semibold text-white hover:bg-tomato-dark";
-
 export function ResultView(props) {
   function copyClickedACB() {
     props.onCopyShare();
@@ -28,69 +25,69 @@ export function ResultView(props) {
 
   if (!props.finished) {
     return (
-      <div className="mx-auto max-w-xl p-8 text-center">
-        <p className="text-lg">Your game isn't finished yet!</p>
-        <button className={MAIN_BUTTON + " mt-4"} onClick={backClickedACB}>
-          Back to the game
-        </button>
+      <div className="page max-w-md text-center">
+        <p className="panel">
+          Your game isn't finished yet!
+          <button className="btn-main mt-4 w-full" onClick={backClickedACB}>
+            Back to the game
+          </button>
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <div className="rounded-3xl bg-white p-6 text-center shadow-sm ring-1 ring-crust">
-        <h1 className="font-display text-4xl font-bold">{props.won ? "🎉 You got it!" : "😵 Not this time"}</h1>
-        <p className="mt-2 text-lg">
-          Score: <b className={props.won ? "text-basil" : "text-tomato"}>{props.scoreText}</b>
+    <div className="page flex max-w-2xl flex-col gap-4">
+      <section className="panel text-center">
+        <p className="text-5xl">{props.won ? "🎉" : "😵"}</p>
+        <h1 className="title mt-2">{props.won ? "You got it!" : "Not this time"}</h1>
+        <p className={"mt-1 font-display text-4xl font-bold " + (props.won ? "text-basil" : "text-tomato")}>
+          {props.scoreText}
         </p>
-        <pre className="mx-auto mt-4 inline-block whitespace-pre-wrap rounded-xl bg-cream px-4 py-3 text-left font-sans">
+        <p className="caps">score</p>
+        <pre className="mx-auto mt-4 w-fit whitespace-pre-wrap rounded-xl bg-cream px-4 py-3 text-left font-sans">
           {props.shareText}
         </pre>
-        <div className="mt-3">
-          <button className={MAIN_BUTTON} onClick={copyClickedACB}>
-            {props.copied ? "Copied! ✅" : "Copy & share"}
-          </button>
-        </div>
-      </div>
+        <button className="btn-plain mt-3" onClick={copyClickedACB}>
+          {props.copied ? "Copied ✓" : "Copy to share"}
+        </button>
+      </section>
 
-      <div className="mt-6 overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-crust md:flex">
+      <section className="panel overflow-hidden p-0 sm:flex">
         {props.dish.image && (
-          <img className="h-56 w-full object-cover md:h-auto md:w-72" src={props.dish.image} alt={props.dish.title} />
+          <img className="h-48 w-full object-cover sm:h-auto sm:w-60" src={props.dish.image} alt="" />
         )}
-        <div className="p-6">
-          <p className="text-sm uppercase tracking-wide text-ink/50">The dish was</p>
+        <div className="p-5">
+          <p className="caps">The dish was</p>
           <h2 className="font-display text-2xl font-bold">{props.dish.title}</h2>
-          <p className="mt-2 line-clamp-5 text-sm text-ink/80">{props.dish.summary}</p>
+          <p className="mt-2 line-clamp-4 text-sm text-ink/70">{props.dish.summary}</p>
           {props.dish.sourceUrl && (
             <a
-              className="mt-3 inline-block font-semibold text-tomato hover:underline"
+              className="mt-2 inline-block text-sm font-semibold text-tomato hover:underline"
               href={props.dish.sourceUrl}
               target="_blank"
               rel="noreferrer"
             >
-              See the full recipe ↗
+              Full recipe ↗
             </a>
           )}
         </div>
-      </div>
+      </section>
 
-      <div className="mt-6 flex flex-wrap justify-center gap-3">
-        <button className={BUTTON} onClick={backClickedACB}>
+      <div className="flex flex-wrap justify-center gap-2">
+        <button className="btn-plain" onClick={backClickedACB}>
           See all cards
         </button>
         {props.isDaily && (
-          <button className={BUTTON} onClick={leaderboardClickedACB}>
+          <button className="btn-plain" onClick={leaderboardClickedACB}>
             Leaderboard
           </button>
         )}
-        <button className={MAIN_BUTTON} onClick={freeClickedACB}>
+        <button className="btn-main" onClick={freeClickedACB}>
           Play free mode
         </button>
       </div>
-      {props.isDaily && (
-        <p className="mt-4 text-center text-sm text-ink/60">Come back tomorrow for a new daily dish!</p>
-      )}
+      {props.isDaily && <p className="text-center text-sm text-ink/50">A new dish comes tomorrow.</p>}
     </div>
   );
 }

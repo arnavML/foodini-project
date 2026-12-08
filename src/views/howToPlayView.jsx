@@ -1,10 +1,9 @@
 // howToPlayView.jsx
 // -----------------------------------------------------------------------------
-// "How to play" pop-up. Shown automatically on a player's first visit, and
-// any time from the "?" button in the navbar.
+// "How to play" pop-up: shown on a player's first visit and from the "?" button.
 // Props:
-//   budgetText, penaltyText -> "$10.00", "$1.00"
-//   exampleCards            -> [{ emoji, label, priceText }] a few real prices
+//   budgetText, penaltyText -> "$100", "$10"
+//   clues                   -> [{ emoji, label, priceText }]
 //   onClose()
 // -----------------------------------------------------------------------------
 export function HowToPlayView(props) {
@@ -14,53 +13,47 @@ export function HowToPlayView(props) {
   function backdropClickedACB(event) {
     if (event.target === event.currentTarget) props.onClose(); // only clicks OUTSIDE the box
   }
-  function renderExampleCB(card) {
+  function renderClueCB(clue) {
     return (
-      <li key={card.label} className="flex items-center justify-between rounded-lg bg-cream px-3 py-1.5 text-sm">
+      <li key={clue.label} className="flex justify-between">
         <span>
-          {card.emoji} {card.label}
+          {clue.emoji} {clue.label}
         </span>
-        <b>{card.priceText}</b>
+        <b>{clue.priceText}</b>
       </li>
     );
   }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4" onClick={backdropClickedACB}>
       <div
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 shadow-2xl"
+        className="panel max-h-[90vh] w-full max-w-md overflow-y-auto p-6"
         role="dialog"
         aria-modal="true"
         aria-labelledby="how-title"
       >
-        <h2 id="how-title" className="font-display text-3xl font-bold">
+        <h2 id="how-title" className="title">
           How to play
         </h2>
-        <ol className="mt-4 list-decimal space-y-2 pl-5">
+        <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink/80">
+          <li>There is one hidden dish a day, the same for everyone.</li>
           <li>
-            Every day there is <b>one hidden dish</b>, the same for everyone.
+            You start with <b>{props.budgetText}</b>. Each card costs money to flip.
           </li>
           <li>
-            You start with <b>{props.budgetText}</b>.
+            <b className="text-tomato">Red cards</b> show an ingredient. The pricier the ingredient, the pricier the
+            card.
           </li>
           <li>
-            <b>Flip cards</b> to get hints. <span className="text-tomato">Red cards</span> show an ingredient: pricier
-            ingredients cost more to flip. <span className="text-plum">Purple cards</span> show a clue, like the cuisine
-            or a blurred photo.
+            <b className="text-plum">Purple cards</b> show a clue (prices below).
           </li>
           <li>
-            Type your <b>guess</b> whenever you think you know it. A wrong guess costs <b>{props.penaltyText}</b>.
+            Guess whenever you like. A wrong guess costs <b>{props.penaltyText}</b>.
           </li>
-          <li>
-            Your <b>score</b> is the money you have left when you guess right.
-          </li>
+          <li>Your score is the money you have left.</li>
         </ol>
-        <h3 className="mt-5 text-sm font-semibold uppercase tracking-wide text-ink/60">Clue prices</h3>
-        <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">{props.exampleCards.map(renderExampleCB)}</ul>
-        <button
-          className="mt-6 w-full rounded-xl bg-tomato px-4 py-3 font-semibold text-white hover:bg-tomato-dark"
-          onClick={closeClickedACB}
-        >
-          Let's play!
+        <ul className="mt-4 space-y-1 rounded-xl bg-cream p-3 text-sm">{props.clues.map(renderClueCB)}</ul>
+        <button className="btn-main mt-5 w-full py-3" onClick={closeClickedACB}>
+          Let's play
         </button>
       </div>
     </div>

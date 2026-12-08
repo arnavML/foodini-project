@@ -5,7 +5,7 @@
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { StatsView } from "../views/statsView.jsx";
-import { makeScoreChartData, makeResultChartData, formatMoney } from "../model/gameLogic.js";
+import { makeScoreChartData, makeResultChartData, formatMoney, formatDay } from "../model/gameLogic.js";
 
 export const Stats = observer(function StatsRender(props) {
   const model = props.model;
@@ -19,7 +19,7 @@ export const Stats = observer(function StatsRender(props) {
       key: entry.mode + entry.dateKey + entry.dishId + index,
       title: entry.title,
       image: entry.image,
-      meta: (entry.mode === "daily" ? entry.dateKey : "Free play") + " · " + formatMoney(entry.score),
+      meta: (entry.mode === "daily" ? formatDay(entry.dateKey) : "Free play") + " · " + formatMoney(entry.score),
     };
   }
   // filter() makes a copy, so reverse() (newest first) doesn't change the model
@@ -35,7 +35,7 @@ export const Stats = observer(function StatsRender(props) {
 
   return (
     <StatsView
-      user={model.user}
+      name={(model.user.displayName || "Player").split(" ")[0]}
       numbers={numbers}
       hasGames={stats.played > 0}
       scoreChart={makeScoreChartData(model.history)}

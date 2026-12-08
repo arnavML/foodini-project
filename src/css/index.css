@@ -38,3 +38,43 @@ body {
   filter: blur(9px) saturate(1.2);
   transform: scale(1.15);
 }
+
+/* ---------------------------------------------------------------------------
+   Shared building blocks. Instead of repeating 8 Tailwind classes on every
+   button and box, the views use these short names. Change a look here and it
+   changes everywhere.
+   --------------------------------------------------------------------------- */
+@layer components {
+  .page {
+    @apply mx-auto w-full max-w-5xl px-4 py-6;
+  }
+  .panel {
+    @apply rounded-2xl bg-white p-5 shadow-sm ring-1 ring-crust;
+  }
+  .title {
+    @apply font-display text-2xl font-bold sm:text-3xl;
+  }
+  .caps {
+    @apply text-xs font-semibold uppercase tracking-wider text-ink/50;
+  }
+  /* every button shares this base ... */
+  .btn-main,
+  .btn-plain,
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 font-semibold transition
+      disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  /* ... and has one of these colours */
+  .btn-main {
+    @apply bg-tomato text-white shadow-sm hover:bg-tomato-dark;
+  }
+  .btn-plain {
+    @apply bg-white text-ink ring-1 ring-crust hover:bg-crust/60;
+  }
+  .btn-dark {
+    @apply bg-ink text-white hover:bg-ink/80;
+  }
+  .field {
+    @apply w-full rounded-xl border-2 border-crust bg-white px-4 py-2.5 outline-none transition focus:border-tomato;
+  }
+}

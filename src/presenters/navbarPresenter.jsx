@@ -24,7 +24,6 @@ export const Navbar = observer(function NavbarRender(props) {
   }
   return (
     <NavbarView
-      user={props.model.user}
       streak={props.model.streak}
       currentPath={location.pathname}
       onDailyClick={dailyACB}

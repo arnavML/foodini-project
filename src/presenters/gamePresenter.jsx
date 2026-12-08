@@ -1,75 +1,90 @@
 // gamePresenter.jsx
 // -----------------------------------------------------------------------------
-// PRESENTER for the game board (daily OR free play: model.activeMode decides).
-//
-// 1. While the dish is loading -> SuspenseView
-// 2. Then -> GameBoardView with its four parts:
-//      SidePanelView | GuessBoxView + CardGridView | GuessListView
+// PRESENTER for the game page (daily OR free play: model.activeMode decides).
+//   dish still loading  -> SuspenseView
+//   otherwise           -> GameBoardView with StatusView, GuessBoxView, CardGridView
 // -----------------------------------------------------------------------------
+import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { SuspenseView } from "../views/suspenseView.jsx";
 import { GameBoardView } from "../views/gameBoardView.jsx";
-import { CardGridView } from "../views/cardGridView.jsx";
-import { GuessListView } from "../views/guessListView.jsx";
-import { SidePanelView } from "../views/sidePanelView.jsx";
+import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
+import { CardGridView } from "../views/cardGridView.jsx";
 import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRules.js";
-import { formatMoney } from "../model/gameLogic.js";
+import { formatMoney, formatDay, plural } from "../model/gameLogic.js";
 
 export const Game = observer(function GameRender(props) {
   const model = props.model;
+  // Tiny UI-only state (is the "Sure?" question showing?), so it lives here,
+  // not in the model.
+  const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+
   const dishState = model.currentDishPromiseState;
   const game = model.currentGame;
-
-  // ----- Still loading (or failed)? -----------------------------------------
   if (!game || !dishState.data) {
     return <SuspenseView promise={dishState.promise} error={dishState.error} />;
   }
 
   const finished = model.currentStatus !== "playing";
 
-  // ----- Event handlers (ACB = called later, by the view) ----------------
+  // ----- Event handlers -------------------------------------------------------
   function flipCardACB(cardId) {
     model.flipCard(cardId);
   }
   function guessTextACB(text) {
-    model.setGuessText(text); // model.guessSuggestions updates by itself (computed)
+    model.setGuessText(text);
   }
   function guessACB(text, recipeId) {
     model.submitGuess(text, recipeId);
     if (model.currentStatus !== "playing") window.location.hash = "#/result";
   }
   function giveUpACB() {
+    if (!confirmGiveUp) {
+      setConfirmGiveUp(true); // first click: ask
+      return;
+    }
+    setConfirmGiveUp(false);
     model.giveUp();
     window.location.hash = "#/result";
+  }
+  function cancelGiveUpACB() {
+    setConfirmGiveUp(false);
   }
   function showResultACB() {
     window.location.hash = "#/result";
   }
 
-  // ----- Prepare small, simple props for the views -------------------------
-  // Each card gets display-ready extras. When the game is over we show ALL cards.
-  function addFlagsCB(card) {
+  // ----- Small, display-ready props -------------------------------------------
+  function prepareCardCB(card) {
     return {
       ...card,
       priceText: formatMoney(card.price),
-      flipped: finished || game.flippedIds.includes(card.id),
+      flipped: finished || game.flippedIds.includes(card.id), // game over: show everything
       canFlip: model.canFlip(card),
     };
   }
-  const cards = model.currentCards.map(addFlagsCB);
-  const percentLeft = Math.max(0, Math.round((model.currentBalance / START_BUDGET) * 100));
+  function isWrongCB(guess) {
+    return !guess.correct;
+  }
+  const wrongGuesses = game.guesses.filter(isWrongCB).length;
+  const isDaily = game.mode === "daily";
 
   return (
     <GameBoardView
-      sidePanel={
-        <SidePanelView
-          title={game.mode === "daily" ? "Daily dish " + game.dateKey : "Free play"}
-          balanceText={formatMoney(model.currentBalance)}
+      status={
+        <StatusView
+          title={isDaily ? "Daily dish · " + formatDay(game.dateKey) : "Free play"}
+          moneyText={formatMoney(model.currentBalance)}
           budgetText={formatMoney(START_BUDGET)}
-          percentLeft={percentLeft}
-          streak={model.streak}
-          isFree={game.mode === "free"}
+          percentLeft={Math.max(0, (model.currentBalance / START_BUDGET) * 100)}
+          summary={
+            plural(game.flippedIds.length, "card") +
+            " flipped · " +
+            plural(wrongGuesses, "wrong guess", "wrong guesses")
+          }
+          guesses={game.guesses}
+          note={isDaily ? "" : "Free play doesn't change your streak or the leaderboard."}
           finished={finished}
           onShowResult={showResultACB}
         />
@@ -80,13 +95,14 @@ export const Game = observer(function GameRender(props) {
           suggestions={model.guessSuggestions}
           disabled={finished}
           penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
+          confirmGiveUp={confirmGiveUp}
           onTextChange={guessTextACB}
           onGuess={guessACB}
           onGiveUp={giveUpACB}
+          onCancelGiveUp={cancelGiveUpACB}
         />
       }
-      cardGrid={<CardGridView cards={cards} onFlipCard={flipCardACB} />}
-      guessesPanel={<GuessListView guesses={game.guesses} penaltyText={formatMoney(WRONG_GUESS_PENALTY)} />}
+      cardGrid={<CardGridView cards={model.currentCards.map(prepareCardCB)} onFlipCard={flipCardACB} />}
     />
   );
 });

@@ -1,14 +1,14 @@
 // leaderboardPageView.jsx
 // -----------------------------------------------------------------------------
-// LAYOUT of the leaderboard page: the leaderboard, with the friends panel
-// beside it on wide screens (below it on phones).
-// Props: leaderboard, friends (already rendered views)
+// LAYOUT of the leaderboard page: leaderboard, with friends beside it on wide
+// screens (below it on phones).
+// Props: leaderboard, friends (views the presenter already rendered)
 // -----------------------------------------------------------------------------
 export function LeaderboardPageView(props) {
   return (
-    <div className="mx-auto grid max-w-5xl gap-4 px-4 py-8 lg:grid-cols-[1fr_320px]">
+    <div className="page grid items-start gap-4 lg:grid-cols-[1fr_300px]">
       {props.leaderboard}
-      <div className="lg:self-start">{props.friends}</div>
+      {props.friends}
     </div>
   );
 }

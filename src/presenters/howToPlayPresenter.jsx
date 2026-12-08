@@ -22,7 +22,7 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
     <HowToPlayView
       budgetText={formatMoney(START_BUDGET)}
       penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
-      exampleCards={CLUE_CARDS.map(toExampleCB)}
+      clues={CLUE_CARDS.map(toExampleCB)}
       onClose={closeACB}
     />
   );
