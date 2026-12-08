@@ -25,9 +25,10 @@ import {
   computeStreak,
   computeStats,
   suggestDishNames,
+  pickUnusedDish,
 } from "./gameLogic.js";
 import { START_BUDGET, FREE_PLAY_NEW_DISHES_PER_DAY } from "./gameRules.js";
-import { findRandomDish } from "../services/foodSource.js";
+import { findRandomDish, fetchDishById } from "../services/foodSource.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
 import { getDishNames, findCachedDish, rememberDish } from "../services/dishCacheSource.js";
 import { saveDailyScore, getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
@@ -166,7 +167,10 @@ export const model = {
 
   // Free play saves API points: first we look for a dish that is already saved
   // in Firestore (and that you haven't played, and isn't today's daily dish).
-  // Only if there is none do we ask Spoonacular, max a few times per day.
+  // Only if there is none do we fetch a new one, max a few times per day:
+  // a random unplayed dish from our stored name list (the same list the daily
+  // dish comes from), or, when filters are set, a Spoonacular search (the
+  // name list doesn't know cuisines or diets).
   startFreeGame() {
     const theModel = this;
     const filters = { ...this.freePlayFilters };
@@ -190,7 +194,14 @@ export const model = {
         rememberDish(newDish).catch(console.error); // next players can reuse it
         return newDish;
       }
-      return findRandomDish(filters).then(rememberACB);
+      function pickFromNameListACB(names) {
+        const choice = pickUnusedDish(names, excludeIds, Math.random());
+        if (!choice) return findRandomDish(filters); // played them all!
+        return fetchDishById(choice.id);
+      }
+      const hasFilters = filters.cuisine || filters.diet;
+      const newDish = hasFilters ? findRandomDish(filters) : getDishNames().then(pickFromNameListACB);
+      return newDish.then(rememberACB);
     }
 
     this.activeMode = "free";
