@@ -40,13 +40,12 @@ export const CLUE_CARDS = [
 // uses the API; ALL our points go into this. We have 3 free keys (50 points
 // a day each, the proxy moves to the next key when one is used up), so 150:
 //   - prices for PRICED_DISHES_PER_DAY dishes (1 point each), which makes
-//     them playable. 3 a day is enough: we only need 1 daily dish a day,
-//     and free play has plenty to choose from.
+//     them playable
 //   - INFO_PAGES_PER_DAY searches, each finding 100 more dishes with their
-//     info (≈ 4.5 points each)
-// 3 + 31 × 4.5 ≈ 143 points, a little below 150 so a retry or a test still fits.
-export const PRICED_DISHES_PER_DAY = 3;
-export const INFO_PAGES_PER_DAY = 31;
+//     info (≈ 4.5 points each), until every search in DISH_SEARCHES is used up
+// 100 + 9 × 4.5 ≈ 141 points, a little below 150 so a retry or a test still fits.
+export const PRICED_DISHES_PER_DAY = 100;
+export const INFO_PAGES_PER_DAY = 9;
 
 // Options shown on the Free play screen (Spoonacular accepts these values).
 export const CUISINE_OPTIONS = [
@@ -72,8 +71,12 @@ export const CUISINE_OPTIONS = [
 
 // The searches the builder works through, one after the other. One search
 // gives at most 1000 dishes (Spoonacular stops at offset 900), so after the
-// 1000 most popular main courses we search cuisine by cuisine. Dishes we
-// already have are skipped.
-export const DISH_SEARCHES = CUISINE_OPTIONS; // "" = any cuisine
+// 1000 most popular main courses we search cuisine by cuisine, and then all
+// main courses LEAST popular first (Spoonacular has ~1700, so that reaches
+// the rest). Dishes we already have are skipped.
+function cuisineSearchCB(cuisine) {
+  return { cuisine, sortDirection: "desc" }; // "" = any cuisine
+}
+export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB).concat([{ cuisine: "", sortDirection: "asc" }]);
 
 export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
