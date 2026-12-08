@@ -37,15 +37,16 @@ export const CLUE_CARDS = [
 ];
 
 // Our dish database grows every day (see dishCacheSource.js). Playing never
-// uses the API; ALL our 50 points/day go into this:
+// uses the API; ALL our points go into this. We have 3 free keys (50 points
+// a day each, the proxy moves to the next key when one is used up), so 150:
 //   - prices for PRICED_DISHES_PER_DAY dishes (1 point each), which makes
 //     them playable. 3 a day is enough: we only need 1 daily dish a day,
 //     and free play has plenty to choose from.
 //   - INFO_PAGES_PER_DAY searches, each finding 100 more dishes with their
 //     info (≈ 4.5 points each)
-// 3 + 9 × 4.5 ≈ 44 points, a little below 50 so a retry or a test still fits.
+// 3 + 31 × 4.5 ≈ 143 points, a little below 150 so a retry or a test still fits.
 export const PRICED_DISHES_PER_DAY = 3;
-export const INFO_PAGES_PER_DAY = 9;
+export const INFO_PAGES_PER_DAY = 31;
 
 // Options shown on the Free play screen (Spoonacular accepts these values).
 export const CUISINE_OPTIONS = [

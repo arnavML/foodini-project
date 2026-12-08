@@ -35,6 +35,18 @@ function jsonError(status, message) {
   });
 }
 
+// We may have several free keys (50 points/day each): SPOONACULAR_KEY,
+// SPOONACULAR_KEY_2, SPOONACULAR_KEY_3, ... (Cloudflare secrets). Missing ones
+// are skipped.
+function apiKeys(env) {
+  const names = ["SPOONACULAR_KEY", "SPOONACULAR_KEY_2", "SPOONACULAR_KEY_3", "SPOONACULAR_KEY_4"];
+  return names
+    .map(function valueCB(name) {
+      return env[name];
+    })
+    .filter(Boolean);
+}
+
 export async function onRequestGet(context) {
   const { request, env, params } = context;
   const path = [].concat(params.path || []).join("/");
@@ -46,7 +58,8 @@ export async function onRequestGet(context) {
   ) {
     return jsonError(404, "This Spoonacular endpoint is not available through Foodini.");
   }
-  if (!env.SPOONACULAR_KEY) {
+  const keys = apiKeys(env);
+  if (keys.length === 0) {
     return jsonError(500, "The server has no SPOONACULAR_KEY. Add it in Cloudflare Pages settings.");
   }
 
@@ -63,7 +76,13 @@ export async function onRequestGet(context) {
     if (cached) return cached;
   }
 
-  const upstream = await fetch(target, { headers: { "x-api-key": env.SPOONACULAR_KEY } });
+  // Try the keys in order. 402 means "this key's daily points are used up",
+  // so then we move on to the next key.
+  let upstream = null;
+  for (const key of keys) {
+    upstream = await fetch(target, { headers: { "x-api-key": key } });
+    if (upstream.status !== 402) break;
+  }
   const body = await upstream.text();
   const response = new Response(body, {
     status: upstream.status,
