@@ -20,7 +20,11 @@
 
 // Only these Spoonacular endpoints may be used through our proxy, so nobody
 // can use our key for anything else.
-const ALLOWED_PATHS = [/^recipes\/complexSearch$/, /^recipes\/\d+\/priceBreakdownWidget\.json$/];
+const ALLOWED_PATHS = [
+  /^recipes\/complexSearch$/,
+  /^recipes\/\d+\/information$/,
+  /^recipes\/\d+\/priceBreakdownWidget\.json$/,
+];
 
 const ONE_DAY_SECONDS = 60 * 60 * 24;
 

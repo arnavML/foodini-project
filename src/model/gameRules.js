@@ -41,6 +41,13 @@ export const CLUE_CARDS = [
 // Our free Spoonacular key only has 50 points per day, shared by everyone!
 export const FREE_PLAY_NEW_DISHES_PER_DAY = 3;
 
+// The dish list grows a little every day: the first player of the day fetches
+// NAME_PAGES_PER_DAY more pages of 100 popular main courses (≈ 2 points each),
+// until we have MAX_DISH_NAMES. Spoonacular stops at offset 900, so 1000 is
+// the most one search can give.
+export const NAME_PAGES_PER_DAY = 3;
+export const MAX_DISH_NAMES = 1000;
+
 // Options shown on the Free play screen (Spoonacular accepts these values).
 export const CUISINE_OPTIONS = [
   "",

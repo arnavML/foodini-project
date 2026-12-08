@@ -68,3 +68,12 @@ test("caches the same daily request, but never random ones", async () => {
   await call("recipes/complexSearch", "?sort=random");
   assert.equal(calls.length, 3); // random searches always go to Spoonacular
 });
+
+test("allows recipe information by id, but not other recipe endpoints", async () => {
+  calls.length = 0;
+  const ok = await call("recipes/456/information", "");
+  assert.equal(ok.status, 200);
+  assert.equal(calls[0].url, "https://api.spoonacular.com/recipes/456/information");
+  const blocked = await call("recipes/456/nutritionWidget.json", "");
+  assert.equal(blocked.status, 404);
+});

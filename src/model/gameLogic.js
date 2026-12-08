@@ -341,3 +341,15 @@ export function makeResultChartData(stats) {
     { name: "Lost", value: stats.played - stats.won },
   ];
 }
+
+// Today's dish: a random name from the list that has never been a daily dish.
+// randomNumber is Math.random() (passed in, so tests can choose it).
+// Returns null when every dish has been used.
+export function pickUnusedDish(names, usedIds, randomNumber) {
+  function isUnusedCB(name) {
+    return !usedIds.includes(name.id);
+  }
+  const unused = names.filter(isUnusedCB);
+  if (unused.length === 0) return null;
+  return unused[Math.floor(randomNumber * unused.length)];
+}

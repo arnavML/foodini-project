@@ -23,10 +23,7 @@
 //   stage 2: response.json() reads the body and turns it into JS objects
 // -----------------------------------------------------------------------------
 import { makeDish } from "../model/gameLogic.js";
-import { hashString } from "../model/dateUtils.js";
 
-// How many popular main courses the daily dish is chosen among.
-const DAILY_DISH_POOL = 300;
 // Milliseconds between two requests (the free plan allows 1 per second).
 const MIN_TIME_BETWEEN_REQUESTS = 1100;
 
@@ -144,15 +141,10 @@ function firstResultToDishACB(results) {
   return resultToDish(results[0]);
 }
 
-// The dish of the day (2 requests). Same date -> same "offset" in the popular
-// list -> same dish for everyone. It is cached in Firestore, so normally only
-// the FIRST player of the day triggers this (see dailyDishSource.js).
-export function findDailyDish(dateKey) {
-  return searchRecipes({
-    ...DISH_SEARCH_OPTIONS,
-    sort: "popularity",
-    offset: hashString(dateKey) % DAILY_DISH_POOL,
-  }).then(firstResultToDishACB);
+// One dish by its Spoonacular id (2 requests): the recipe information, then
+// the price breakdown. Used for the daily dish, picked from our name list.
+export function fetchDishById(id) {
+  return spoonacularFetch("recipes/" + id + "/information").then(resultToDish);
 }
 
 // A random dish for Free play (2 requests), optionally filtered.
@@ -165,14 +157,15 @@ export function findRandomDish(filters) {
   }).then(firstResultToDishACB);
 }
 
-// Names of popular main courses for the guess box (1 request, ≈ 2 points).
-// Called only when Firestore has no name list yet (see dishCacheSource.js).
-export function fetchPopularDishNames() {
+// One page of 100 popular main course names (1 request, ≈ 2 points).
+// offset 0 = the 100 most popular, offset 100 = the next 100, and so on.
+// See dishCacheSource.js for how the list grows a little every day.
+export function fetchPopularDishNames(offset) {
   function toNameCB(result) {
     return { id: result.id, title: result.title };
   }
   function toNamesACB(results) {
     return results.map(toNameCB);
   }
-  return searchRecipes({ type: "main course", sort: "popularity", number: 100 }).then(toNamesACB);
+  return searchRecipes({ type: "main course", sort: "popularity", number: 100, offset }).then(toNamesACB);
 }

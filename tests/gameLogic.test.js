@@ -21,6 +21,7 @@ import {
   normalizeTitle,
   suggestDishNames,
   formatMoney,
+  pickUnusedDish,
 } from "../src/model/gameLogic.js";
 import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_INGREDIENT_CARDS } from "../src/model/gameRules.js";
 
@@ -159,4 +160,16 @@ test("money blocks: one per tenth of the budget, rounded up", () => {
   assert.deepEqual(moneyBlocks(10000, 10000).filter(Boolean).length, 10);
   assert.deepEqual(moneyBlocks(0, 10000).filter(Boolean).length, 0);
   assert.equal(moneyBlocks(50, 10000).length, 10);
+});
+
+test("pickUnusedDish never picks a dish that was already a daily dish", () => {
+  const names = [
+    { id: 1, title: "Lasagna" },
+    { id: 2, title: "Pad Thai" },
+    { id: 3, title: "Ramen" },
+  ];
+  assert.equal(pickUnusedDish(names, [1, 3], 0).id, 2);
+  assert.equal(pickUnusedDish(names, [1, 3], 0.99).id, 2);
+  assert.equal(pickUnusedDish(names, [], 0.99).id, 3);
+  assert.equal(pickUnusedDish(names, [1, 2, 3], 0.5), null);
 });
