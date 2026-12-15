@@ -50,7 +50,7 @@ export function LeaderboardView(props) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-end justify-between">
-        <h1 className="title">Top · {props.dayText}</h1>
+        <h1 className="title">Leaderboard · {props.dayText}</h1>
         <button className="caps underline" onClick={refreshClickedACB}>
           Reload
         </button>
