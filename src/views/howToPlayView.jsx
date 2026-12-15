@@ -48,7 +48,7 @@ export function HowToPlayView(props) {
         </ul>
         <ul className="mt-2 border-3 border-ink bg-paper px-3 py-1 text-sm">{props.clues.map(renderClueCB)}</ul>
         <p className="mt-3 text-sm">
-          Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left.
+          Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>
         <button className="btn-main mt-4 w-full" onClick={closeClickedACB}>
           Play

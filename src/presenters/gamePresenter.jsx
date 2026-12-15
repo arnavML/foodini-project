@@ -12,7 +12,7 @@ import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRules.js";
-import { formatMoney, formatDay, plural, moneyBlocks } from "../model/gameLogic.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB } from "../model/gameLogic.js";
 
 export const Game = observer(function GameRender(props) {
   const model = props.model;
@@ -35,8 +35,11 @@ export const Game = observer(function GameRender(props) {
   function guessTextACB(text) {
     model.setGuessText(text);
   }
-  function guessACB(text, recipeId) {
-    model.submitGuess(text, recipeId);
+  function pickSuggestionACB(suggestion) {
+    model.pickSuggestion(suggestion); // only fills the box, costs nothing
+  }
+  function guessACB() {
+    model.submitGuess();
     if (model.currentStatus !== "playing") window.location.hash = "#/result";
   }
   function giveUpACB() {
@@ -57,15 +60,16 @@ export const Game = observer(function GameRender(props) {
 
   // ----- Small, display-ready props -------------------------------------------
   function prepareCardCB(card) {
+    const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
+    const canFlip = model.canFlip(card);
     return {
       ...card,
       priceText: formatMoney(card.price),
-      flipped: finished || game.flippedIds.includes(card.id), // game over: show everything
-      canFlip: model.canFlip(card),
+      flipped,
+      canFlip,
+      // face down, but you can't pay for it: say why (on phones there is no hover)
+      tooExpensive: !flipped && !canFlip,
     };
-  }
-  function isWrongCB(guess) {
-    return !guess.correct;
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;
   const isDaily = game.mode === "daily";
@@ -92,6 +96,7 @@ export const Game = observer(function GameRender(props) {
           penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
           confirmGiveUp={confirmGiveUp}
           onTextChange={guessTextACB}
+          onPickSuggestion={pickSuggestionACB}
           onGuess={guessACB}
           onGiveUp={giveUpACB}
           onCancelGiveUp={cancelGiveUpACB}

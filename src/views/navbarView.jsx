@@ -6,11 +6,12 @@
 //   currentPath -> e.g. "/stats", to highlight the open page
 //   onDailyClick(), onHelp(), onLogout()
 // -----------------------------------------------------------------------------
+// The same names are used everywhere in the app (titles, buttons, README).
 const LINKS = [
-  { path: "/", text: "Today" },
-  { path: "/free", text: "Free" },
+  { path: "/", text: "Daily" },
+  { path: "/free", text: "Free play" },
   { path: "/stats", text: "Stats" },
-  { path: "/leaderboard", text: "Top" },
+  { path: "/leaderboard", text: "Leaderboard" },
 ];
 
 export function NavbarView(props) {
@@ -32,7 +33,7 @@ export function NavbarView(props) {
         href={"#" + link.path}
         onClick={link.path === "/" ? dailyClickedACB : undefined}
         className={
-          "caps flex-1 border-r-3 border-ink py-2 text-center last:border-r-0 " +
+          "caps flex flex-1 items-center justify-center border-r-3 border-ink px-1 py-2 text-center text-[11px] leading-tight tracking-normal last:border-r-0 sm:text-xs sm:tracking-widest " +
           (active ? "bg-ink text-paper" : "hover:bg-mustard")
         }
       >
@@ -57,7 +58,7 @@ export function NavbarView(props) {
           ?
         </button>
         <button className="caps px-1 underline" onClick={logoutClickedACB}>
-          Exit
+          Log out
         </button>
       </div>
       <div className="mx-auto max-w-lg px-4">

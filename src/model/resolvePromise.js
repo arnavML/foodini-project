@@ -15,7 +15,14 @@
 // finished, the old one may come back LAST and overwrite the newer result.
 // We prevent that by only saving the result if promiseState.promise is still
 // the promise that produced it (promiseState.promise === prms).
+//
+// MobX ACTIONS: the app runs with enforceActions on (main.jsx), so the model's
+// state may only change inside an action. The callbacks below run LATER (when
+// the network answers), outside any model method, so we wrap them in
+// action() ourselves.
 // -----------------------------------------------------------------------------
+import { action } from "mobx";
+
 export function resolvePromise(prms, promiseState) {
   promiseState.promise = prms;
   promiseState.data = null;
@@ -24,12 +31,12 @@ export function resolvePromise(prms, promiseState) {
   if (!prms) return; // nothing to wait for
 
   // ACB = "asynchronous callback": called later, when the promise settles.
-  function saveDataACB(result) {
+  const saveDataACB = action(function saveDataACB(result) {
     if (promiseState.promise === prms) promiseState.data = result;
-  }
-  function saveErrorACB(err) {
+  });
+  const saveErrorACB = action(function saveErrorACB(err) {
     if (promiseState.promise === prms) promiseState.error = err;
-  }
+  });
 
   prms.then(saveDataACB).catch(saveErrorACB);
 }

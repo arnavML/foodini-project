@@ -5,7 +5,8 @@
 // exactly two children: the FRONT (face down) and the BACK (revealed).
 //
 // Props:
-//   cards -> [{ id, type, kind, label, emoji, priceText, text, image, flipped, canFlip }]
+//   cards -> [{ id, type, kind, label, emoji, priceText, text, image, flipped, canFlip, tooExpensive }]
+//            tooExpensive: face down but you can't afford it -> the tile says so
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
@@ -32,15 +33,16 @@ export function CardGridView(props) {
             " bg-white shadow-[3px_3px_0_var(--color-ink)] " +
             (card.canFlip
               ? "hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
-              : "cursor-not-allowed opacity-30")
+              : "cursor-not-allowed opacity-50")
           }
           onClick={cardClickedACB}
           disabled={!card.canFlip}
           title={card.canFlip ? "Flip for " + card.priceText : "Not enough money"}
         >
-          <span className="text-xl">{card.emoji}</span>
+          {!card.tooExpensive && <span className="text-xl">{card.emoji}</span>}
           <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
-          <span className="text-lg font-black">{card.priceText}</span>
+          <span className={"text-lg font-black" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>
+          {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
         </button>
 
         {/* BACK: the revealed ingredient or clue */}

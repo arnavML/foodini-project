@@ -5,17 +5,17 @@
 // The leaderboard data is fetched by model.leaderboardEffect(), which a
 // reaction in main.jsx calls when the scope / friends / date change.
 // -----------------------------------------------------------------------------
-import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { LeaderboardView } from "../views/leaderboardView.jsx";
 import { FriendsView } from "../views/friendsView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
 import { formatMoney, formatDay } from "../model/gameLogic.js";
+import { useCopyToClipboard } from "./useCopyToClipboard.js";
 
 export const Leaderboard = observer(function LeaderboardRender(props) {
   const model = props.model;
-  const [codeCopied, setCodeCopied] = useState(false);
+  const [codeCopied, copyText] = useCopyToClipboard();
 
   // ----- leaderboard -----
   const board = model.leaderboardPromiseState;
@@ -55,10 +55,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
   }
 
   function copyCodeACB() {
-    function copiedACB() {
-      setCodeCopied(true);
-    }
-    navigator.clipboard.writeText(model.user.uid).then(copiedACB).catch(console.error);
+    copyText(model.user.uid);
   }
   function addFriendACB(code) {
     model.addFriend(code);

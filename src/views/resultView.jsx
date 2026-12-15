@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // The end of a game: score, share text, and what the dish was.
 // Props:
-//   finished, won, isDaily
+//   finished, won, isDaily, gaveUp
 //   scoreText  -> "$46"
 //   shareText  -> emoji summary to paste to friends
 //   copied     -> true right after "Copy" was clicked
@@ -43,7 +43,7 @@ export function ResultView(props) {
       >
         <p className="caps">{props.won ? "Solved" : "Not solved"}</p>
         <p className="text-6xl font-black tracking-tighter">{props.scoreText}</p>
-        <p className="caps">score</p>
+        <p className="caps">{props.gaveUp ? "score · you gave up, so it's $0" : "score"}</p>
       </section>
 
       <section className="panel">

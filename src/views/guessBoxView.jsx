@@ -1,14 +1,16 @@
 // guessBoxView.jsx
 // -----------------------------------------------------------------------------
-// Type a dish name, pick a suggestion, or give up.
-// Giving up ends the game, so the first click only asks "Sure?".
+// Type a dish name (or click a suggestion to fill it in), then press Guess.
+// Clicking a suggestion does NOT guess yet, so a misclick costs nothing.
+// Giving up ends the game with a score of $0, so the first click only asks.
 // Props:
 //   text            -> what is typed (model.guessText)
 //   suggestions     -> [{ id, title }] (may be empty)
 //   disabled        -> true when the game is over (then nothing is shown)
 //   penaltyText     -> "$10"
 //   confirmGiveUp   -> true after the first click on "Give up"
-//   onTextChange(text), onGuess(text, recipeId), onGiveUp(), onCancelGiveUp()
+//   onTextChange(text), onPickSuggestion({ id, title }), onGuess(),
+//   onGiveUp(), onCancelGiveUp()
 // -----------------------------------------------------------------------------
 export function GuessBoxView(props) {
   function textChangedACB(event) {
@@ -16,7 +18,7 @@ export function GuessBoxView(props) {
   }
   function formSubmittedACB(event) {
     event.preventDefault(); // don't reload the page
-    props.onGuess(props.text, null);
+    props.onGuess();
   }
   function giveUpClickedACB() {
     props.onGiveUp();
@@ -26,7 +28,7 @@ export function GuessBoxView(props) {
   }
   function renderSuggestionCB(suggestion) {
     function suggestionClickedACB() {
-      props.onGuess(suggestion.title, suggestion.id);
+      props.onPickSuggestion(suggestion);
     }
     return (
       <li key={suggestion.id} className="border-b-2 border-ink last:border-b-0">
@@ -62,7 +64,8 @@ export function GuessBoxView(props) {
       <div className="mt-2 flex items-center justify-between text-xs">
         <span className="text-ink/60">Wrong guess = −{props.penaltyText}</span>
         {props.confirmGiveUp ? (
-          <span className="flex gap-2">
+          <span className="flex items-center gap-2">
+            <span className="font-bold">Score $0?</span>
             <button className="btn-dark px-2 py-1 text-xs" onClick={giveUpClickedACB}>
               Give up
             </button>
