@@ -6,14 +6,22 @@
 //   every presenter wrapped in observer() re-renders by itself when a value it
 //   reads here changes. No manual "refresh" needed.
 // - The model knows NOTHING about React, HTML or CSS.
+// - Methods that CHANGE the state are MobX ACTIONS (listed in modelActions at
+//   the bottom). main.jsx turns on enforceActions, so MobX warns if anything
+//   changes the state any other way. Even Firebase (services/firebaseModel.js)
+//   goes through these methods.
 // - Methods called "...Effect" start network requests (side effects). They are
 //   triggered by MobX reactions in main.jsx, not by the views.
+// - The model never writes to Firestore itself. It only changes state
+//   (history, dailyGame, scoreToPost...). Reactions in firebaseModel.js watch
+//   that state and save it (persistence as a side effect of the model).
 // - Getters ("get something()") become MobX "computed" values: calculated
 //   from the state and cached until the state they use changes.
 //
 // IMPORTANT: inside methods use "this", never the name "model". main.jsx makes
 // an observable COPY, and only the copy updates the screen.
 // -----------------------------------------------------------------------------
+import { action } from "mobx";
 import { resolvePromise } from "./resolvePromise.js";
 import { todayKey } from "./dateUtils.js";
 import {
@@ -26,11 +34,12 @@ import {
   computeStats,
   suggestDishNames,
   pickDish,
+  isReadyCB,
 } from "./gameLogic.js";
 import { START_BUDGET } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
 import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
-import { saveDailyScore, getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
+import { getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
 
 // A fresh, empty game. "mode" is "daily" or "free".
 function newGameProgress(mode, dateKey) {
@@ -63,6 +72,7 @@ export const model = {
   today: todayKey(),
   activeMode: "daily", // which game the board shows: "daily" or "free"
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
+  scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebaseModel.js posts it)
   dailyDishPromiseState: {},
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
@@ -70,6 +80,9 @@ export const model = {
 
   // ===== Guess box ===========================================================
   guessText: "",
+  // The suggestion the player clicked ({ id, title }). Clicking only FILLS the
+  // box; the guess counts when they press "Guess" (so a misclick costs nothing).
+  pickedSuggestion: null,
   // Dish names for the suggestions, loaded ONCE from Firestore (not per letter!)
   dishNamesPromiseState: {},
 
@@ -112,15 +125,13 @@ export const model = {
   // answer would give it away!)
   get guessSuggestions() {
     if (!this.dishNamesPromiseState.data) return [];
+    if (this.pickedSuggestion && this.pickedSuggestion.title === this.guessText) return []; // already chosen
     const names = [...this.dishNamesPromiseState.data];
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
     return suggestDishNames(names, this.guessText, 6);
   },
   // How many dishes in our database are ready to play (shown on Free play).
   get readyDishCount() {
-    function isReadyCB(entry) {
-      return entry.ready;
-    }
     return (this.dishNamesPromiseState.data || []).filter(isReadyCB).length;
   },
   get streak() {
@@ -128,6 +139,34 @@ export const model = {
   },
   get stats() {
     return computeStats(this.history);
+  },
+
+  // ===== Login and saved data (called by services/firebaseModel.js) =========
+  // Firebase told us who is logged in (user = { uid, displayName, photoURL })
+  // or that nobody is (user = null).
+  loginChanged(user) {
+    this.authChecked = true;
+    this.user = user;
+    this.ready = false; // the saved data must be read (again) first
+    if (!user) this.restoreSavedData(null); // forget the previous player's data
+  },
+  // Puts a player's saved data (already plain JS, see firebaseModel.js) into
+  // the model. null = nothing saved yet.
+  restoreSavedData(saved) {
+    const data = saved || {};
+    this.history = data.history || [];
+    this.friends = data.friends || [];
+    this.dailyGame = data.dailyGame || null;
+    this.seenHowToPlay = Boolean(data.seenHowToPlay);
+    this.scoreToPost = null;
+  },
+  // The saved data is in the model: from now on changes may be saved, and the
+  // game can start.
+  savedDataReady() {
+    this.ready = true;
+    if (!this.seenHowToPlay) this.openHowToPlay(); // first visit: explain the game
+    this.startDailyGame(); // now we know if today's game was already started
+    this.loadDishNames(); // names for the guess box (from Firestore, no API cost)
   },
 
   // ===== Small UI actions ====================================================
@@ -222,15 +261,26 @@ export const model = {
     this.guessText = text;
   },
 
-  clearGuessBox() {
-    this.guessText = "";
+  // Clicking a suggestion only fills in the box (no money is at stake yet).
+  pickSuggestion(suggestion) {
+    this.pickedSuggestion = { id: suggestion.id, title: suggestion.title };
+    this.guessText = suggestion.title;
   },
 
-  // recipeId is given when the player clicked an autocomplete suggestion.
-  submitGuess(text, recipeId) {
+  clearGuessBox() {
+    this.guessText = "";
+    this.pickedSuggestion = null;
+  },
+
+  // Guesses what is in the box. If that text is still the clicked suggestion,
+  // its recipe id is sent too (so dishes with the same name can't be mixed up).
+  submitGuess() {
     if (this.currentStatus !== "playing" || !this.currentDish) return;
-    if (!text || !text.trim()) return;
-    const guess = { text: text.trim(), recipeId: recipeId || null };
+    const text = this.guessText.trim();
+    if (!text) return;
+    const picked = this.pickedSuggestion;
+    const recipeId = picked && picked.title === this.guessText ? picked.id : null;
+    const guess = { text, recipeId };
     guess.correct = isCorrectGuess(guess, this.currentDish);
     this.currentGame.guesses.push(guess);
     this.clearGuessBox();
@@ -243,8 +293,10 @@ export const model = {
     this.finishGame();
   },
 
-  // Runs exactly once, when a game ends: save it in the history and, for the
-  // daily game, post the score to today's leaderboard.
+  // Runs exactly once, when a game ends: add it to the history and, for the
+  // daily game, mark its score as "to post". The model does NOT talk to
+  // Firestore: reactions in firebaseModel.js notice these changes and save
+  // the history and post the score.
   finishGame() {
     const game = this.currentGame;
     const won = this.currentStatus === "won";
@@ -264,14 +316,13 @@ export const model = {
     }
     if (game.mode === "daily" && this.history.some(sameDailyCB)) return; // already saved
     this.history.push(entry);
+    if (game.mode === "daily") this.scoreToPost = entry;
+  },
 
-    if (game.mode === "daily" && this.user) {
-      const theModel = this;
-      function reloadLeaderboardACB() {
-        theModel.leaderboardEffect();
-      }
-      saveDailyScore(game.dateKey, this.user, entry).then(reloadLeaderboardACB).catch(console.error);
-    }
+  // firebaseModel.js calls this once the score is on the leaderboard.
+  scorePosted() {
+    this.scoreToPost = null;
+    this.leaderboardEffect(); // show the new score
   },
 
   // ===== Side effects (called from reactions in main.jsx) ===================
@@ -298,10 +349,16 @@ export const model = {
       function sameUidCB(f) {
         return f.uid === profile.uid;
       }
-      if (!theModel.friends.some(sameUidCB)) theModel.friends.push(profile);
+      if (!theModel.friends.some(sameUidCB)) theModel.addFriendToList(profile);
       return profile;
     }
     resolvePromise(cleanCode ? findProfile(cleanCode).then(checkProfileACB) : null, this.friendPromiseState);
+  },
+
+  // (a separate action, because checkProfileACB above runs later, when
+  // Firestore answers, which is outside the addFriend action)
+  addFriendToList(profile) {
+    this.friends.push(profile);
   },
 
   removeFriend(uid) {
@@ -310,4 +367,37 @@ export const model = {
     }
     this.friends = this.friends.filter(otherUidCB);
   },
+};
+
+// =============================================================================
+// MobX annotations for main.jsx: observable(model, modelActions).
+// Every method that CHANGES the state is an action. (Getters become computed
+// values by themselves. canFlip is left out on purpose: it only READS state,
+// and the views call it while rendering.)
+// =============================================================================
+export const modelActions = {
+  loginChanged: action,
+  restoreSavedData: action,
+  savedDataReady: action,
+  setLoginError: action,
+  openHowToPlay: action,
+  closeHowToPlay: action,
+  startDailyGame: action,
+  loadDishNames: action,
+  startFreeGame: action,
+  setActiveMode: action,
+  setFreePlayFilter: action,
+  flipCard: action,
+  setGuessText: action,
+  pickSuggestion: action,
+  clearGuessBox: action,
+  submitGuess: action,
+  giveUp: action,
+  finishGame: action,
+  scorePosted: action,
+  setLeaderboardScope: action,
+  leaderboardEffect: action,
+  addFriend: action,
+  addFriendToList: action,
+  removeFriend: action,
 };

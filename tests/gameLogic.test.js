@@ -22,6 +22,10 @@ import {
   suggestDishNames,
   formatMoney,
   pickDish,
+  coreTitle,
+  editDistance,
+  isWonCB,
+  isWrongCB,
 } from "../src/model/gameLogic.js";
 import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_INGREDIENT_CARDS } from "../src/model/gameRules.js";
 
@@ -91,6 +95,26 @@ test("guesses match by id or by name", () => {
   assert.equal(normalizeTitle("Mac & Cheese"), "mac cheese");
 });
 
+test("close spellings and filler words still count, other dishes don't", () => {
+  assert.equal(editDistance("carbonara", "carbonnara"), 1);
+  assert.equal(coreTitle("The Best Spaghetti Carbonara!"), "carbonara spaghetti");
+  assert.ok(isCorrectGuess({ text: "spagetti carbonara" }, dish)); // one typo
+  assert.ok(isCorrectGuess({ text: "carbonara spaghetti" }, dish)); // word order
+  assert.ok(isCorrectGuess({ text: "easy homemade spaghetti carbonara" }, dish)); // filler words
+  const tacos = { id: 7, title: "Fish Tacos" };
+  assert.ok(isCorrectGuess({ text: "fish taco" }, tacos)); // plural
+  assert.ok(!isCorrectGuess({ text: "beef tacos" }, tacos)); // a different dish
+  const tikka = { id: 8, title: "Chicken Tikka Masala" };
+  assert.ok(!isCorrectGuess({ text: "chicken" }, tikka)); // too vague
+  assert.ok(!isCorrectGuess({ text: "chicken tikka" }, tikka));
+  assert.ok(isCorrectGuess({ text: "chiken tika masala" }, tikka)); // two typos in 20 letters
+});
+
+test("shared callbacks", () => {
+  assert.deepEqual([{ won: true }, { won: false }].filter(isWonCB).length, 1);
+  assert.deepEqual([{ correct: true }, { correct: false }].filter(isWrongCB).length, 1);
+});
+
 test("streak counts consecutive won daily games", () => {
   const history = [
     { mode: "daily", dateKey: "2026-11-23", won: true },
@@ -103,13 +127,24 @@ test("streak counts consecutive won daily games", () => {
   assert.equal(computeStreak(history, "2026-11-27"), 0);
 });
 
+test("losing today's daily game breaks the streak", () => {
+  const history = [
+    { mode: "daily", dateKey: "2026-11-23", won: true },
+    { mode: "daily", dateKey: "2026-11-24", won: true },
+    { mode: "daily", dateKey: "2026-11-25", won: false },
+  ];
+  assert.equal(computeStreak(history, "2026-11-25"), 0);
+  assert.equal(computeStreak(history, "2026-11-26"), 0); // and it stays broken tomorrow
+});
+
 test("stats", () => {
   const s = computeStats([
     { won: true, score: 300 },
     { won: false, score: 0 },
     { won: true, score: 100 },
   ]);
-  assert.deepEqual(s, { played: 3, won: 2, winRate: 67, averageScore: 200, bestScore: 300 });
+  // average over ALL games: (300 + 0 + 100) / 3
+  assert.deepEqual(s, { played: 3, won: 2, winRate: 67, averageScore: 133, bestScore: 300 });
 });
 
 test("share text", () => {

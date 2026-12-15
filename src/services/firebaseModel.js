@@ -4,12 +4,20 @@
 // lab's firebaseModel.js).
 //
 //   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay }
+//                      leaderboards/{dateKey}/scores/{uid} (see leaderboardSource.js)
 //
 // Flow:
 //   1. Firebase tells us who logged in (onAuthStateChanged).
 //   2. We READ that user's document into the model     (persistenceToModel)
 //   3. Whenever the saved parts of the model change,
-//      we WRITE them back                              (modelToPersistence)
+//      a REACTION writes them back                     (modelToPersistence)
+//   4. When the model marks a daily score as "to post" (model.scoreToPost),
+//      a second REACTION posts it to the leaderboard.
+//
+// So the model never calls Firestore: persistence is a SIDE EFFECT that runs
+// because the model changed. And this file never changes the model's state
+// directly: it calls the model's actions (loginChanged, restoreSavedData...),
+// because enforceActions is on (main.jsx).
 //
 // The "ready" flag stops us from saving an EMPTY model on top of the real
 // data while it is still being read.
@@ -17,7 +25,7 @@
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { auth, db } from "./firebaseApp.js";
-import { savePublicProfile } from "./leaderboardSource.js";
+import { savePublicProfile, saveDailyScore } from "./leaderboardSource.js";
 import { todayKey } from "../model/dateUtils.js";
 
 // ----- Login / logout (called from the presenters' event handlers) ----------
@@ -41,11 +49,13 @@ export function modelToPersistence(model) {
 
 export function persistenceToModel(data, model) {
   const saved = data || {};
-  model.history = saved.history || [];
-  model.friends = saved.friends || [];
-  // Only restore the daily game if it is from TODAY.
-  model.dailyGame = saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null;
-  model.seenHowToPlay = Boolean(saved.seenHowToPlay);
+  model.restoreSavedData({
+    history: saved.history || [],
+    friends: saved.friends || [],
+    // Only restore the daily game if it is from TODAY.
+    dailyGame: saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null,
+    seenHowToPlay: Boolean(saved.seenHowToPlay),
+  });
 }
 
 // ----- Reading / writing ------------------------------------------------------
@@ -59,17 +69,13 @@ export function saveToFirebase(model) {
 }
 
 export function readFromFirebase(model) {
-  model.ready = false;
   function gotDataACB(snapshot) {
     persistenceToModel(snapshot.data(), model);
-    model.ready = true;
-    if (!model.seenHowToPlay) model.openHowToPlay(); // first visit: explain the game
-    model.startDailyGame(); // now we know if today's game was already started
-    model.loadDishNames(); // names for the guess box (from Firestore, no API cost)
+    model.savedDataReady();
   }
   function readFailedACB(error) {
     console.error(error);
-    model.loginError = "Could not load your saved games: " + error.message;
+    model.setLoginError("Could not load your saved games: " + error.message);
     signOut(auth); // back to the login screen, where loginError is shown
   }
   return getDoc(userDocument(model)).then(gotDataACB).catch(readFailedACB);
@@ -79,19 +85,16 @@ export function readFromFirebase(model) {
 // watchFunction is MobX's reaction(checkFunction, effectFunction).
 export function connectToFirebase(model, watchFunction) {
   function authChangedACB(firebaseUser) {
-    model.authChecked = true;
     if (firebaseUser) {
-      model.user = {
+      model.loginChanged({
         uid: firebaseUser.uid,
         displayName: firebaseUser.displayName,
         photoURL: firebaseUser.photoURL,
-      };
+      });
       savePublicProfile(model.user).catch(console.error);
       readFromFirebase(model);
     } else {
-      model.user = null;
-      model.ready = false;
-      persistenceToModel(null, model); // forget the previous user's data
+      model.loginChanged(null); // also forgets the previous player's data
     }
   }
   onAuthStateChanged(auth, authChangedACB);
@@ -115,4 +118,18 @@ export function connectToFirebase(model, watchFunction) {
     saveToFirebase(model);
   }
   watchFunction(checkACB, saveACB);
+
+  // Posting a finished daily game's score. The model only sets
+  // model.scoreToPost; this reaction sees it and writes it to Firestore.
+  function scoreToPostCB() {
+    return model.scoreToPost;
+  }
+  function postScoreACB(entry) {
+    if (!entry || !model.user) return;
+    function postedACB() {
+      model.scorePosted();
+    }
+    saveDailyScore(entry.dateKey, model.user, entry).then(postedACB).catch(console.error);
+  }
+  watchFunction(scoreToPostCB, postScoreACB);
 }

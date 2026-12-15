@@ -54,6 +54,28 @@ export function plural(count, word, pluralWord) {
 }
 
 // ---------------------------------------------------------------------------
+// Small shared callbacks for filter()/some(). They are exported so the model
+// and the presenters use the SAME ones instead of writing their own copies.
+// ---------------------------------------------------------------------------
+
+// A history entry (or leaderboard entry) that was won.
+export function isWonCB(entry) {
+  return entry.won;
+}
+// A guess that was wrong.
+export function isWrongCB(guess) {
+  return !guess.correct;
+}
+// A guess that was correct.
+export function isCorrectCB(guess) {
+  return guess.correct;
+}
+// An entry of the dish list that is ready to play (it has its prices).
+export function isReadyCB(entry) {
+  return entry.ready;
+}
+
+// ---------------------------------------------------------------------------
 // 1. Making a "dish" object
 // ---------------------------------------------------------------------------
 
@@ -218,11 +240,55 @@ export function suggestDishNames(names, typedText, max) {
   return names.filter(matchesCB).sort(byTitleCB).slice(0, max);
 }
 
-// A guess is { text, recipeId } (recipeId is set when picked from the
-// autocomplete list). Correct if the id matches OR the names match.
+// Words that don't change WHICH dish it is. "Easy Homemade Chicken Curry"
+// and "chicken curry" are the same answer.
+const FILLER_WORDS = [
+  "a", "an", "the", "and", "with", "in", "of", "on", "my", "best", "easy", "quick", "simple", "homemade",
+  "classic", "perfect", "delicious", "healthy", "authentic", "traditional", "recipe", "style",
+];
+
+// The words that matter, in a fixed order, so that typos and word order can
+// be compared. "The Best Spaghetti Carbonara!" -> "carbonara spaghetti"
+// (a final "s" is dropped from each word, so "tacos" = "taco").
+export function coreTitle(text) {
+  function isUsefulCB(word) {
+    return !FILLER_WORDS.includes(word);
+  }
+  function singularCB(word) {
+    return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word;
+  }
+  return normalizeTitle(text).split(" ").filter(isUsefulCB).map(singularCB).sort().join(" ");
+}
+
+// How many single-letter changes (add, remove, swap one letter) turn a into b.
+// "carbonara" -> "carbonnara" is 1. (The classic "Levenshtein distance".)
+export function editDistance(a, b) {
+  let previousRow = [];
+  for (let j = 0; j <= b.length; j++) previousRow.push(j);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const change = a[i - 1] === b[j - 1] ? 0 : 1;
+      row.push(Math.min(previousRow[j] + 1, row[j - 1] + 1, previousRow[j - 1] + change));
+    }
+    previousRow = row;
+  }
+  return previousRow[b.length];
+}
+
+// A guess is { text, recipeId } (recipeId is set when the text came from the
+// autocomplete list). Correct if the id matches, or if the names are the same
+// once filler words, word order and small typos are ignored: about one typo is
+// allowed for every 6 letters (at most 3). So "spagetti carbonara" counts, but
+// "chicken" does not count for "Chicken Tikka Masala".
 export function isCorrectGuess(guess, dish) {
   if (guess.recipeId && guess.recipeId === dish.id) return true;
-  return normalizeTitle(guess.text) === normalizeTitle(dish.title);
+  if (normalizeTitle(guess.text) === normalizeTitle(dish.title)) return true;
+  const guessCore = coreTitle(guess.text);
+  const dishCore = coreTitle(dish.title);
+  if (!guessCore || !dishCore) return false;
+  const allowedTypos = Math.min(3, Math.floor(dishCore.length / 6));
+  return editDistance(guessCore, dishCore) <= allowedTypos;
 }
 
 // Money left = start budget - prices of flipped cards - wrong guess penalties.
@@ -233,9 +299,6 @@ export function computeBalance(cards, flippedIds, guesses) {
   function sumPriceCB(sum, card) {
     return sum + card.price;
   }
-  function isWrongCB(guess) {
-    return !guess.correct;
-  }
   const spent = cards.filter(isFlippedCB).reduce(sumPriceCB, 0);
   const penalties = guesses.filter(isWrongCB).length * WRONG_GUESS_PENALTY;
   return START_BUDGET - spent - penalties;
@@ -243,9 +306,6 @@ export function computeBalance(cards, flippedIds, guesses) {
 
 // "playing" | "won" | "lost"
 export function computeStatus(balance, guesses, gaveUp) {
-  function isCorrectCB(guess) {
-    return guess.correct;
-  }
   if (guesses.some(isCorrectCB)) return "won";
   if (gaveUp || balance <= 0) return "lost";
   return "playing";
@@ -274,14 +334,20 @@ export function makeShareText(game, balance, status) {
 // A history entry looks like:
 //   { dateKey, mode: "daily" | "free", dishId, title, image, score, won, flips, guesses }
 
-// How many days in a row (ending today, or yesterday if today isn't played
-// yet) the player solved the daily dish.
+// How many days in a row the player solved the daily dish.
+//   - today won            -> count today and the days before it
+//   - today not played yet -> count from yesterday (the streak isn't lost yet)
+//   - today LOST           -> 0, the streak is broken
 export function computeStreak(history, today) {
   const wonDays = {};
-  function rememberWinCB(entry) {
-    if (entry.mode === "daily" && entry.won) wonDays[entry.dateKey] = true;
+  let lostToday = false;
+  function rememberDayCB(entry) {
+    if (entry.mode !== "daily") return;
+    if (entry.won) wonDays[entry.dateKey] = true;
+    else if (entry.dateKey === today) lostToday = true;
   }
-  history.forEach(rememberWinCB);
+  history.forEach(rememberDayCB);
+  if (lostToday) return 0;
 
   let day = wonDays[today] ? today : previousDateKey(today);
   let streak = 0;
@@ -292,12 +358,14 @@ export function computeStreak(history, today) {
   return streak;
 }
 
+// averageScore counts EVERY game: a lost game (or giving up) scores $0, so it
+// pulls the average down. That matches what "score" means everywhere else.
 export function computeStats(history) {
-  function isWonCB(entry) {
-    return entry.won;
-  }
   function sumScoreCB(sum, entry) {
     return sum + entry.score;
+  }
+  function scoreCB(entry) {
+    return entry.score;
   }
   const played = history.length;
   const wonGames = history.filter(isWonCB);
@@ -305,14 +373,8 @@ export function computeStats(history) {
     played,
     won: wonGames.length,
     winRate: played ? Math.round((wonGames.length / played) * 100) : 0,
-    averageScore: wonGames.length ? Math.round(wonGames.reduce(sumScoreCB, 0) / wonGames.length) : 0,
-    bestScore: wonGames.length
-      ? Math.max(
-          ...wonGames.map(function scoreCB(e) {
-            return e.score;
-          }),
-        )
-      : 0,
+    averageScore: played ? Math.round(history.reduce(sumScoreCB, 0) / played) : 0,
+    bestScore: wonGames.length ? Math.max(...wonGames.map(scoreCB)) : 0,
   };
 }
 
@@ -320,8 +382,9 @@ export function computeStats(history) {
 // 5. Data for the charts on the Stats page (recharts wants arrays of objects)
 // ---------------------------------------------------------------------------
 
-// Last 14 daily games -> [{ day: "25 Nov", score: 64.5 }, ...] oldest first
-// (score in DOLLARS here, because the chart shows it directly)
+// Last 14 daily games -> [{ day: "25 Nov", score: 64.5, title, won }, ...]
+// oldest first (score in DOLLARS here, because the chart shows it directly).
+// title and won are shown when the player clicks a bar.
 export function makeScoreChartData(history) {
   function isDailyCB(entry) {
     return entry.mode === "daily";
@@ -330,7 +393,7 @@ export function makeScoreChartData(history) {
     return a.dateKey < b.dateKey ? -1 : 1;
   }
   function toPointCB(entry) {
-    return { day: formatDay(entry.dateKey), score: entry.score / 100 };
+    return { day: formatDay(entry.dateKey), score: entry.score / 100, title: entry.title, won: entry.won };
   }
   return history.filter(isDailyCB).sort(byDateCB).slice(-14).map(toPointCB);
 }

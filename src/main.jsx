@@ -9,17 +9,20 @@
 // -----------------------------------------------------------------------------
 import { createRoot } from "react-dom/client";
 import { configure, observable, reaction } from "mobx";
-import { model } from "./model/FoodiniModel.js";
+import { model, modelActions } from "./model/FoodiniModel.js";
 import { connectToFirebase } from "./services/firebaseModel.js";
 import { ReactRoot } from "./presenters/ReactRoot.jsx";
 
-// Allow changing the model outside MobX "actions" (as in the course labs).
-configure({ enforceActions: "never" });
+// The model's state may ONLY change inside MobX actions (the model methods
+// listed in modelActions). If any code changes it another way, MobX prints a
+// warning in the console. This keeps every state change in one place.
+configure({ enforceActions: "observed" });
 
 // 1. The reactive model. From now on, ALWAYS use reactiveModel.
-const reactiveModel = observable(model);
+//    modelActions marks the methods that change the state as MobX actions.
+const reactiveModel = observable(model, modelActions);
 
-// 2. Login + saving to Firestore.
+// 2. Login + saving to Firestore (persistence runs in reactions, see firebaseModel.js).
 connectToFirebase(reactiveModel, reaction);
 
 // 3. Side effects. reaction(check, effect) runs "effect" when "check" changes.
