@@ -15,8 +15,12 @@ import { DailySpinWheelView } from "../views/dailySpinWheelView.jsx";
 import { SPIN_REWARDS } from "../model/gameRules.js";
 
 const SLICE_DEGREES = 360 / SPIN_REWARDS.length;
-const SPIN_MS = 4200; // how long the wheel turns
-const EXTRA_TURNS = 5; // full turns before it stops
+// How long the wheel turns, and how many full turns it makes before it stops.
+// The wheel IS the feature, so it always turns. Players who asked their system
+// for less motion (Windows "Animation effects" off, "Reduce motion" on a Mac or
+// phone) get a shorter, calmer spin instead of none.
+const SPIN = { durationMs: 4200, extraTurns: 5 };
+const CALM_SPIN = { durationMs: 1600, extraTurns: 1 };
 
 // The wheel angle that puts the middle of slice "index" under the pointer
 // (slices are drawn clockwise from the top, so we turn back by that much).
@@ -29,8 +33,9 @@ function rewardIndex(reward) {
   }
   return SPIN_REWARDS.findIndex(sameIdCB);
 }
-function prefersReducedMotion() {
-  return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function spinStyle() {
+  const calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return calm ? CALM_SPIN : SPIN;
 }
 // What the bar says under "Today's spin: ..."
 function rewardNote(reward, discountLeft) {
@@ -69,8 +74,8 @@ export const DailySpin = observer(function DailySpinRender(props) {
     const wobble = (Math.random() - 0.5) * SLICE_DEGREES * 0.6;
     const target = restingAngle(rewardIndex(model.spinReward)) + wobble;
     const rest = (((target - rotation) % 360) + 360) % 360;
-    setRotation(rotation + EXTRA_TURNS * 360 + rest);
-    if (!prefersReducedMotion()) setSpinning(true); // no animation -> show the reward at once
+    setRotation(rotation + spinStyle().extraTurns * 360 + rest);
+    setSpinning(true); // the reward shows when the turn ends (onSpinEnd)
   }
   function spinEndACB() {
     setSpinning(false);
@@ -89,7 +94,7 @@ export const DailySpin = observer(function DailySpinRender(props) {
         <DailySpinWheelView
           slices={SPIN_REWARDS.map(toSliceCB)}
           rotation={rotation}
-          durationMs={prefersReducedMotion() ? 0 : SPIN_MS}
+          durationMs={spinStyle().durationMs}
           spinning={spinning}
           canSpin={model.canSpin}
           reward={reward && !spinning ? { label: reward.label, description: reward.description } : null}

@@ -8,7 +8,7 @@
 //   slices      -> [{ label, type }] in wheel order, clockwise from the top
 //                  type "money" or "discount" (decides the colour)
 //   rotation    -> how far the wheel is turned, in degrees
-//   durationMs  -> how long the turn takes (0 = no animation)
+//   durationMs  -> how long the turn takes
 //   spinning    -> true while the wheel turns
 //   canSpin     -> the Spin button works
 //   reward      -> { label, description } after the spin, else null
@@ -101,9 +101,7 @@ export function DailySpinWheelView(props) {
             style={{
               background: wheelBackground,
               transform: "rotate(" + props.rotation + "deg)",
-              transition: props.durationMs
-                ? "transform " + props.durationMs + "ms cubic-bezier(0.12, 0.75, 0.12, 1)"
-                : "none",
+              transition: "transform " + props.durationMs + "ms cubic-bezier(0.12, 0.75, 0.12, 1)",
             }}
             onTransitionEnd={turnEndedACB}
             aria-hidden="true"
