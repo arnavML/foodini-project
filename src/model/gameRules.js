@@ -88,27 +88,35 @@ export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
 
 export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
 
-// ----- Daily spin ("The wheel") ------------------------------------------
-// Once a day, while the daily game is still going, the player MAY spin a
-// wheel. It's a gamble: most slices help, some hurt. Every slice is equally
-// likely. Kinds:
-//   money -> "amount" cents added to today's budget (negative = taken away,
-//            but the wheel never leaves you with less than MIN_AFTER_SPIN)
-//   price -> the NEXT card you flip costs "percent" % less
-//            (100 = free, negative = more expensive: -50 = 50% more)
-// "good" decides the colour and the reaction (confetti or a shake).
+// ----- The wheel (daily spin) ----------------------------------------------
+// Once a day, while the daily game is still going, the player MAY spin the
+// wheel. It is a gamble: 7 slices help, 4 hurt, 1 does nothing. Every slice
+// is equally likely. Kinds ("type"):
+//   money   -> "amount" cents added to today's budget (negative = taken; the
+//              wheel never leaves you with less than MIN_AFTER_SPIN)
+//   price   -> the NEXT card you flip costs "percent" % less
+//              (100 = free, negative = more: -100 = double price)
+//   shield  -> your next wrong guess costs nothing
+//   curse   -> your next wrong guess costs double
+//   nothing -> nothing happens
+// "good": true (helps), false (hurts) or null (nothing).
+// "label" is printed on the wheel (short!), "title" + "text" in the result.
 // The wheel shows the slices in this order, clockwise from the top.
-// (If you raise the biggest money prize, also raise the leaderboard's score
-// limit in firestore.rules: START_BUDGET + MAX_SPIN_BONUS.)
+// (The biggest money prize is MAX_SPIN_BONUS. If you raise it, also raise the
+// leaderboard's score limit in firestore.rules: START_BUDGET + MAX_SPIN_BONUS.)
 export const SPIN_REWARDS = [
-  { id: "money5", emoji: "💰", type: "money", amount: 500, good: true, label: "+$5", description: "$5 added to today's budget." },
-  { id: "freeCard", emoji: "🎁", type: "price", percent: 100, good: true, label: "Free card", description: "The next card you flip is free." },
-  { id: "lose5", emoji: "💀", type: "money", amount: -500, good: false, label: "−$5", description: "The wheel took $5 from your budget." },
-  { id: "money10", emoji: "💰", type: "money", amount: 1000, good: true, label: "+$10", description: "$10 added to today's budget." },
-  { id: "halfPrice", emoji: "🏷️", type: "price", percent: 50, good: true, label: "50% off", description: "The next card you flip is half price." },
-  { id: "pricier", emoji: "😈", type: "price", percent: -50, good: false, label: "+50% price", description: "The next card you flip costs 50% more." },
-  { id: "money20", emoji: "💰", type: "money", amount: 2000, good: true, label: "+$20", description: "$20 added to today's budget." },
-  { id: "lose10", emoji: "💀", type: "money", amount: -1000, good: false, label: "−$10", description: "The wheel took $10 from your budget." },
+  { id: "money5", type: "money", amount: 500, good: true, label: "+$5", title: "+$5", text: "Added to today's budget." },
+  { id: "lose5", type: "money", amount: -500, good: false, label: "−$5", title: "−$5", text: "Taken from today's budget." },
+  { id: "freeCard", type: "price", percent: 100, good: true, label: "FREE", title: "Free card", text: "The next card you flip costs nothing." },
+  { id: "money10", type: "money", amount: 1000, good: true, label: "+$10", title: "+$10", text: "Added to today's budget." },
+  { id: "double", type: "price", percent: -100, good: false, label: "×2", title: "Double price", text: "The next card you flip costs twice as much." },
+  { id: "shield", type: "shield", good: true, label: "SHIELD", title: "Shield", text: "Your next wrong guess costs nothing." },
+  { id: "lose10", type: "money", amount: -1000, good: false, label: "−$10", title: "−$10", text: "Taken from today's budget." },
+  { id: "jackpot", type: "money", amount: 2500, good: true, label: "+$25", title: "Jackpot: +$25", text: "Added to today's budget." },
+  { id: "halfPrice", type: "price", percent: 50, good: true, label: "50% OFF", title: "Half price", text: "The next card you flip costs half." },
+  { id: "blank", type: "nothing", good: null, label: "BLANK", title: "Blank", text: "Nothing happens. Better luck tomorrow." },
+  { id: "curse", type: "curse", good: false, label: "CURSE", title: "Curse", text: "Your next wrong guess costs double." },
+  { id: "money15", type: "money", amount: 1500, good: true, label: "+$15", title: "+$15", text: "Added to today's budget." },
 ];
-export const MAX_SPIN_BONUS = 2000;
-export const MIN_AFTER_SPIN = 100; // $1: a bad spin can't end your game
+export const MAX_SPIN_BONUS = 2500;
+export const MIN_AFTER_SPIN = 100; // $1: a money loss can't end your game

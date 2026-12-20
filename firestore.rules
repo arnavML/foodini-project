@@ -47,7 +47,7 @@ service cloud.firestore {
     // Daily scores: everyone logged in can read; you can only write your own.
     // A score can be posted once per day and never changed afterwards.
     // The score itself is checked too (money is stored in cents: the $100
-    // budget plus at most $20 from the daily spin is 12000), so nobody can
+    // budget plus at most $25 from the daily wheel is 12500), so nobody can
     // post a made-up score like $1,000,000.
     match /leaderboards/{dateKey}/scores/{uid} {
       allow read: if request.auth != null;
@@ -59,7 +59,7 @@ service cloud.firestore {
     }
 
     // A leaderboard entry must have exactly these fields, with sensible values:
-    //   score: whole cents from 0 to 12000 ($0 to the $100 budget + $20 spin bonus)
+    //   score: whole cents from 0 to 12500 ($0 to the $100 budget + $25 wheel jackpot)
     //   won:   true/false, and a lost game always scores 0
     //   flips: 0 to 13 cards (8 ingredient + 5 clue tiles)
     function validScore(data, uid) {
@@ -67,7 +67,7 @@ service cloud.firestore {
         && data.uid == uid
         && data.name is string && data.name.size() <= 100
         && (data.photoURL == null || data.photoURL is string)
-        && data.score is int && data.score >= 0 && data.score <= 12000
+        && data.score is int && data.score >= 0 && data.score <= 12500
         && data.won is bool
         && (data.won || data.score == 0)
         && data.flips is int && data.flips >= 0 && data.flips <= 13;

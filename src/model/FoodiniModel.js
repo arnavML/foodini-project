@@ -38,8 +38,10 @@ import {
   discountedPrice,
   pickSpinReward,
   findSpinReward,
+  spinPenaltyChange,
+  isWrongCB,
 } from "./gameLogic.js";
-import { START_BUDGET, MIN_AFTER_SPIN } from "./gameRules.js";
+import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
 import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
 import { getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
@@ -58,6 +60,7 @@ function newGameProgress(mode, dateKey) {
     bonusMoney: 0, // cents the spin added to the budget
     cardDiscount: 0, // % off the NEXT card flipped (0 = none, negative = pricier)
     paidPrices: {}, // cardId -> cents really paid for it (after a discount)
+    guessEffect: null, // { kind: "shield" | "curse", after: wrong guesses before the spin }
   };
 }
 
@@ -118,7 +121,8 @@ export const model = {
     if (!this.currentGame) return START_BUDGET;
     const game = this.currentGame;
     // (|| for games saved before the daily spin existed)
-    return computeBalance(this.currentCards, game.flippedIds, game.guesses, game.bonusMoney || 0, game.paidPrices || {});
+    const bonus = (game.bonusMoney || 0) + spinPenaltyChange(game.guesses, game.guessEffect || null);
+    return computeBalance(this.currentCards, game.flippedIds, game.guesses, bonus, game.paidPrices || {});
   },
   get currentStatus() {
     if (!this.currentGame) return "playing";
@@ -131,6 +135,14 @@ export const model = {
   // The reward today's spin gave (an entry of SPIN_REWARDS), or null.
   get spinReward() {
     return this.dailyGame ? findSpinReward(this.dailyGame.spinRewardId) : null;
+  },
+  // What the NEXT wrong guess costs ($0 with an unused shield, double with
+  // an unused curse). Shown next to the guess box.
+  get nextWrongGuessCost() {
+    const game = this.currentGame;
+    const effect = game && game.guessEffect;
+    if (!effect || game.guesses.filter(isWrongCB).length > effect.after) return WRONG_GUESS_PENALTY;
+    return effect.kind === "shield" ? 0 : 2 * WRONG_GUESS_PENALTY;
   },
   // Can the player spin right now? Once a day, only on the daily board, and
   // only while that game is still going.
@@ -310,6 +322,9 @@ export const model = {
       game.bonusMoney = (game.bonusMoney || 0) + amount;
     }
     if (reward.type === "price") game.cardDiscount = reward.percent;
+    if (reward.type === "shield" || reward.type === "curse") {
+      game.guessEffect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
+    }
   },
 
   setGuessText(text) {
@@ -391,13 +406,14 @@ export const model = {
     this.activeMode = "daily";
     this.clearGuessBox();
   },
-  // Today's spin can be used again (its bonus or discount is taken back).
+  // Today's spin can be used again (its effect is taken back).
   devResetSpin() {
     const game = this.dailyGame;
     if (!game) return;
     game.spinRewardId = null;
     game.bonusMoney = 0;
     game.cardDiscount = 0;
+    game.guessEffect = null;
   },
   // Extra money in the game on the board (added like a spin bonus).
   devAddMoney(cents) {

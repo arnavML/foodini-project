@@ -114,6 +114,7 @@ export function connectToFirebase(model, watchFunction) {
       game && game.spinRewardId, // the daily spin (its bonus changes with it)
       game && game.cardDiscount, // set by the spin, back to 0 after a flip
       game && game.bonusMoney, // the spin, or the developer menu's "add money"
+      game && game.guessEffect && game.guessEffect.kind, // the wheel's shield or curse
       model.seenHowToPlay,
     ];
   }

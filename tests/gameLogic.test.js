@@ -241,7 +241,7 @@ test("daily spin: every random number lands on a reward, each slice equally wide
 test("daily spin: MAX_SPIN_BONUS is the biggest money prize (firestore.rules allows budget + this)", () => {
   const amounts = SPIN_REWARDS.filter((r) => r.type === "money").map((r) => r.amount);
   assert.equal(Math.max(...amounts), MAX_SPIN_BONUS);
-  assert.equal(START_BUDGET + MAX_SPIN_BONUS, 12000);
+  assert.equal(START_BUDGET + MAX_SPIN_BONUS, 12500);
 });
 
 test("computeBalance adds the spin bonus and uses what was really paid for discounted cards", () => {

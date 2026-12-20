@@ -14,6 +14,7 @@ import { observer } from "mobx-react-lite";
 import { DailySpinBarView } from "../views/dailySpinBarView.jsx";
 import { DailySpinWheelView } from "../views/dailySpinWheelView.jsx";
 import { SPIN_REWARDS } from "../model/gameRules.js";
+import { spinPenaltyChange } from "../model/gameLogic.js";
 
 const SLICE_DEGREES = 360 / SPIN_REWARDS.length;
 const SPIN_MS = 5200; // the whole spin
@@ -57,17 +58,32 @@ function pointerKick(angle, speed) {
   const fade = Math.max(0, 1 - sinceEdge / (SLICE_DEGREES * 0.45));
   return -MAX_POINTER_KICK * fade * Math.min(1, speed / 0.25);
 }
-// What the bar says under "Today's spin: ..."
-function rewardNote(reward, priceChangeLeft) {
-  if (reward.type === "money") return reward.amount > 0 ? "Added to today's budget." : "Taken from today's budget.";
-  if (!priceChangeLeft) return "Used on a card.";
-  if (reward.percent === 100) return "Your next card is free.";
-  if (reward.percent > 0) return "Your next card is " + reward.percent + "% off.";
-  return "Your next card costs " + -reward.percent + "% more.";
+// What the bar says under "Today's wheel: ...": the effect, or that it's used up.
+function rewardNote(reward, game) {
+  if (reward.type === "price" && !game.cardDiscount) return "Used on a card.";
+  if ((reward.type === "shield" || reward.type === "curse") && spinPenaltyChange(game.guesses, game.guessEffect)) {
+    return "Used on a wrong guess.";
+  }
+  return reward.text;
+}
+// "help" / "hurt" / "blank": decides the colour of a slice, its row and the result.
+function moodOf(reward) {
+  if (reward.good === null) return "blank";
+  return reward.good ? "help" : "hurt";
 }
 function toSliceCB(reward) {
-  return { label: reward.label, emoji: reward.emoji, good: reward.good };
+  return { label: reward.label, mood: moodOf(reward), jackpot: reward.id === "jackpot" };
 }
+function toRowCB(reward) {
+  return { id: reward.id, title: reward.title, text: reward.text, mood: moodOf(reward) };
+}
+function countMood(mood) {
+  function sameMoodCB(reward) {
+    return moodOf(reward) === mood;
+  }
+  return SPIN_REWARDS.filter(sameMoodCB).length;
+}
+const ODDS_TEXT = countMood("help") + " help · " + countMood("hurt") + " hurt · " + countMood("blank") + " blank";
 
 export const DailySpin = observer(function DailySpinRender(props) {
   const model = props.model;
@@ -79,7 +95,7 @@ export const DailySpin = observer(function DailySpinRender(props) {
     return model.spinReward ? restingAngle(rewardIndex(model.spinReward)) : 0;
   });
   const [pointerTilt, setPointerTilt] = useState(0);
-  const [justWon, setJustWon] = useState(false); // just landed: confetti (good) or a shake (bad)
+  const [justWon, setJustWon] = useState(false); // just landed: the slice blinks (and shakes if bad)
 
   // The animation: one new angle per screen frame until the spin is over.
   // The cleanup stops it if the pop-up closes (or the page changes) mid-spin.
@@ -139,14 +155,14 @@ export const DailySpin = observer(function DailySpinRender(props) {
   }
 
   const spinning = Boolean(spin);
-  const priceChangeLeft = Boolean(model.dailyGame.cardDiscount);
   return (
     <>
       <DailySpinBarView
         canSpin={model.canSpin}
-        rewardLabel={reward ? reward.label : ""}
-        rewardGood={reward ? reward.good : true}
-        rewardNote={reward ? rewardNote(reward, priceChangeLeft) : ""}
+        oddsText={ODDS_TEXT}
+        rewardTitle={reward ? reward.title : ""}
+        rewardMood={reward ? moodOf(reward) : ""}
+        rewardNote={reward ? rewardNote(reward, model.dailyGame) : ""}
         onOpen={openACB}
       />
       {open && (
@@ -157,12 +173,10 @@ export const DailySpin = observer(function DailySpinRender(props) {
           activeIndex={Math.floor(pointerSpot(angle) / SLICE_DEGREES) % SPIN_REWARDS.length}
           spinning={spinning}
           canSpin={model.canSpin}
-          reward={
-            reward && !spinning
-              ? { emoji: reward.emoji, label: reward.label, description: reward.description, good: reward.good }
-              : null
-          }
+          reward={reward && !spinning ? { title: reward.title, text: reward.text, mood: moodOf(reward) } : null}
           justLanded={justWon}
+          oddsText={ODDS_TEXT}
+          rows={SPIN_REWARDS.map(toRowCB)}
           onSpin={spinACB}
           onClose={closeACB}
         />

@@ -319,6 +319,16 @@ export function pickSpinReward(randomNumber) {
   return SPIN_REWARDS[Math.min(Math.max(index, 0), SPIN_REWARDS.length - 1)];
 }
 
+// How much a wheel "shield" or "curse" changes the wrong-guess penalties.
+// effect = { kind: "shield" | "curse", after: wrong guesses made before the
+// spin } or null. Only the FIRST wrong guess after the spin is affected:
+// a shield gives its penalty back (+), a curse charges it twice (-).
+export function spinPenaltyChange(guesses, effect) {
+  if (!effect) return 0;
+  if (guesses.filter(isWrongCB).length <= effect.after) return 0; // not used yet
+  return effect.kind === "shield" ? WRONG_GUESS_PENALTY : -WRONG_GUESS_PENALTY;
+}
+
 // The reward with this id, or null (no spin yet).
 export function findSpinReward(rewardId) {
   function sameIdCB(reward) {

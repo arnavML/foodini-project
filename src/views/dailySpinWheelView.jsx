@@ -1,38 +1,40 @@
 // dailySpinWheelView.jsx
 // -----------------------------------------------------------------------------
-// "The wheel": the daily spin pop-up, drawn like a dark, slightly menacing
-// casino wheel.
-//   - a FIXED frame with flickering lights and a red glow (the frame and its
-//     shadow never turn: only the wheel inside does)
-//   - the wheel: one slice per reward; good slices are bright, bad ones black
-//   - a pointer at the top that flicks as the slice edges pass it
-//   - a SPIN button in the hub (and a big one below)
-//   - when it lands: the slice glows, then confetti (good) or a shake (bad)
-// The PRESENTER runs the animation and passes a new angle every frame; this
-// view only draws what it gets.
+// The wheel pop-up. Same visual language as the rest of Foodini: paper, ink,
+// thick borders, hard shadows, one monospace font. Colour has ONE meaning:
+//   ink / paper slices -> just alternate, so neighbours are easy to tell apart
+//   tomato text        -> a slice that HURTS (green/red in the result, like guesses)
+//   mustard            -> the jackpot, and the slice under the pointer
+// Parts:
+//   - a FIXED frame (it never turns, so neither does its shadow) with the
+//     pointer on top; only the wheel inside it turns
+//   - labels printed along the radius, like on a real wheel
+//   - a SPIN button in the hub and a big one below
+//   - the odds, a list of every slice, and the result
+// The PRESENTER runs the animation and passes a new angle every frame.
 // Props:
-//   slices       -> [{ emoji, label, good }] clockwise from the top
+//   slices       -> [{ label, mood: "help" | "hurt" | "blank", jackpot }] clockwise from the top
+//   rows         -> [{ id, title, text, mood }] the same slices, for the list
+//   oddsText     -> "7 help · 4 hurt · 1 blank"
 //   angle        -> how far the wheel is turned, in degrees
 //   pointerTilt  -> how far the pointer is flicked, in degrees
 //   activeIndex  -> the slice under the pointer right now
 //   spinning     -> true while the wheel turns
-//   canSpin      -> the spin is still unused
-//   reward       -> { emoji, label, description, good } after the spin, else null
-//   justLanded   -> the spin just ended (confetti or shake)
+//   canSpin      -> today's spin is still unused
+//   reward       -> { title, text, mood } once the wheel has stopped, else null
+//   justLanded   -> the wheel just stopped (the slice blinks, a bad one shakes)
 //   onSpin(), onClose()
 // -----------------------------------------------------------------------------
-const GOOD_COLORS = ["var(--color-mustard)", "var(--color-sky)"]; // good slices take turns
-const BAD_COLOR = "#141414";
-const LIGHTS = 20; // bulbs around the frame
-const CONFETTI_COLORS = ["bg-mustard", "bg-sky", "bg-hit", "bg-white"];
-const BIG_BUTTON =
-  "inline-flex w-full items-center justify-center border-3 border-paper bg-miss px-4 py-3 font-black uppercase " +
-  "tracking-widest text-white shadow-[4px_4px_0_var(--color-mustard)] transition-transform " +
-  "active:translate-x-[4px] active:translate-y-[4px] active:shadow-none disabled:cursor-not-allowed disabled:opacity-40";
+const PAPER = "var(--color-paper)";
+const INK = "var(--color-ink)";
+const MUSTARD = "var(--color-mustard)";
+const STUDS = 24; // the little dots around the frame
+const RESULT_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink" };
+const MARKER_LOOK = { help: "bg-hit", hurt: "bg-miss", blank: "bg-ink/30" };
 
 export function DailySpinWheelView(props) {
   const sliceDegrees = 360 / props.slices.length;
-  const landed = !props.spinning && Boolean(props.reward);
+  const stopped = !props.spinning && Boolean(props.reward);
 
   function spinClickedACB() {
     props.onSpin();
@@ -44,204 +46,145 @@ export function DailySpinWheelView(props) {
     if (event.target === event.currentTarget) props.onClose(); // only clicks OUTSIDE the box
   }
 
-  let goodSlices = 0;
-  function sliceColorCB(slice) {
-    if (!slice.good) return BAD_COLOR;
-    goodSlices = goodSlices + 1;
-    return GOOD_COLORS[(goodSlices - 1) % GOOD_COLORS.length];
+  function sliceColor(slice, index) {
+    if (slice.jackpot) return MUSTARD;
+    return index % 2 ? PAPER : INK;
   }
-  function gradientStopCB(color, index) {
-    return color + " " + index * sliceDegrees + "deg " + (index + 1) * sliceDegrees + "deg";
+  function gradientStopCB(slice, index) {
+    return sliceColor(slice, index) + " " + index * sliceDegrees + "deg " + (index + 1) * sliceDegrees + "deg";
   }
-  const wheelBackground = "conic-gradient(" + props.slices.map(sliceColorCB).map(gradientStopCB).join(", ") + ")";
+  const wheelBackground = "conic-gradient(" + props.slices.map(gradientStopCB).join(", ") + ")";
 
-  // A line at the start of every slice (red, so it shows on the black slices too).
-  function renderDividerCB(slice, index) {
-    return (
-      <div
-        key={"line-" + index}
-        className="absolute bottom-1/2 left-1/2 h-1/2 w-[3px] -translate-x-1/2 bg-miss"
-        style={{ transform: "rotate(" + index * sliceDegrees + "deg)", transformOrigin: "bottom center" }}
-      />
-    );
-  }
-  // Emoji + label, turned to the middle of the slice, read from the rim inwards.
-  // The slice under the pointer lights up (and pulses once the wheel has landed).
+  // The label of a slice, printed along its middle line, reading from the hub out.
   function renderLabelCB(slice, index) {
-    const active = index === props.activeIndex && (props.spinning || landed);
-    let look = slice.good ? "text-ink" : "text-miss";
-    if (active) look = "bg-paper text-ink outline-3 outline-miss";
+    const onInk = sliceColor(slice, index) === INK;
+    let color = onInk ? "text-paper" : "text-ink";
+    if (slice.mood === "hurt") color = "text-miss";
+    if (slice.mood === "blank") color = onInk ? "text-paper/45" : "text-ink/45";
+    const active = index === props.activeIndex && (props.spinning || stopped);
     return (
       <div
-        key={"label-" + index}
-        className="absolute inset-0 flex justify-center"
+        key={index}
+        className="absolute inset-0"
         style={{ transform: "rotate(" + (index + 0.5) * sliceDegrees + "deg)" }}
       >
         <span
           className={
-            "mt-[6%] flex h-fit w-[4.2rem] flex-col items-center gap-0.5 px-1 py-1 text-center font-black uppercase leading-none " +
-            look +
-            (active && landed ? " animate-glow" : "")
+            "absolute left-1/2 top-[4%] -translate-x-1/2 px-[3px] py-1 text-[13px] font-black tracking-wider " +
+            (active ? "bg-mustard text-ink " : color + " ") +
+            (active && stopped && props.justLanded ? "animate-blink" : "")
           }
+          style={{ writingMode: "vertical-rl", textOrientation: "sideways", transform: "rotate(180deg)" }}
         >
-          <span className="text-xl leading-none">{slice.emoji}</span>
-          <span className="text-[12px]">{slice.label}</span>
+          {slice.label}
         </span>
       </div>
     );
   }
-  // Bulbs around the frame: they take turns, and race while the wheel spins.
-  function renderLightCB(unused, index) {
-    const fast = props.spinning;
+  // Studs around the frame. While the wheel turns, a light runs around them.
+  function renderStudCB(unused, index) {
     return (
-      <div
-        key={"light-" + index}
-        className="absolute inset-0 flex justify-center"
-        style={{ transform: "rotate(" + (index * 360) / LIGHTS + "deg)" }}
-      >
+      <div key={index} className="absolute inset-0" style={{ transform: "rotate(" + (index * 360) / STUDS + "deg)" }}>
         <span
-          className="mt-[1.4%] h-[3.4%] w-[3.4%] rounded-full bg-miss animate-bulb"
-          style={{
-            animationDuration: fast ? "0.24s" : "1.6s",
-            animationDelay: index % 2 ? (fast ? "0.12s" : "0.8s") : "0s",
-          }}
+          className={"absolute left-1/2 top-[1.6%] h-[2.6%] w-[2.6%] -translate-x-1/2 rounded-full bg-paper " + (props.spinning ? "animate-chase" : "")}
+          style={props.spinning ? { animationDelay: (index * 600) / STUDS + "ms" } : undefined}
         />
       </div>
     );
   }
-  // Confetti (good spins only): pieces burst out from the middle.
-  function renderConfettiCB(unused, index) {
-    const direction = (index * 360) / 30 + (index % 3) * 9;
-    const distance = 130 + (index % 4) * 30;
-    const radians = (direction * Math.PI) / 180;
+  function renderRowCB(row) {
     return (
-      <span
-        key={"confetti-" + index}
-        className={
-          "absolute left-1/2 top-1/2 animate-confetti " +
-          CONFETTI_COLORS[index % CONFETTI_COLORS.length] +
-          (index % 2 ? " h-2.5 w-2.5" : " h-3.5 w-2")
-        }
-        style={{
-          "--tx": Math.round(Math.sin(radians) * distance) + "px",
-          "--ty": Math.round(-Math.cos(radians) * distance) + "px",
-          "--r": (index % 2 ? 1 : -1) * (200 + index * 23) + "deg",
-          animationDelay: (index % 5) * 30 + "ms",
-        }}
-      />
+      <li key={row.id} className="flex items-start gap-2 py-1">
+        <span className={"mt-1 h-2.5 w-2.5 shrink-0 border border-ink " + MARKER_LOOK[row.mood]} />
+        <span>
+          <b className="uppercase">{row.title}</b> <span className="text-ink/70">{row.text}</span>
+        </span>
+      </li>
     );
   }
 
-  let message = "Most slices help. Some don't.";
-  if (props.spinning) message = "No turning back now…";
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[radial-gradient(circle,rgba(60,0,0,0.8),rgba(0,0,0,0.94))] p-4"
-      onClick={backdropClickedACB}
-    >
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={backdropClickedACB}>
       <div
-        className={
-          "relative flex max-h-[94vh] w-full max-w-sm flex-col items-center gap-4 overflow-y-auto overflow-x-hidden border-3 border-miss bg-[#0b0b0b] p-5 text-paper animate-throb " +
-          (props.justLanded && props.reward && !props.reward.good ? "animate-shake" : "")
-        }
+        className={"panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto " + (props.justLanded && stopped && props.reward.mood === "hurt" ? "animate-shake" : "")}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="spin-title"
+        aria-labelledby="wheel-title"
       >
-        <button
-          className="absolute right-2 top-1 px-2 text-2xl font-black text-paper/70 hover:text-paper"
-          onClick={closeClickedACB}
-          aria-label="Close the wheel"
-        >
-          ×
-        </button>
-        <div className="self-start">
-          <p className="caps text-miss">Once a day · if you dare</p>
-          <h2 id="spin-title" className="text-3xl font-black uppercase tracking-tight text-mustard">
-            The wheel
-          </h2>
+        <div className="flex items-start justify-between">
+          <div>
+            <p className="caps text-ink/60">Daily · one spin</p>
+            <h2 id="wheel-title" className="title">
+              The wheel
+            </h2>
+          </div>
+          <button className="-mr-1 -mt-1 px-2 text-2xl font-black" onClick={closeClickedACB} aria-label="Close the wheel">
+            ×
+          </button>
         </div>
 
-        {/* The frame does NOT turn: it holds the glow, the lights and the pointer. */}
-        <div className="relative mt-3 aspect-square w-full max-w-[19rem]">
-          <div className="absolute inset-0 rounded-full border-[3px] border-miss bg-ink shadow-[0_0_34px_rgba(232,67,46,0.55)]">
-            {Array.from({ length: LIGHTS }).map(renderLightCB)}
+        {/* The frame never turns (so its shadow stays put); only the wheel inside does. */}
+        <div className="relative mx-auto mt-2 aspect-square w-full max-w-[18rem]">
+          <div className="absolute inset-0 rounded-full border-3 border-ink bg-ink shadow-[6px_6px_0_var(--color-ink)]">
+            {Array.from({ length: STUDS }).map(renderStudCB)}
           </div>
-
-          {/* The wheel: the only part that turns. */}
           <div
-            className="absolute inset-[7.5%] overflow-hidden rounded-full border-[3px] border-miss will-change-transform"
+            className="absolute inset-[7%] overflow-hidden rounded-full border-3 border-paper"
             style={{ background: wheelBackground, transform: "rotate(" + props.angle + "deg)" }}
             aria-hidden="true"
           >
-            {props.slices.map(renderDividerCB)}
             {props.slices.map(renderLabelCB)}
-            {/* a dark rim inside the wheel, for depth */}
-            <div className="absolute inset-0 rounded-full shadow-[inset_0_0_26px_rgba(0,0,0,0.55)]" />
           </div>
 
-          {/* The pointer, hanging from the top of the frame. */}
+          {/* The pointer: an ink wedge with a paper edge, hanging over the top. */}
           <div
-            className="absolute -top-4 left-1/2 z-20 -ml-4 h-12 w-8 drop-shadow-[0_0_6px_rgba(232,67,46,0.9)]"
-            style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 20%" }}
+            className="absolute -top-3 left-1/2 z-20 -ml-[14px] h-10 w-7"
+            style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
             aria-hidden="true"
           >
-            <div className="h-full w-full bg-paper" style={{ clipPath: "polygon(0 0, 100% 0, 100% 35%, 50% 100%, 0 35%)" }} />
-            <div
-              className="absolute inset-[3px] bg-miss"
-              style={{ clipPath: "polygon(0 0, 100% 0, 100% 33%, 50% 94%, 0 33%)" }}
-            />
+            <div className="h-full w-full bg-paper" style={{ clipPath: "polygon(0 0, 100% 0, 100% 30%, 50% 100%, 0 30%)" }} />
+            <div className="absolute inset-[3px] bg-ink" style={{ clipPath: "polygon(0 0, 100% 0, 100% 28%, 50% 96%, 0 28%)" }} />
           </div>
 
-          {/* The hub: a SPIN button while the spin is unused. */}
           <button
-            className={
-              "absolute left-1/2 top-1/2 z-10 flex h-[25%] w-[25%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[4px] border-miss bg-ink text-base font-black uppercase text-mustard shadow-[0_0_18px_rgba(232,67,46,0.7)] enabled:hover:bg-miss enabled:hover:text-white disabled:cursor-default " +
-              (props.canSpin && !props.spinning ? "animate-glow" : "")
-            }
+            className="absolute left-1/2 top-1/2 z-10 flex h-[22%] w-[22%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-3 border-ink bg-paper text-sm font-black uppercase tracking-wider enabled:hover:bg-mustard disabled:cursor-default disabled:text-ink/40"
             onClick={spinClickedACB}
             disabled={!props.canSpin || props.spinning}
             aria-label="Spin the wheel"
           >
-            {props.canSpin && !props.spinning ? "Spin" : props.reward && !props.spinning ? props.reward.emoji : "🎰"}
+            Spin
           </button>
-
-          {props.justLanded && props.reward && props.reward.good && (
-            <div className="pointer-events-none absolute inset-0 z-30" aria-hidden="true">
-              {Array.from({ length: 30 }).map(renderConfettiCB)}
-            </div>
-          )}
         </div>
 
-        <div className="min-h-[6.5rem] w-full" aria-live="polite">
-          {landed ? (
-            <div
-              className={
-                "border-3 border-paper p-3 text-center shadow-[4px_4px_0_var(--color-mustard)] animate-pop " +
-                (props.reward.good ? "bg-hit text-white" : "bg-miss text-white")
-              }
-            >
-              <p className="caps">{props.reward.good ? "You won" : "Ouch"}</p>
-              <p className="text-3xl font-black uppercase leading-tight">
-                {props.reward.emoji} {props.reward.label}
-              </p>
-              <p className="text-sm">{props.reward.description}</p>
+        <p className="caps text-center text-ink/60">{props.oddsText}</p>
+
+        <div className="min-h-[5.25rem]" aria-live="polite">
+          {stopped ? (
+            <div className={"border-3 border-ink p-3 animate-pop " + RESULT_LOOK[props.reward.mood]}>
+              <p className="text-2xl font-black uppercase leading-tight">{props.reward.title}</p>
+              <p className="text-sm">{props.reward.text}</p>
             </div>
           ) : (
-            <p className="pt-5 text-center text-sm font-bold uppercase tracking-widest text-paper/60">{message}</p>
+            <p className="border-3 border-dashed border-ink/30 p-3 text-center text-sm text-ink/60">
+              {props.spinning ? "…" : "Spin once. It might help. It might not."}
+            </p>
           )}
         </div>
 
-        {landed ? (
-          <button className={BIG_BUTTON} onClick={closeClickedACB}>
+        {stopped ? (
+          <button className="btn-main w-full" onClick={closeClickedACB}>
             Back to the game
           </button>
         ) : (
-          <button className={BIG_BUTTON} onClick={spinClickedACB} disabled={!props.canSpin || props.spinning}>
-            {props.spinning ? "Spinning…" : "Spin the wheel"}
+          <button className="btn-main w-full" onClick={spinClickedACB} disabled={!props.canSpin || props.spinning}>
+            {props.spinning ? "Spinning" : "Spin"}
           </button>
         )}
+
+        <details className="border-t-3 border-ink pt-2 text-xs">
+          <summary className="caps cursor-pointer select-none">All {props.rows.length} slices</summary>
+          <ul className="mt-1">{props.rows.map(renderRowCB)}</ul>
+        </details>
       </div>
     </div>
   );

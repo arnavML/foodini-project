@@ -91,7 +91,7 @@ test("daily spin: a money reward raises the budget, and you only get one spin", 
     assert.equal(m.spinReward.id, "money10");
     assert.equal(m.currentBalance, START_BUDGET + 1000);
     assert.equal(m.canSpin, false);
-    m.spinDailyWheel(sliceStart("money20")); // a second spin does nothing
+    m.spinDailyWheel(sliceStart("jackpot")); // a second spin does nothing
     assert.equal(m.spinReward.id, "money10");
     assert.equal(m.currentBalance, START_BUDGET + 1000);
   } finally {
@@ -135,9 +135,9 @@ test("developer tools: start today over, spin again, add money, clear stats (all
   configure({ enforceActions: "always" });
   try {
     const m = startedDailyModel();
-    m.spinDailyWheel(sliceStart("money20"));
+    m.spinDailyWheel(sliceStart("jackpot"));
     m.devAddMoney(5000);
-    assert.equal(m.currentBalance, START_BUDGET + 2000 + 5000);
+    assert.equal(m.currentBalance, START_BUDGET + 2500 + 5000);
     m.devResetSpin();
     assert.equal(m.canSpin, true);
     assert.equal(m.currentBalance, START_BUDGET);
@@ -169,10 +169,37 @@ test("the wheel can hurt: money taken (never below $1) and a pricier next card",
   assert.equal(poor.currentStatus, "playing");
 
   const pricey = startedDailyModel();
-  pricey.spinDailyWheel(sliceStart("pricier"));
+  pricey.spinDailyWheel(sliceStart("double"));
   const card = pricey.currentCards[0];
-  assert.equal(pricey.cardPrice(card), Math.round(card.price * 1.5));
+  assert.equal(pricey.cardPrice(card), card.price * 2);
   pricey.flipCard(card.id);
-  assert.equal(pricey.currentBalance, START_BUDGET - Math.round(card.price * 1.5));
+  assert.equal(pricey.currentBalance, START_BUDGET - card.price * 2);
   assert.equal(pricey.cardPrice(pricey.currentCards[1]), pricey.currentCards[1].price, "only one card costs more");
+});
+
+test("the wheel's shield and curse change only the NEXT wrong guess", () => {
+  const shielded = startedDailyModel();
+  shielded.setGuessText("wrong 1");
+  shielded.submitGuess(); // before the spin: normal price
+  shielded.spinDailyWheel(sliceStart("shield"));
+  assert.equal(shielded.nextWrongGuessCost, 0);
+  shielded.setGuessText("wrong 2");
+  shielded.submitGuess(); // free
+  assert.equal(shielded.currentBalance, START_BUDGET - WRONG_GUESS_PENALTY);
+  assert.equal(shielded.nextWrongGuessCost, WRONG_GUESS_PENALTY);
+  shielded.setGuessText("wrong 3");
+  shielded.submitGuess(); // normal again
+  assert.equal(shielded.currentBalance, START_BUDGET - 2 * WRONG_GUESS_PENALTY);
+
+  const cursed = startedDailyModel();
+  cursed.spinDailyWheel(sliceStart("curse"));
+  assert.equal(cursed.nextWrongGuessCost, 2 * WRONG_GUESS_PENALTY);
+  cursed.setGuessText("wrong");
+  cursed.submitGuess();
+  assert.equal(cursed.currentBalance, START_BUDGET - 2 * WRONG_GUESS_PENALTY);
+
+  const blank = startedDailyModel();
+  blank.spinDailyWheel(sliceStart("blank"));
+  assert.equal(blank.currentBalance, START_BUDGET);
+  assert.equal(blank.canSpin, false);
 });

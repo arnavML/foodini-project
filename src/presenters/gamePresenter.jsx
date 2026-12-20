@@ -13,7 +13,7 @@ import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { DailySpin } from "./dailySpinPresenter.jsx";
-import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRules.js";
+import { START_BUDGET } from "../model/gameRules.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB } from "../model/gameLogic.js";
 
 export const Game = observer(function GameRender(props) {
@@ -102,7 +102,7 @@ export const Game = observer(function GameRender(props) {
           text={model.guessText}
           suggestions={model.guessSuggestions}
           disabled={finished}
-          penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
+          penaltyText={formatMoney(model.nextWrongGuessCost)}
           confirmGiveUp={confirmGiveUp}
           onTextChange={guessTextACB}
           onPickSuggestion={pickSuggestionACB}
