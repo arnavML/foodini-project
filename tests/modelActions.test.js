@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { configure, observable, reaction, runInAction } from "mobx";
 import { model, modelActions } from "../src/model/FoodiniModel.js";
 import { makeDish } from "../src/model/gameLogic.js";
-import { START_BUDGET, WRONG_GUESS_PENALTY, SPIN_REWARDS } from "../src/model/gameRules.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, SPIN_REWARDS, MIN_AFTER_SPIN } from "../src/model/gameRules.js";
 
 const dish = makeDish(
   { id: 42, title: "Spaghetti Carbonara", cuisines: ["Italian"], dishTypes: ["main course"], diets: [] },
@@ -155,4 +155,24 @@ test("developer tools: start today over, spin again, add money, clear stats (all
   } finally {
     configure({ enforceActions: "observed" });
   }
+});
+
+test("the wheel can hurt: money taken (never below $1) and a pricier next card", () => {
+  const m = startedDailyModel();
+  m.spinDailyWheel(sliceStart("lose10"));
+  assert.equal(m.currentBalance, START_BUDGET - 1000);
+
+  const poor = startedDailyModel();
+  poor.devAddMoney(-(START_BUDGET - 500)); // only $5 left
+  poor.spinDailyWheel(sliceStart("lose10"));
+  assert.equal(poor.currentBalance, MIN_AFTER_SPIN, "a bad spin leaves you $1, it can't end the game");
+  assert.equal(poor.currentStatus, "playing");
+
+  const pricey = startedDailyModel();
+  pricey.spinDailyWheel(sliceStart("pricier"));
+  const card = pricey.currentCards[0];
+  assert.equal(pricey.cardPrice(card), Math.round(card.price * 1.5));
+  pricey.flipCard(card.id);
+  assert.equal(pricey.currentBalance, START_BUDGET - Math.round(card.price * 1.5));
+  assert.equal(pricey.cardPrice(pricey.currentCards[1]), pricey.currentCards[1].price, "only one card costs more");
 });

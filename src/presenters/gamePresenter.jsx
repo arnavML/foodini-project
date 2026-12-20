@@ -64,13 +64,15 @@ export const Game = observer(function GameRender(props) {
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
     const canFlip = model.canFlip(card);
-    const price = model.cardPrice(card); // less than card.price after a spin discount
-    const onSale = !flipped && price < card.price;
+    const price = model.cardPrice(card); // changed by today's spin until the next flip
+    let priceChange = "";
+    if (!flipped && price < card.price) priceChange = "down";
+    if (!flipped && price > card.price) priceChange = "up";
     return {
       ...card,
       priceText: price === 0 ? "Free" : formatMoney(price),
-      oldPriceText: onSale ? formatMoney(card.price) : "",
-      onSale,
+      oldPriceText: priceChange ? formatMoney(card.price) : "",
+      priceChange,
       flipped,
       canFlip,
       // face down, but you can't pay for it: say why (on phones there is no hover)

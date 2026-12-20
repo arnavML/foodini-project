@@ -39,7 +39,7 @@ import {
   pickSpinReward,
   findSpinReward,
 } from "./gameLogic.js";
-import { START_BUDGET } from "./gameRules.js";
+import { START_BUDGET, MIN_AFTER_SPIN } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
 import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
 import { getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
@@ -56,7 +56,7 @@ function newGameProgress(mode, dateKey) {
     // Daily spin (only used in the daily game, see spinDailyWheel):
     spinRewardId: null, // id from SPIN_REWARDS, null = not spun yet today
     bonusMoney: 0, // cents the spin added to the budget
-    cardDiscount: 0, // % off the NEXT card flipped (0 = none)
+    cardDiscount: 0, // % off the NEXT card flipped (0 = none, negative = pricier)
     paidPrices: {}, // cardId -> cents really paid for it (after a discount)
   };
 }
@@ -295,7 +295,7 @@ export const model = {
     game.flippedIds.push(cardId);
   },
 
-  // The daily spin. randomNumber (0 up to 1) picks the slice; tests pass
+  // The daily spin ("The wheel"). randomNumber (0 up to 1) picks the slice; tests pass
   // their own. The reward is saved with the daily game, so reloading the page
   // can't give a second spin.
   spinDailyWheel(randomNumber = Math.random()) {
@@ -303,8 +303,13 @@ export const model = {
     const game = this.dailyGame;
     const reward = pickSpinReward(randomNumber);
     game.spinRewardId = reward.id;
-    if (reward.type === "money") game.bonusMoney = (game.bonusMoney || 0) + reward.amount;
-    if (reward.type === "discount") game.cardDiscount = reward.percent;
+    if (reward.type === "money") {
+      // a loss never takes you below MIN_AFTER_SPIN (a spin can't end the game)
+      const mostItMayTake = Math.min(0, MIN_AFTER_SPIN - this.currentBalance);
+      const amount = reward.amount < 0 ? Math.max(reward.amount, mostItMayTake) : reward.amount;
+      game.bonusMoney = (game.bonusMoney || 0) + amount;
+    }
+    if (reward.type === "price") game.cardDiscount = reward.percent;
   },
 
   setGuessText(text) {

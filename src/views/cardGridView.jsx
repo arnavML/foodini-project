@@ -5,9 +5,10 @@
 // exactly two children: the FRONT (face down) and the BACK (revealed).
 //
 // Props:
-//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, onSale, text, image, flipped, canFlip, tooExpensive }]
+//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive }]
 //            tooExpensive: face down but you can't afford it -> the tile says so
-//            onSale: a daily-spin discount applies; oldPriceText is the normal price
+//            priceChange: "down" / "up" when today's spin changed the price (else "");
+//                         oldPriceText is then the normal price
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
@@ -31,7 +32,7 @@ export function CardGridView(props) {
         <button
           className={
             TILE +
-            (card.onSale ? " bg-mustard/40" : " bg-white") +
+            (card.priceChange === "down" ? " bg-mustard/40" : card.priceChange === "up" ? " bg-miss/25" : " bg-white") +
             " shadow-[3px_3px_0_var(--color-ink)] " +
             (card.canFlip
               ? "hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
