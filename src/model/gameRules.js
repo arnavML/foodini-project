@@ -87,3 +87,21 @@ export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
   .concat(OTHER_DISH_TYPES.map(typeSearchCB));
 
 export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
+
+// ----- Daily spin ------------------------------------------------------------
+// Once a day, while the daily game is still going, the player may spin a
+// wheel for ONE small bonus. Every slice is equally likely. Two kinds:
+//   money    -> "amount" cents are added to today's budget
+//   discount -> the NEXT card you flip costs "percent" % less (100 = free)
+// The wheel shows the slices in this order, clockwise from the top.
+// (If you raise the biggest money prize, also raise the leaderboard's score
+// limit in firestore.rules: START_BUDGET + MAX_SPIN_BONUS.)
+export const SPIN_REWARDS = [
+  { id: "money5", type: "money", amount: 500, label: "+$5", description: "$5 added to today's budget." },
+  { id: "freeCard", type: "discount", percent: 100, label: "Free card", description: "The next card you flip is free." },
+  { id: "money10", type: "money", amount: 1000, label: "+$10", description: "$10 added to today's budget." },
+  { id: "halfPrice", type: "discount", percent: 50, label: "50% off", description: "The next card you flip is half price." },
+  { id: "money15", type: "money", amount: 1500, label: "+$15", description: "$15 added to today's budget." },
+  { id: "money20", type: "money", amount: 2000, label: "+$20", description: "$20 added to today's budget." },
+];
+export const MAX_SPIN_BONUS = 2000;

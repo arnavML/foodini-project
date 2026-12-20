@@ -5,8 +5,9 @@
 // exactly two children: the FRONT (face down) and the BACK (revealed).
 //
 // Props:
-//   cards -> [{ id, type, kind, label, emoji, priceText, text, image, flipped, canFlip, tooExpensive }]
+//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, onSale, text, image, flipped, canFlip, tooExpensive }]
 //            tooExpensive: face down but you can't afford it -> the tile says so
+//            onSale: a daily-spin discount applies; oldPriceText is the normal price
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
@@ -30,7 +31,8 @@ export function CardGridView(props) {
         <button
           className={
             TILE +
-            " bg-white shadow-[3px_3px_0_var(--color-ink)] " +
+            (card.onSale ? " bg-mustard/40" : " bg-white") +
+            " shadow-[3px_3px_0_var(--color-ink)] " +
             (card.canFlip
               ? "hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
               : "cursor-not-allowed opacity-50")
@@ -41,7 +43,8 @@ export function CardGridView(props) {
         >
           {!card.tooExpensive && <span className="text-xl">{card.emoji}</span>}
           <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
-          <span className={"text-lg font-black" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>
+          {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
+          <span className={"text-lg font-black leading-none" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>
           {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
         </button>
 

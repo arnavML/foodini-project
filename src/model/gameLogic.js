@@ -13,6 +13,7 @@ import {
   MIN_INGREDIENT_PRICE,
   MAX_INGREDIENT_PRICE,
   CLUE_CARDS,
+  SPIN_REWARDS,
 } from "./gameRules.js";
 import { hashString, previousDateKey } from "./dateUtils.js";
 
@@ -291,28 +292,39 @@ export function isCorrectGuess(guess, dish) {
   return editDistance(guessCore, dishCore) <= allowedTypos;
 }
 
-// Money left = start budget - prices of flipped cards - wrong guess penalties.
-// Money left = start budget + bonus - card costs - wrong guess penalties.
-//bonus money adds to player, cards can cost less, normal cardprices functions as normal
-export function computeBalance(
-  cards,
-  flippedIds,
-  guesses,
-  bonusMoney = 0,
-  paidCardCosts = {}
-) {
+// Money left = start budget + spin bonus - what the flipped cards cost -
+// wrong guess penalties. paidPrices remembers what was REALLY paid for a card
+// (less than its price if a spin discount was used); other cards cost their price.
+export function computeBalance(cards, flippedIds, guesses, bonusMoney = 0, paidPrices = {}) {
   function isFlippedCB(card) {
     return flippedIds.includes(card.id);
   }
-
   function sumPriceCB(sum, card) {
-    return sum + (paidCardCosts[card.id] ?? card.price);
+    return sum + (paidPrices[card.id] ?? card.price);
   }
-
   const spent = cards.filter(isFlippedCB).reduce(sumPriceCB, 0);
   const penalties = guesses.filter(isWrongCB).length * WRONG_GUESS_PENALTY;
-
   return START_BUDGET + bonusMoney - spent - penalties;
+}
+
+// A price with a discount in percent, in whole cents: (1000, 50) -> 500
+export function discountedPrice(price, percent) {
+  return Math.round((price * (100 - percent)) / 100);
+}
+
+// The daily spin: which slice of SPIN_REWARDS a random number from 0 up to 1
+// (Math.random()) lands on. The number is a parameter so tests can choose it.
+export function pickSpinReward(randomNumber) {
+  const index = Math.floor(randomNumber * SPIN_REWARDS.length);
+  return SPIN_REWARDS[Math.min(Math.max(index, 0), SPIN_REWARDS.length - 1)];
+}
+
+// The reward with this id, or null (no spin yet).
+export function findSpinReward(rewardId) {
+  function sameIdCB(reward) {
+    return reward.id === rewardId;
+  }
+  return SPIN_REWARDS.find(sameIdCB) || null;
 }
 
 // "playing" | "won" | "lost"

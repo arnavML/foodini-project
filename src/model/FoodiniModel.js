@@ -35,6 +35,9 @@ import {
   suggestDishNames,
   pickDish,
   isReadyCB,
+  discountedPrice,
+  pickSpinReward,
+  findSpinReward,
 } from "./gameLogic.js";
 import { START_BUDGET } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
@@ -46,17 +49,15 @@ function newGameProgress(mode, dateKey) {
   return {
     mode,
     dateKey,
-    startedAt: Date.now(),
-    flippedIds: [],
-    guesses: [],
+    startedAt: Date.now(), // also used as the card-shuffle seed in free play
+    flippedIds: [], // ids of the cards the player has paid for, in order
+    guesses: [], // { text, recipeId, correct }
     gaveUp: false,
-
-    spinUsed: false,
-    spinReward: null,
-    bonusMoney: 0,
-    freeHintAvailable: false,
-    nextCardDiscountPercent: 0,
-    paidCardCosts: {},
+    // Daily spin (only used in the daily game, see spinDailyWheel):
+    spinRewardId: null, // id from SPIN_REWARDS, null = not spun yet today
+    bonusMoney: 0, // cents the spin added to the budget
+    cardDiscount: 0, // % off the NEXT card flipped (0 = none)
+    paidPrices: {}, // cardId -> cents really paid for it (after a discount)
   };
 }
 
@@ -113,17 +114,12 @@ export const model = {
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
   },
- get currentBalance() {
-  if (!this.currentGame) return START_BUDGET;
-
-  return computeBalance(
-    this.currentCards,
-    this.currentGame.flippedIds,
-    this.currentGame.guesses,
-    this.currentGame.bonusMoney || 0,
-    this.currentGame.paidCardCosts || {}
-  );
-},
+  get currentBalance() {
+    if (!this.currentGame) return START_BUDGET;
+    const game = this.currentGame;
+    // (|| for games saved before the daily spin existed)
+    return computeBalance(this.currentCards, game.flippedIds, game.guesses, game.bonusMoney || 0, game.paidPrices || {});
+  },
   get currentStatus() {
     if (!this.currentGame) return "playing";
     return computeStatus(this.currentBalance, this.currentGame.guesses, this.currentGame.gaveUp);
@@ -131,6 +127,21 @@ export const model = {
   get currentShareText() {
     if (!this.currentGame) return "";
     return makeShareText(this.currentGame, this.currentBalance, this.currentStatus);
+  },
+  // The reward today's spin gave (an entry of SPIN_REWARDS), or null.
+  get spinReward() {
+    return this.dailyGame ? findSpinReward(this.dailyGame.spinRewardId) : null;
+  },
+  // Can the player spin right now? Once a day, only on the daily board, and
+  // only while that game is still going.
+  get canSpin() {
+    return (
+      this.activeMode === "daily" &&
+      Boolean(this.dailyGame) &&
+      this.dailyGame.dateKey === this.today &&
+      !this.dailyGame.spinRewardId &&
+      this.currentStatus === "playing"
+    );
   },
   // Suggestions under the guess box. Filtered right here in the browser from
   // the name list, so typing costs NO API calls. The current dish is always
@@ -254,110 +265,47 @@ export const model = {
   },
 
   // ===== Playing =============================================================
+  // What this card costs (or cost): what was paid if it is flipped, otherwise
+  // its price after today's spin discount, if there is one.
+  cardPrice(card) {
+    const game = this.currentGame;
+    if (!game) return card.price;
+    if (game.flippedIds.includes(card.id)) return (game.paidPrices || {})[card.id] ?? card.price;
+    return discountedPrice(card.price, game.cardDiscount || 0);
+  },
   // Can the player pay for this card right now?
-  effectiveCardCost(card) {
-  const discount = this.currentGame?.nextCardDiscountPercent || 0;
-
-  return Math.round(card.price * (100 - discount) / 100);
-},
   canFlip(card) {
-  return (
-    this.currentStatus === "playing" &&
-    !this.currentGame.flippedIds.includes(card.id) &&
-    this.effectiveCardCost(card) <= this.currentBalance
-  );
-},
+    return (
+      this.currentStatus === "playing" &&
+      !this.currentGame.flippedIds.includes(card.id) &&
+      this.cardPrice(card) < this.currentBalance // you must keep some money left to guess
+    );
+  },
+
   flipCard(cardId) {
-  const card = this.currentCards.find(function sameIdCB(c) {
-    return c.id === cardId;
-  });
+    const card = this.currentCards.find(function sameIdCB(c) {
+      return c.id === cardId;
+    });
+    if (!card || !this.canFlip(card)) return;
+    const game = this.currentGame;
+    // A new object (not a new key on the old one), so MobX and the save
+    // reaction both see the change.
+    game.paidPrices = { ...(game.paidPrices || {}), [cardId]: this.cardPrice(card) };
+    game.cardDiscount = 0; // a spin discount is good for ONE card
+    game.flippedIds.push(cardId);
+  },
 
-  if (!card || !this.canFlip(card)) return;
-
-  const game = this.currentGame;
-  const paidCost = this.effectiveCardCost(card);
-
-  game.flippedIds.push(cardId);
-
-  game.paidCardCosts = {
-    ...(game.paidCardCosts || {}),
-    [cardId]: paidCost,
-  };
-
-  // The discount applies to only one card.
-  game.nextCardDiscountPercent = 0;
-},
-spinDailyWheel() {
-  const game = this.dailyGame;
-
-  if (
-  !game ||
-  game.dateKey !== this.today ||
-  game.spinUsed ||
-  this.currentStatus !== "playing"
-) {
-  return;
-}
-
-  const rewards = [
-    {
-      type: "money",
-      amount: 500,
-      label: "+$5",
-      description: "$5 added to your budget!",
-    },
-    {
-      type: "hint",
-      label: "FREE HINT",
-      description: "You unlocked a free hint!",
-    },
-    {
-      type: "money",
-      amount: 1000,
-      label: "+$10",
-      description: "$10 added to your budget!",
-    },
-    {
-      type: "discount",
-      percent: 50,
-      label: "50% OFF",
-      description: "Your next card costs 50% less!",
-    },
-    {
-      type: "money",
-      amount: 1500,
-      label: "+$15",
-      description: "$15 added to your budget!",
-    },
-    {
-      type: "money",
-      amount: 2000,
-      label: "+$20",
-      description: "$20 added to your budget!",
-    },
-  ];
-const index = Math.floor(Math.random() * rewards.length);
-const reward = {
-  ...rewards[index],
-  segmentIndex: index,
-};
-
-game.spinUsed = true;
-game.spinReward = reward;
-
-  if (reward.type === "money") {
-    game.bonusMoney = (game.bonusMoney || 0) + reward.amount;
-  }
-
-  if (reward.type === "hint") {
-    game.freeHintAvailable = true;
-  }
-
-  if (reward.type === "discount") {
-    game.nextCardDiscountPercent = reward.percent;
-  }
-  return index;
-},
+  // The daily spin. randomNumber (0 up to 1) picks the slice; tests pass
+  // their own. The reward is saved with the daily game, so reloading the page
+  // can't give a second spin.
+  spinDailyWheel(randomNumber = Math.random()) {
+    if (!this.canSpin) return;
+    const game = this.dailyGame;
+    const reward = pickSpinReward(randomNumber);
+    game.spinRewardId = reward.id;
+    if (reward.type === "money") game.bonusMoney = (game.bonusMoney || 0) + reward.amount;
+    if (reward.type === "discount") game.cardDiscount = reward.percent;
+  },
 
   setGuessText(text) {
     this.guessText = text;
@@ -503,5 +451,4 @@ export const modelActions = {
   addFriend: action,
   addFriendToList: action,
   removeFriend: action,
-  
 };

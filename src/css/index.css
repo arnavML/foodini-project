@@ -23,6 +23,29 @@
   --color-hit: #2fa65a;
   --color-miss: #e8432e;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* small animations for the daily spin (animate-pop, animate-wiggle) */
+  --animate-pop: pop 0.35s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  --animate-wiggle: wiggle 2s ease-in-out infinite;
+  @keyframes pop {
+    from {
+      transform: scale(0.6);
+      opacity: 0;
+    }
+  }
+  @keyframes wiggle {
+    0%,
+    60%,
+    100% {
+      transform: rotate(0deg);
+    }
+    70% {
+      transform: rotate(-20deg);
+    }
+    85% {
+      transform: rotate(20deg);
+    }
+  }
 }
 
 body {

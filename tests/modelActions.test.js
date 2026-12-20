@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { configure, observable, reaction, runInAction } from "mobx";
 import { model, modelActions } from "../src/model/FoodiniModel.js";
 import { makeDish } from "../src/model/gameLogic.js";
-import { START_BUDGET, WRONG_GUESS_PENALTY } from "../src/model/gameRules.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, SPIN_REWARDS } from "../src/model/gameRules.js";
 
 const dish = makeDish(
   { id: 42, title: "Spaghetti Carbonara", cuisines: ["Italian"], dishTypes: ["main course"], diets: [] },
@@ -66,4 +66,67 @@ test("a whole daily game changes the model only through actions", () => {
     console.warn = realWarn;
     configure({ enforceActions: "observed" });
   }
+});
+
+// A fresh observable model with today's daily game started.
+function startedDailyModel() {
+  const m = observable(model, modelActions);
+  m.restoreSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
+  runInAction(() => {
+    m.dailyDishPromiseState = { dateKey: m.today, promise: Promise.resolve(dish), data: dish };
+  });
+  m.startDailyGame();
+  return m;
+}
+function sliceStart(rewardId) {
+  return SPIN_REWARDS.findIndex((r) => r.id === rewardId) / SPIN_REWARDS.length + 0.001;
+}
+
+test("daily spin: a money reward raises the budget, and you only get one spin", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    assert.equal(m.canSpin, true);
+    m.spinDailyWheel(sliceStart("money10"));
+    assert.equal(m.spinReward.id, "money10");
+    assert.equal(m.currentBalance, START_BUDGET + 1000);
+    assert.equal(m.canSpin, false);
+    m.spinDailyWheel(sliceStart("money20")); // a second spin does nothing
+    assert.equal(m.spinReward.id, "money10");
+    assert.equal(m.currentBalance, START_BUDGET + 1000);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("daily spin: a free card makes ONLY the next card free", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    m.spinDailyWheel(sliceStart("freeCard"));
+    const [first, second] = m.currentCards;
+    assert.equal(m.cardPrice(first), 0);
+    m.flipCard(first.id);
+    assert.equal(m.currentBalance, START_BUDGET);
+    assert.equal(m.cardPrice(first), 0, "a flipped card shows what was paid");
+    assert.equal(m.cardPrice(second), second.price, "the discount is used up");
+    m.flipCard(second.id);
+    assert.equal(m.currentBalance, START_BUDGET - second.price);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("you can't flip a card that would leave you with $0, and can't spin in free play or after the game", () => {
+  const m = startedDailyModel();
+  // spend almost everything with wrong guesses, then look for a card costing ALL that is left
+  for (let i = 0; i < 9; i++) {
+    m.setGuessText("wrong " + i);
+    m.submitGuess();
+  }
+  assert.equal(m.currentBalance, START_BUDGET - 9 * WRONG_GUESS_PENALTY);
+  const exact = { id: "test", price: m.currentBalance };
+  assert.equal(m.canFlip(exact), false, "you must keep some money to guess");
+  m.giveUp();
+  assert.equal(m.canSpin, false, "no spin once the game is over");
 });

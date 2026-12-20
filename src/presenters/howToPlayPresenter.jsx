@@ -6,7 +6,7 @@
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { HowToPlayView } from "../views/howToPlayView.jsx";
-import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS } from "../model/gameRules.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_SPIN_BONUS } from "../model/gameRules.js";
 import { formatMoney } from "../model/gameLogic.js";
 
 export const HowToPlay = observer(function HowToPlayRender(props) {
@@ -22,6 +22,7 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
     <HowToPlayView
       budgetText={formatMoney(START_BUDGET)}
       penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
+      maxSpinBonusText={formatMoney(MAX_SPIN_BONUS)}
       clues={CLUE_CARDS.map(toExampleCB)}
       onClose={closeACB}
     />

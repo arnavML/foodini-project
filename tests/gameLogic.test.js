@@ -26,8 +26,18 @@ import {
   editDistance,
   isWonCB,
   isWrongCB,
+  discountedPrice,
+  pickSpinReward,
+  findSpinReward,
 } from "../src/model/gameLogic.js";
-import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_INGREDIENT_CARDS } from "../src/model/gameRules.js";
+import {
+  START_BUDGET,
+  WRONG_GUESS_PENALTY,
+  CLUE_CARDS,
+  MAX_INGREDIENT_CARDS,
+  SPIN_REWARDS,
+  MAX_SPIN_BONUS,
+} from "../src/model/gameRules.js";
 
 const dish = makeDish(
   {
@@ -212,4 +222,36 @@ test("pickDish only picks ready dishes that are not excluded and match the filte
   assert.equal(pickDish(list, [], { cuisine: "Italian", diet: "" }, 0.99).id, 1);
   assert.equal(pickDish(list, [], { cuisine: "", diet: "vegetarian" }, 0).id, 2);
   assert.equal(pickDish(list, [], { cuisine: "Thai", diet: "vegan" }, 0), null);
+});
+
+test("daily spin: every random number lands on a reward, each slice equally wide", () => {
+  assert.equal(pickSpinReward(0).id, SPIN_REWARDS[0].id);
+  assert.equal(pickSpinReward(0.999999).id, SPIN_REWARDS[SPIN_REWARDS.length - 1].id);
+  assert.equal(pickSpinReward(1).id, SPIN_REWARDS[SPIN_REWARDS.length - 1].id); // never off the end
+  const counts = {};
+  for (let i = 0; i < 600; i++) {
+    const id = pickSpinReward(i / 600).id;
+    counts[id] = (counts[id] || 0) + 1;
+  }
+  for (const reward of SPIN_REWARDS) assert.equal(counts[reward.id], 600 / SPIN_REWARDS.length);
+  assert.equal(findSpinReward("halfPrice").percent, 50);
+  assert.equal(findSpinReward(null), null);
+});
+
+test("daily spin: MAX_SPIN_BONUS is the biggest money prize (firestore.rules allows budget + this)", () => {
+  const amounts = SPIN_REWARDS.filter((r) => r.type === "money").map((r) => r.amount);
+  assert.equal(Math.max(...amounts), MAX_SPIN_BONUS);
+  assert.equal(START_BUDGET + MAX_SPIN_BONUS, 12000);
+});
+
+test("computeBalance adds the spin bonus and uses what was really paid for discounted cards", () => {
+  const cards = [
+    { id: "a", price: 1000 },
+    { id: "b", price: 3000 },
+  ];
+  assert.equal(discountedPrice(3000, 50), 1500);
+  assert.equal(discountedPrice(3000, 100), 0);
+  assert.equal(discountedPrice(333, 50), 167); // whole cents
+  assert.equal(computeBalance(cards, ["a", "b"], [], 2000, { b: 0 }), START_BUDGET + 2000 - 1000);
+  assert.equal(computeBalance(cards, ["a"], [], 0, {}), START_BUDGET - 1000); // old saves: no paidPrices
 });

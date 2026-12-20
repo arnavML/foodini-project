@@ -3,6 +3,7 @@
 // "How to play" pop-up: shown on a player's first visit and from the "?" button.
 // Props:
 //   budgetText, penaltyText -> "$100", "$10"
+//   maxSpinBonusText        -> "$20" (the biggest daily-spin money prize)
 //   clues                   -> [{ emoji, label, priceText }]
 //   onClose()
 // -----------------------------------------------------------------------------
@@ -49,6 +50,10 @@ export function HowToPlayView(props) {
         <ul className="mt-2 border-3 border-ink bg-paper px-3 py-1 text-sm">{props.clues.map(renderClueCB)}</ul>
         <p className="mt-3 text-sm">
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
+        </p>
+        <p className="mt-2 text-sm">
+          🎡 <b>Daily spin:</b> once a day, spin the wheel for up to <b>{props.maxSpinBonusText}</b> extra or a cheaper
+          next card.
         </p>
         <button className="btn-main mt-4 w-full" onClick={closeClickedACB}>
           Play
