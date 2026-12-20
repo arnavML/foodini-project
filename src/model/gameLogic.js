@@ -292,16 +292,27 @@ export function isCorrectGuess(guess, dish) {
 }
 
 // Money left = start budget - prices of flipped cards - wrong guess penalties.
-export function computeBalance(cards, flippedIds, guesses) {
+// Money left = start budget + bonus - card costs - wrong guess penalties.
+//bonus money adds to player, cards can cost less, normal cardprices functions as normal
+export function computeBalance(
+  cards,
+  flippedIds,
+  guesses,
+  bonusMoney = 0,
+  paidCardCosts = {}
+) {
   function isFlippedCB(card) {
     return flippedIds.includes(card.id);
   }
+
   function sumPriceCB(sum, card) {
-    return sum + card.price;
+    return sum + (paidCardCosts[card.id] ?? card.price);
   }
+
   const spent = cards.filter(isFlippedCB).reduce(sumPriceCB, 0);
   const penalties = guesses.filter(isWrongCB).length * WRONG_GUESS_PENALTY;
-  return START_BUDGET - spent - penalties;
+
+  return START_BUDGET + bonusMoney - spent - penalties;
 }
 
 // "playing" | "won" | "lost"

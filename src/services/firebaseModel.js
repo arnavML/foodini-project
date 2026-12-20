@@ -102,18 +102,28 @@ export function connectToFirebase(model, watchFunction) {
   // checkACB lists what we want to save. Returning a NEW array every time
   // means the effect runs whenever any of these values changes.
   function checkACB() {
-    const game = model.dailyGame;
-    return [
-      model.ready,
-      model.history.length,
-      model.friends.length,
-      game && game.dateKey,
-      game && game.flippedIds.length,
-      game && game.guesses.length,
-      game && game.gaveUp,
-      model.seenHowToPlay,
-    ];
-  }
+  const game = model.dailyGame;
+  return [
+    model.ready,
+    model.history.length,
+    model.friends.length,
+    game && game.dateKey,
+    game && game.flippedIds.length,
+    game && game.guesses.length,
+    game && game.gaveUp,
+
+    // Daily Spin Wheel data
+    game && game.spinUsed,
+    game && game.spinReward && game.spinReward.type,
+    game && game.spinReward && game.spinReward.amount,
+    game && game.spinReward && game.spinReward.percent,
+    game && game.bonusMoney,
+    game && game.freeHintAvailable,
+    game && game.nextCardDiscountPercent,
+
+    model.seenHowToPlay,
+  ];
+}
   function saveACB() {
     saveToFirebase(model);
   }
