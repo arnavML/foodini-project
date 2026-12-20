@@ -130,3 +130,29 @@ test("you can't flip a card that would leave you with $0, and can't spin in free
   m.giveUp();
   assert.equal(m.canSpin, false, "no spin once the game is over");
 });
+
+test("developer tools: start today over, spin again, add money, clear stats (all as actions)", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    m.spinDailyWheel(sliceStart("money20"));
+    m.devAddMoney(5000);
+    assert.equal(m.currentBalance, START_BUDGET + 2000 + 5000);
+    m.devResetSpin();
+    assert.equal(m.canSpin, true);
+    assert.equal(m.currentBalance, START_BUDGET);
+    m.flipCard(m.currentCards[0].id);
+    m.giveUp();
+    assert.equal(m.history.length, 1);
+    m.devResetDailyGame();
+    assert.equal(m.history.length, 0, "today's entry is gone, so it can be played again");
+    assert.equal(m.currentStatus, "playing");
+    assert.equal(m.currentGame.flippedIds.length, 0);
+    m.giveUp();
+    assert.equal(m.history.length, 1);
+    m.devClearHistory();
+    assert.equal(m.history.length, 0);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});

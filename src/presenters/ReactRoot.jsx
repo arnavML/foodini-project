@@ -6,6 +6,7 @@
 //   3. Logged in, saved data still loading              -> loading
 //   4. Ready                                            -> the pages (router)
 //                                                          + "How to play" pop-up
+//                                                          + developer menu (if on)
 //
 // We use a HASH router (URLs like  .../#/stats ). The part after # never
 // reaches the server, so any static host (Cloudflare Pages) can serve it.
@@ -22,6 +23,7 @@ import { FreePlay } from "./freePlayPresenter.jsx";
 import { Stats } from "./statsPresenter.jsx";
 import { Leaderboard } from "./leaderboardPresenter.jsx";
 import { HowToPlay } from "./howToPlayPresenter.jsx";
+import { DevMenu } from "./devMenuPresenter.jsx";
 import "../css/index.css";
 
 // Every page = navbar on top + the page below (<Outlet/> = "the page goes here").
@@ -32,6 +34,7 @@ function makeRouter(model) {
         <Navbar model={model} />
         <Outlet />
         <HowToPlay model={model} />
+        <DevMenu model={model} />
       </>
     );
   }

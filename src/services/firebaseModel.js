@@ -113,6 +113,7 @@ export function connectToFirebase(model, watchFunction) {
       game && game.gaveUp,
       game && game.spinRewardId, // the daily spin (its bonus changes with it)
       game && game.cardDiscount, // set by the spin, back to 0 after a flip
+      game && game.bonusMoney, // the spin, or the developer menu's "add money"
       model.seenHowToPlay,
     ];
   }

@@ -369,6 +369,42 @@ export const model = {
     if (game.mode === "daily") this.scoreToPost = entry;
   },
 
+  // ===== Developer tools (devMenuPresenter.jsx, for testing only) ==========
+  // Like every change, these are saved by the reactions in firebaseModel.js.
+  // Today's daily game starts over: no flips, no guesses, spin unused, and
+  // today's entry leaves the history. (The leaderboard keeps the first score
+  // posted today: firestore.rules allow one post per player per day.)
+  devResetDailyGame() {
+    const today = todayKey();
+    function notTodayCB(entry) {
+      return !(entry.mode === "daily" && entry.dateKey === today);
+    }
+    this.today = today;
+    this.history = this.history.filter(notTodayCB);
+    this.dailyGame = newGameProgress("daily", today);
+    this.scoreToPost = null;
+    this.activeMode = "daily";
+    this.clearGuessBox();
+  },
+  // Today's spin can be used again (its bonus or discount is taken back).
+  devResetSpin() {
+    const game = this.dailyGame;
+    if (!game) return;
+    game.spinRewardId = null;
+    game.bonusMoney = 0;
+    game.cardDiscount = 0;
+  },
+  // Extra money in the game on the board (added like a spin bonus).
+  devAddMoney(cents) {
+    const game = this.currentGame;
+    if (!game) return;
+    game.bonusMoney = (game.bonusMoney || 0) + cents;
+  },
+  // Forget every finished game (stats, streak, chart start from zero).
+  devClearHistory() {
+    this.history = [];
+  },
+
   // firebaseModel.js calls this once the score is on the leaderboard.
   scorePosted() {
     this.scoreToPost = null;
@@ -446,6 +482,10 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
+  devResetDailyGame: action,
+  devResetSpin: action,
+  devAddMoney: action,
+  devClearHistory: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,
   addFriend: action,
