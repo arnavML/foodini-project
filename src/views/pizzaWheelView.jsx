@@ -11,7 +11,7 @@
 // Props:
 //   slices       -> [{ label, mood: "help" | "hurt" | "blank", jackpot }] clockwise from the top
 //   angle        -> how far the pizza is turned, in degrees
-//   pointerTilt  -> how far the server is flicked, in degrees
+//   pointerTilt  -> how far the server is bent by a peg, in degrees
 //   activeIndex  -> the slice under the server right now
 //   spinning     -> the pizza is turning
 //   landed       -> the draw is over (the result is showing)
@@ -84,13 +84,18 @@ export function PizzaWheelView(props) {
       </g>
     );
   }
-  // A cut between two slices: a dark groove with a light edge.
+  // A cut between two slices: a dark groove with a light edge, and a peg on
+  // the crust that bends the server as it passes.
   function renderCutCB(slice, index) {
     const end = polar(87, index * sliceDegrees);
+    const peg = polar(90, index * sliceDegrees); // (dailyBonusPresenter's PEG_TO_SERVER uses this radius)
     return (
       <g key={"cut-" + index}>
         <line x1={0} y1={0} x2={end.x} y2={end.y} stroke={CUT} strokeWidth={1.8} opacity={0.85} />
         <line x1={0.8} y1={0} x2={end.x + 0.8} y2={end.y} stroke={CHEESE_LIGHT} strokeWidth={0.6} opacity={0.9} />
+        {/* the peg the pizza server catches on */}
+        <circle cx={peg.x} cy={peg.y} r={2.6} fill="#111111" />
+        <circle cx={peg.x - 0.7} cy={peg.y - 0.7} r={0.8} fill="#ffffff" opacity={0.6} />
       </g>
     );
   }
@@ -139,10 +144,10 @@ export function PizzaWheelView(props) {
         </svg>
         {props.slices.map(renderTagCB)}
       </div>
-      {/* the pizza server: hangs over the top and flicks at every cut */}
+      {/* the pizza server: hangs over the top; the pegs bend it as they pass */}
       <svg
         viewBox="0 0 40 64"
-        className="absolute -top-6 left-1/2 z-20 -ml-[18px] h-16 w-9 drop-shadow-[2px_2px_0_var(--color-ink)]"
+        className="absolute -top-[8%] left-1/2 z-20 -ml-[6%] h-[21%] w-[12%] drop-shadow-[2px_2px_0_var(--color-ink)]"
         style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
         aria-hidden="true"
       >

@@ -25,17 +25,52 @@ import { spinPenaltyChange } from "../model/gameLogic.js";
 import { playTick, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
+// Like a real prize wheel: a pull back, a fast spin that loses speed, and at
+// the end the pointer leans on the next cut, almost slips over it... and the
+// wheel stops. Then the bent pointer pushes the wheel back a hair and rests
+// against the cut. The prize is already chosen by the model; this is only the show.
 const SLICE_DEGREES = 360 / SPIN_REWARDS.length;
-const SPIN_MS = 5200; // the whole spin
+const SPIN_MS = 6000; // the spin until it stops
+const SETTLE_MS = 700; // then the small push back
 const WIND_UP_MS = 350; // first it pulls back a little ...
 const WIND_UP_DEGREES = 14;
 const EXTRA_TURNS = 6; // ... then turns this many full rounds before it stops
-const MAX_POINTER_KICK = 28; // degrees the pointer flicks when a cut hits it
+// The pointer (the pizza server): every cut has a peg on the crust. A peg
+// that reaches the server's tip pushes it aside, up to MAX_BEND degrees, then
+// slips under it and the next slice is under the pointer. A spring brings the
+// server back (it wobbles after every peg at speed).
+// PEG_TO_SERVER = (radius of the peg circle) / (length of the server), from
+// pizzaWheelView.jsx: pegs at 0.405 of the wheel's width, server 0.172.
+const MAX_BEND = 34;
+const PEG_TO_SERVER = 0.405 / 0.172;
+const RADIANS = Math.PI / 180;
+// How far past the top a peg gets (pushing the server) before it slips.
+const SLIP_DEGREES = Math.asin(Math.sin(MAX_BEND * RADIANS) / PEG_TO_SERVER) / RADIANS;
+const SPRING = 900; // stiffness
+const DAMPING = 16;
+const PUSH_BACK_DEGREES = 1.2; // how far the bent pointer pushes the wheel back
 const COOKIE_TAPS = 3;
 const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
 const SOUND_KEY = "foodiniSound";
 
-// The wheel angle that puts the middle of slice "index" under the pointer.
+// Where on the pizza (0-360, clockwise from its own top) the pointer is.
+// It goes DOWN while the pizza turns clockwise.
+function pointerSpot(angle) {
+  return ((-angle % 360) + 360) % 360;
+}
+function sliceUnderPointer(angle) {
+  return Math.floor(pointerSpot(angle) / SLICE_DEGREES) % SPIN_REWARDS.length;
+}
+// How far the next cut is from the pointer (it reaches the pointer at 0).
+function nextCutDistance(angle) {
+  return pointerSpot(angle) % SLICE_DEGREES;
+}
+// The wheel angle where the pointer stops on slice "index", "gap" degrees
+// before that slice's next cut: the near miss.
+function stopAngle(index, gap) {
+  return 360 - (index * SLICE_DEGREES + gap);
+}
+// Where the pointer sits when the pop-up opens again after a spin.
 function restingAngle(index) {
   return 360 - (index + 0.5) * SLICE_DEGREES;
 }
@@ -45,28 +80,28 @@ function rewardIndex(reward) {
   }
   return SPIN_REWARDS.findIndex(sameIdCB);
 }
-// Where on the pizza (0-360, clockwise from its own top) the pointer is.
-function pointerSpot(angle) {
-  return ((-angle % 360) + 360) % 360;
-}
-function sliceUnderPointer(angle) {
-  return Math.floor(pointerSpot(angle) / SLICE_DEGREES) % SPIN_REWARDS.length;
-}
-// Fast at first, then a long, slow stop (like a real wheel losing speed).
-function easeOutQuart(t) {
-  return 1 - Math.pow(1 - t, 4);
+// Fast at first, then a long, slow crawl (a real wheel losing speed).
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
 }
 function angleAt(from, to, elapsed) {
   if (elapsed < WIND_UP_MS) return from - WIND_UP_DEGREES * Math.sin((elapsed / WIND_UP_MS) * (Math.PI / 2));
-  const t = Math.min(1, (elapsed - WIND_UP_MS) / (SPIN_MS - WIND_UP_MS));
   const start = from - WIND_UP_DEGREES;
-  return start + (to - start) * easeOutQuart(t);
+  if (elapsed < SPIN_MS) {
+    const t = (elapsed - WIND_UP_MS) / (SPIN_MS - WIND_UP_MS);
+    return start + (to - start) * easeOutCubic(t);
+  }
+  // the settle: pushed back a little by the bent pointer
+  const t = Math.min(1, (elapsed - SPIN_MS) / SETTLE_MS);
+  return to - PUSH_BACK_DEGREES * Math.sin((t * Math.PI) / 2);
 }
-// The pointer flicks when a cut has just passed it, then falls back.
-function pointerKick(angle, speed) {
-  const sinceCut = SLICE_DEGREES - (pointerSpot(angle) % SLICE_DEGREES); // 0 right after a cut
-  const fade = Math.max(0, 1 - sinceCut / (SLICE_DEGREES * 0.45));
-  return -MAX_POINTER_KICK * fade * Math.min(1, speed / 0.25);
+// How much the peg of the next cut bends the server at this wheel angle
+// (negative = pushed along with the turn). The peg slips when the next cut's
+// distance reaches 0, so it touches the server SLIP_DEGREES before that.
+function pegBend(angle) {
+  const pastTop = SLIP_DEGREES - nextCutDistance(angle); // > 0: the peg is pushing
+  if (pastTop <= 0) return 0;
+  return -Math.asin(Math.min(1, PEG_TO_SERVER * Math.sin(pastTop * RADIANS))) / RADIANS;
 }
 
 // ----- Turning rewards into display data --------------------------------------
@@ -139,28 +174,42 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     [justLanded],
   );
 
-  // The pizza wheel's animation: a new angle every screen frame, a tick at
-  // every cut. The cleanup stops it if the pop-up closes mid-spin.
+  // The pizza wheel's animation: a new angle every screen frame. The pointer
+  // is a small spring: a cut pushes it aside, and when the cut slips past it
+  // snaps back with a tick. The cleanup stops it if the pop-up closes mid-spin.
   useEffect(
     function runSpinACB() {
       if (!spin) return undefined;
       let frame = 0;
       let startTime = null;
+      let lastTime = null;
       let lastAngle = spin.from;
+      let bend = 0; // the pointer's angle
+      let bendSpeed = 0;
       function frameACB(now) {
         if (startTime === null) startTime = now;
         const elapsed = now - startTime;
+        const seconds = lastTime === null ? 0 : Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
         const next = angleAt(spin.from, spin.to, elapsed);
         if (sliceUnderPointer(next) !== sliceUnderPointer(lastAngle)) sound(playTick);
+        // spring back towards straight, but never less bent than the cut forces it
+        bendSpeed += (-SPRING * bend - DAMPING * bendSpeed) * seconds;
+        bend += bendSpeed * seconds;
+        const forced = pegBend(next);
+        if (bend > forced) {
+          bend = forced;
+          bendSpeed = Math.min(0, bendSpeed);
+        }
         setAngle(next);
-        setPointerTilt(pointerKick(next, Math.abs(next - lastAngle) / SLICE_DEGREES));
+        setPointerTilt(bend);
         lastAngle = next;
-        if (elapsed < SPIN_MS) {
+        if (elapsed < SPIN_MS + SETTLE_MS) {
           frame = window.requestAnimationFrame(frameACB);
           return;
         }
-        setAngle(spin.to);
-        setPointerTilt(0);
+        setAngle(spin.to - PUSH_BACK_DEGREES);
+        setPointerTilt(pegBend(spin.to - PUSH_BACK_DEGREES));
         setSpin(null);
         land();
       }
@@ -209,9 +258,12 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setShow("mystery");
   }
   function closeACB() {
-    if (spin) setAngle(spin.to); // closed mid-spin: jump to the end
+    if (spin) {
+      // closed mid-spin: jump to the end
+      setAngle(spin.to - PUSH_BACK_DEGREES);
+      setPointerTilt(pegBend(spin.to - PUSH_BACK_DEGREES));
+    }
     setSpin(null);
-    setPointerTilt(0);
     setShow(null);
   }
   function toggleSoundACB() {
@@ -230,10 +282,10 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   }
   function spinACB() {
     if (!draw()) return;
-    // Stop on the result, a little off the slice's centre so it doesn't look
-    // mechanical (only the look: the model already chose).
-    const wobble = (Math.random() - 0.5) * SLICE_DEGREES * 0.6;
-    const target = restingAngle(rewardIndex(model.spinReward)) + wobble;
+    // Stop on the result just before its next cut (a near miss), with the gap
+    // a little different every time (only the look: the model already chose).
+    const gap = SLIP_DEGREES * (0.15 + Math.random() * 0.35);
+    const target = stopAngle(rewardIndex(model.spinReward), gap) + PUSH_BACK_DEGREES;
     const rest = (((target - angle) % 360) + 360) % 360;
     setSpin({ from: angle, to: angle + EXTRA_TURNS * 360 + rest });
   }
@@ -308,7 +360,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         game={
           <PizzaWheelView
             slices={SPIN_REWARDS.map(toSliceCB)}
-            angle={angle}
+            angle={angle + SLIP_DEGREES /* drawn so that a peg slips exactly when the slice changes */}
             pointerTilt={pointerTilt}
             activeIndex={sliceUnderPointer(angle)}
             spinning={Boolean(spin)}
