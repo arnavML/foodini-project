@@ -1,6 +1,6 @@
 // scratchCardView.jsx
 // -----------------------------------------------------------------------------
-// Daily bonus game 4: the SCRATCH CARD. A ticket covered in foil; scratch it
+// Mystery tile show: the SCRATCH CARD. A ticket covered in foil; scratch it
 // with a finger or the mouse. The first scratch draws the result (onStart),
 // and once about half the foil is gone the rest falls away (onDone).
 // The foil is a <canvas>: scratching erases its pixels. That drawing is pure

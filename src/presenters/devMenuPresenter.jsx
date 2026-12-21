@@ -87,6 +87,18 @@ export const DevMenu = observer(function DevMenuRender(props) {
 
   const game = model.currentGame;
   const dish = model.currentDish;
+  // Where today's mystery tile is (for testing), and what became of it.
+  function mysteryFact() {
+    const tile = model.mysteryTile;
+    if (!tile) return "None on this board";
+    const card = model.currentCards.find(function sameIdCB(c) {
+      return c.id === tile.cardId;
+    });
+    let state = "not flipped";
+    if (model.mysteryWaiting) state = "waiting to be opened";
+    if (model.mysteryReward) state = model.mysteryReward.title;
+    return card.label + " for " + formatMoney(card.price) + ", " + tile.kind + ", " + state;
+  }
   return (
     <DevMenuView
       open={open}
@@ -96,6 +108,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Money", formatMoney(model.currentBalance)],
         ["Status", model.currentStatus],
         ["Bonus", model.spinRewards.map(labelCB).join(", ") + " (" + model.spinsLeft + " left)"],
+        ["Mystery", mysteryFact()],
         ["Games saved", String(model.history.length)],
       ]}
       answerText={showAnswer ? (dish ? dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}

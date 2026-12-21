@@ -28,6 +28,7 @@ import {
   isWrongCB,
   discountedPrice,
   pickSpinReward,
+  pickMysteryTile,
   findSpinReward,
 } from "../src/model/gameLogic.js";
 import {
@@ -37,6 +38,8 @@ import {
   MAX_INGREDIENT_CARDS,
   SPIN_REWARDS,
   MAX_SPIN_BONUS,
+  MAX_BONUS_DRAWS,
+  MYSTERY_KINDS,
 } from "../src/model/gameRules.js";
 
 const dish = makeDish(
@@ -238,10 +241,30 @@ test("daily spin: every random number lands on a reward, each slice equally wide
   assert.equal(findSpinReward(null), null);
 });
 
-test("daily spin: MAX_SPIN_BONUS is the biggest money prize (firestore.rules allows budget + this)", () => {
+test("daily bonus: the best possible day fits under the firestore.rules score limit", () => {
   const amounts = SPIN_REWARDS.filter((r) => r.type === "money").map((r) => r.amount);
   assert.equal(Math.max(...amounts), MAX_SPIN_BONUS);
-  assert.equal(START_BUDGET + MAX_SPIN_BONUS, 12500);
+  assert.equal(START_BUDGET + MAX_BONUS_DRAWS * MAX_SPIN_BONUS, 17500);
+});
+
+test("pickMysteryTile: same day -> same tile, never the photo, scratch or cookie", () => {
+  const cards = [
+    { id: "ing-0", kind: "ingredient" },
+    { id: "ing-1", kind: "ingredient" },
+    { id: "clue-cuisine", kind: "cuisine" },
+    { id: "clue-photo", kind: "photo" },
+  ];
+  const kinds = new Set();
+  for (let day = 1; day <= 28; day++) {
+    const key = "2026-12-" + String(day).padStart(2, "0");
+    const tile = pickMysteryTile(cards, key);
+    assert.deepEqual(pickMysteryTile(cards, key), tile);
+    assert.notEqual(tile.cardId, "clue-photo");
+    assert.ok(MYSTERY_KINDS.includes(tile.kind));
+    kinds.add(tile.kind);
+  }
+  assert.equal(kinds.size, 2); // both kinds show up over a month
+  assert.equal(pickMysteryTile([{ id: "clue-photo", kind: "photo" }], "2026-12-21"), null);
 });
 
 test("computeBalance adds the spin bonus and uses what was really paid for discounted cards", () => {

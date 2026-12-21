@@ -40,6 +40,7 @@ import {
   findSpinReward,
   spinPenaltyChange,
   spinsPerDay,
+  pickMysteryTile,
   isWrongCB,
 } from "./gameLogic.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRules.js";
@@ -70,7 +71,24 @@ function newGameProgress(mode, dateKey) {
     cardDiscount: 0, // % off the NEXT card flipped (0 = none, negative = pricier)
     paidPrices: {}, // cardId -> cents really paid for it (after a discount)
     guessEffect: null, // { kind: "shield" | "curse", after: wrong guesses before the spin }
+    // Mystery tile (daily game only, see openMystery):
+    mysteryRewardId: null, // what the mystery tile gave (an id from SPIN_REWARDS)
   };
+}
+
+// Gives a daily-bonus prize (an entry of SPIN_REWARDS) to a game. Used by both
+// the pizza wheel and the mystery tile. "balance" is the money left right now.
+function applyBonusReward(game, reward, balance) {
+  if (reward.type === "money") {
+    // a loss never takes you below MIN_AFTER_SPIN (a bonus can't end the game)
+    const mostItMayTake = Math.min(0, MIN_AFTER_SPIN - balance);
+    const amount = reward.amount < 0 ? Math.max(reward.amount, mostItMayTake) : reward.amount;
+    game.bonusMoney = (game.bonusMoney || 0) + amount;
+  }
+  if (reward.type === "price") game.cardDiscount = reward.percent;
+  if (reward.type === "shield" || reward.type === "curse") {
+    game.guessEffect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
+  }
 }
 
 export const model = {
@@ -164,6 +182,27 @@ export const model = {
     const effect = game && game.guessEffect;
     if (!effect || game.guesses.filter(isWrongCB).length > effect.after) return WRONG_GUESS_PENALTY;
     return effect.kind === "shield" ? 0 : 2 * WRONG_GUESS_PENALTY;
+  },
+  // Today's mystery tile { cardId, kind } on the daily board (null elsewhere).
+  get mysteryTile() {
+    const game = this.currentGame;
+    if (!game || game.mode !== "daily") return null;
+    return pickMysteryTile(this.currentCards, game.dateKey);
+  },
+  // What the mystery tile gave (an entry of SPIN_REWARDS), or null.
+  get mysteryReward() {
+    return findSpinReward((this.dailyGame && this.dailyGame.mysteryRewardId) || null);
+  },
+  // The mystery tile is flipped but its prize isn't opened yet (and the game
+  // is still going, so the prize can still matter).
+  get mysteryWaiting() {
+    const tile = this.mysteryTile;
+    return (
+      Boolean(tile) &&
+      this.currentGame.flippedIds.includes(tile.cardId) &&
+      !this.currentGame.mysteryRewardId &&
+      this.currentStatus === "playing"
+    );
   },
   // Can the player draw right now? Only on the daily board, only while that
   // game is still going, and only while draws are left today.
@@ -336,16 +375,16 @@ export const model = {
     const game = this.dailyGame;
     const reward = pickSpinReward(randomNumber);
     game.spinRewardIds = [...spinIdsOf(game), reward.id]; // a new array, so the save reaction sees it
-    if (reward.type === "money") {
-      // a loss never takes you below MIN_AFTER_SPIN (a spin can't end the game)
-      const mostItMayTake = Math.min(0, MIN_AFTER_SPIN - this.currentBalance);
-      const amount = reward.amount < 0 ? Math.max(reward.amount, mostItMayTake) : reward.amount;
-      game.bonusMoney = (game.bonusMoney || 0) + amount;
-    }
-    if (reward.type === "price") game.cardDiscount = reward.percent;
-    if (reward.type === "shield" || reward.type === "curse") {
-      game.guessEffect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
-    }
+    applyBonusReward(game, reward, this.currentBalance);
+  },
+  // Opens the prize of the flipped mystery tile (once). Like the wheel, the
+  // prize is saved with the daily game, so reloading can't draw it again.
+  openMystery(randomNumber = Math.random()) {
+    if (!this.mysteryWaiting) return;
+    const game = this.dailyGame;
+    const reward = pickSpinReward(randomNumber);
+    game.mysteryRewardId = reward.id;
+    applyBonusReward(game, reward, this.currentBalance);
   },
 
   setGuessText(text) {
@@ -433,6 +472,7 @@ export const model = {
     if (!game) return;
     game.spinRewardIds = [];
     game.spinRewardId = null; // (old saves)
+    game.mysteryRewardId = null; // the mystery tile's prize can be opened again
     game.bonusMoney = 0;
     game.cardDiscount = 0;
     game.guessEffect = null;
@@ -518,6 +558,7 @@ export const modelActions = {
   setFreePlayFilter: action,
   flipCard: action,
   spinDailyWheel: action,
+  openMystery: action,
   setGuessText: action,
   pickSuggestion: action,
   clearGuessBox: action,

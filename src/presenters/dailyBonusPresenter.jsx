@@ -1,16 +1,16 @@
 // dailyBonusPresenter.jsx
 // -----------------------------------------------------------------------------
-// PRESENTER for the daily bonus. Once a day (twice with a 3-day streak), on
-// the daily board, the player may draw a bonus: something that helps, hurts
-// or does nothing (SPIN_REWARDS in gameRules.js). They choose HOW to draw it:
-//   pizza wheel (PizzaWheelView)   - spin, the pointer ticks past the slices
-//   three cloches (ClochesView)    - lift one, then see what you missed
-//   fortune cookie (FortuneCookieView) - tap to crack it open
-//   scratch card (ScratchCardView) - scratch the foil off
-// The MODEL draws and saves the result (model.spinDailyWheel) the moment the
-// player commits (spin / lift / crack / first scratch); the games only differ
-// in the show. This presenter keeps the UI state of the show (which game,
-// the wheel's angle, which cloche, taps...), plays sounds through
+// PRESENTER for the daily bonus on the daily board. Two ways to win (or lose)
+// a prize from SPIN_REWARDS in gameRules.js:
+//   the pizza wheel  - once a day (twice with a 3-day streak), from the bar
+//                      above the cards (PizzaWheelView)
+//   the mystery tile - one ordinary-looking card hides a bonus; flip it and
+//                      it opens as a scratch card (ScratchCardView) or a
+//                      fortune cookie (FortuneCookieView)
+// The MODEL draws and saves the prize (model.spinDailyWheel / model.openMystery)
+// the moment the player commits (spin / first scratch / last tap); the shows
+// only differ in how they reveal it. This presenter keeps the UI state of the
+// show (open or not, the wheel's angle, taps...), plays sounds through
 // soundService.js, and renders DailyBonusBarView + DailyBonusView.
 // -----------------------------------------------------------------------------
 import { useState, useEffect } from "react";
@@ -18,12 +18,11 @@ import { observer } from "mobx-react-lite";
 import { DailyBonusBarView } from "../views/dailyBonusBarView.jsx";
 import { DailyBonusView } from "../views/dailyBonusView.jsx";
 import { PizzaWheelView } from "../views/pizzaWheelView.jsx";
-import { ClochesView } from "../views/clochesView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
-import { SPIN_REWARDS, BONUS_GAMES, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
+import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
 import { spinPenaltyChange } from "../model/gameLogic.js";
-import { playTick, playLift, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
+import { playTick, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
 const SLICE_DEGREES = 360 / SPIN_REWARDS.length;
@@ -33,6 +32,7 @@ const WIND_UP_DEGREES = 14;
 const EXTRA_TURNS = 6; // ... then turns this many full rounds before it stops
 const MAX_POINTER_KICK = 28; // degrees the pointer flicks when a cut hits it
 const COOKIE_TAPS = 3;
+const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
 const SOUND_KEY = "foodiniSound";
 
 // The wheel angle that puts the middle of slice "index" under the pointer.
@@ -94,21 +94,12 @@ const ODDS_TEXT = countMood("help") + " help · " + countMood("hurt") + " hurt �
 function soundOnAtStart() {
   return window.localStorage.getItem(SOUND_KEY) !== "off";
 }
-// "count" other rewards, picked at random, for the cloches you didn't lift.
-function randomOtherRewards(reward, count) {
-  const others = SPIN_REWARDS.filter(function notMineCB(r) {
-    return r.id !== reward.id;
-  });
-  const start = Math.floor(Math.random() * others.length);
-  const picked = [];
-  for (let k = 0; k < count; k++) picked.push(others[(start + k * 5) % others.length]); // 5: spread them out
-  return picked;
-}
+const MYSTERY_NAME = { scratch: "a scratch card", cookie: "a fortune cookie" };
 
 export const DailyBonus = observer(function DailyBonusRender(props) {
   const model = props.model;
-  const [open, setOpen] = useState(false);
-  const [gameId, setGameId] = useState(BONUS_GAMES[0].id);
+  // Which show is open: null (none), "wheel" or "mystery".
+  const [show, setShow] = useState(null);
   const [soundOn, setSoundOn] = useState(soundOnAtStart);
   // One round = one draw. "idle" (not drawn yet) -> "running" (drawn, the show
   // is on) -> "landed" (the result is showing).
@@ -119,29 +110,34 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     return model.spinReward ? restingAngle(rewardIndex(model.spinReward)) : 0;
   });
   const [pointerTilt, setPointerTilt] = useState(0);
-  // cloches
-  const [plates, setPlates] = useState([null, null, null]);
-  const [picked, setPicked] = useState(null);
-  const [clocheStage, setClocheStage] = useState("choose");
   // fortune cookie
   const [taps, setTaps] = useState(0);
   // scratch card (a new key = a fresh card with new foil)
   const [cardKey, setCardKey] = useState(0);
   const [justLanded, setJustLanded] = useState(false);
 
+  // The prize of the open show (the latest one, for the wheel).
+  const latest = show === "mystery" ? model.mysteryReward : model.spinReward;
+
   function sound(play) {
     if (soundOn) play();
   }
   // The end of every show: the result appears, with a matching sound.
   function land() {
-    const reward = model.spinReward;
     setRound("landed");
     setJustLanded(true);
-    const mood = reward ? moodOf(reward) : "blank";
-    if (mood === "help") sound(playWin);
-    if (mood === "hurt") sound(playLose);
-    if (mood === "blank") sound(playBlank);
   }
+  // The sound is played once the prize is known (after the model saved it).
+  useEffect(
+    function landSoundACB() {
+      if (!justLanded) return;
+      const mood = latest ? moodOf(latest) : "blank";
+      if (mood === "help") sound(playWin);
+      if (mood === "hurt") sound(playLose);
+      if (mood === "blank") sound(playBlank);
+    },
+    [justLanded],
+  );
 
   // The pizza wheel's animation: a new angle every screen frame, a tick at
   // every cut. The cleanup stops it if the pop-up closes mid-spin.
@@ -175,57 +171,60 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     },
     [spin],
   );
-  // Cloches: after yours lifts, the other two lift too.
+  // Flipping the mystery tile opens its show, once the card has turned over.
+  const mysteryWaiting = model.mysteryWaiting;
   useEffect(
-    function revealOthersACB() {
-      if (clocheStage !== "lifted") return undefined;
-      const timer = window.setTimeout(function liftOthersACB() {
-        setClocheStage("all");
-        land();
-      }, 900);
+    function openMysteryLaterACB() {
+      if (!mysteryWaiting) return undefined;
+      const timer = window.setTimeout(function openMysteryACB() {
+        setShow(function onlyIfClosedCB(current) {
+          return current === null ? "mystery" : current;
+        });
+      }, MYSTERY_DELAY_MS);
       return function cancelACB() {
         window.clearTimeout(timer);
       };
     },
-    [clocheStage],
+    [mysteryWaiting],
   );
 
   const rewards = model.spinRewards;
-  if (!model.canSpin && rewards.length === 0) return null; // game over without a draw
+  const mysteryReward = model.mysteryReward;
+  const anything = model.canSpin || rewards.length > 0 || mysteryWaiting || mysteryReward;
+  if (!anything) return null; // game over with nothing drawn
 
   // ----- Event handlers ---------------------------------------------------------
   function resetRound() {
     setRound("idle");
     setJustLanded(false);
-    setPlates([null, null, null]);
-    setPicked(null);
-    setClocheStage("choose");
     setTaps(0);
     setCardKey(cardKey + 1);
   }
-  function openACB() {
+  function openWheelACB() {
     resetRound();
-    setOpen(true);
+    setShow("wheel");
+  }
+  function openMysteryACB() {
+    resetRound();
+    setShow("mystery");
   }
   function closeACB() {
     if (spin) setAngle(spin.to); // closed mid-spin: jump to the end
     setSpin(null);
     setPointerTilt(0);
-    setOpen(false);
-  }
-  function pickGameACB(id) {
-    if (round === "running") return;
-    setGameId(id);
-    resetRound();
+    setShow(null);
   }
   function toggleSoundACB() {
     window.localStorage.setItem(SOUND_KEY, soundOn ? "off" : "on");
     setSoundOn(!soundOn);
   }
-  // Draws the bonus in the model. False if no draw was left.
+  // Can the open show still draw?
+  const canDraw = round === "idle" && (show === "mystery" ? mysteryWaiting : model.canSpin);
+  // Draws the prize in the model. False if there was nothing to draw.
   function draw() {
-    if (!model.canSpin || round !== "idle") return false;
-    model.spinDailyWheel();
+    if (!canDraw) return false;
+    if (show === "mystery") model.openMystery();
+    else model.spinDailyWheel();
     setRound("running");
     return true;
   }
@@ -238,20 +237,8 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     const rest = (((target - angle) % 360) + 360) % 360;
     setSpin({ from: angle, to: angle + EXTRA_TURNS * 360 + rest });
   }
-  function pickClocheACB(index) {
-    if (!draw()) return;
-    const mine = model.spinReward;
-    const others = randomOtherRewards(mine, 2);
-    const shown = [0, 1, 2].map(function plateCB(i) {
-      return toPrize(i === index ? mine : others.pop());
-    });
-    setPlates(shown);
-    setPicked(index);
-    setClocheStage("lifted");
-    sound(playLift);
-  }
   function tapCookieACB() {
-    if (round !== "idle" || !model.canSpin) return;
+    if (!canDraw) return;
     sound(playCrunch);
     const next = taps + 1;
     setTaps(next);
@@ -270,105 +257,134 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   }
   function actionACB() {
     if (round === "landed") {
-      if (model.canSpin) resetRound(); // another draw is left
+      if (show === "wheel" && model.canSpin) resetRound(); // another spin is left
       else closeACB();
       return;
     }
-    if (gameId === "wheel") spinACB();
+    if (show === "wheel") spinACB();
   }
 
   // ----- Props for the views ----------------------------------------------------
   const game = model.dailyGame;
-  // Only the LATEST price reward can still be waiting for a card.
-  let latestPrice = null;
-  rewards.forEach(function rememberPriceCB(r) {
-    if (r.type === "price") latestPrice = r;
+  // Every prize of today, oldest first (the mystery tile's last: an
+  // approximation, the order of a spin and the tile isn't saved).
+  const all = rewards.map(function fromWheelCB(reward) {
+    return { reward, source: "Spin" };
   });
-  function toResultCB(reward) {
+  if (mysteryReward) all.push({ reward: mysteryReward, source: "Mystery tile" });
+  // Only the LATEST price prize can still be waiting for a card, and only the
+  // latest shield/curse can still be waiting for a wrong guess.
+  function lastOfType(types) {
+    let found = null;
+    all.forEach(function rememberCB(entry) {
+      if (types.includes(entry.reward.type)) found = entry;
+    });
+    return found;
+  }
+  const latestPrice = lastOfType(["price"]);
+  const latestEffect = lastOfType(["shield", "curse"]);
+  function toResultCB(entry) {
+    const reward = entry.reward;
     let note = reward.text;
-    if (reward.type === "price" && (reward !== latestPrice || !game.cardDiscount)) note = "Used on a card.";
-    if ((reward.type === "shield" || reward.type === "curse") && spinPenaltyChange(game.guesses, game.guessEffect)) {
-      note = "Used on a wrong guess.";
+    if (reward.type === "price" && (entry !== latestPrice || !game.cardDiscount)) note = "Used on a card.";
+    if (reward.type === "shield" || reward.type === "curse") {
+      if (entry !== latestEffect) note = "Replaced by a later bonus.";
+      else if (spinPenaltyChange(game.guesses, game.guessEffect)) note = "Used on a wrong guess.";
     }
-    return { title: reward.title, note, mood: moodOf(reward) };
+    return { source: entry.source, title: reward.title, note, mood: moodOf(reward) };
   }
   const extra = model.spinsAllowed > 1 ? " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus" : "";
-  const drawsText = (model.spinsLeft === 1 ? "1 draw left" : model.spinsLeft + " draws left") + extra;
+  const spinsText = (model.spinsLeft === 1 ? "1 spin left" : model.spinsLeft + " spins left") + extra;
   const landed = round === "landed";
-  const latest = model.spinReward;
+  const mysteryKind = model.mysteryTile ? model.mysteryTile.kind : "scratch";
 
-  let gameView = null;
-  if (gameId === "wheel") {
-    gameView = (
-      <PizzaWheelView
-        slices={SPIN_REWARDS.map(toSliceCB)}
-        angle={angle}
-        pointerTilt={pointerTilt}
-        activeIndex={sliceUnderPointer(angle)}
-        spinning={Boolean(spin)}
-        landed={landed}
-        justLanded={justLanded}
-        canSpin={model.canSpin && round === "idle"}
-        onSpin={spinACB}
+  let view = null;
+  if (show === "wheel") {
+    view = (
+      <DailyBonusView
+        kicker={model.canSpin || landed ? spinsText : "No spins left today"}
+        title="Pizza wheel"
+        soundOn={soundOn}
+        game={
+          <PizzaWheelView
+            slices={SPIN_REWARDS.map(toSliceCB)}
+            angle={angle}
+            pointerTilt={pointerTilt}
+            activeIndex={sliceUnderPointer(angle)}
+            spinning={Boolean(spin)}
+            landed={landed}
+            justLanded={justLanded}
+            canSpin={canDraw}
+            onSpin={spinACB}
+          />
+        }
+        result={landed ? toPrize(latest) : null}
+        shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
+        actionText={landed ? (model.canSpin ? "Spin again (" + model.spinsLeft + " left)" : "Back to the game") : spin ? "Spinning" : "Spin"}
+        actionDisabled={!landed && (Boolean(spin) || !model.canSpin)}
+        oddsText={ODDS_TEXT}
+        rows={SPIN_REWARDS.map(toRowCB)}
+        onAction={actionACB}
+        onToggleSound={toggleSoundACB}
+        onClose={closeACB}
       />
     );
   }
-  if (gameId === "cloches") {
-    gameView = <ClochesView plates={plates} picked={picked} stage={clocheStage} canPick={model.canSpin && round === "idle"} onPick={pickClocheACB} />;
-  }
-  if (gameId === "cookie") {
-    gameView = (
-      <FortuneCookieView
-        taps={taps}
-        tapsNeeded={COOKIE_TAPS}
-        cracked={landed}
-        fortune={landed ? toPrize(latest) : null}
-        canTap={model.canSpin && round === "idle"}
-        onTap={tapCookieACB}
-      />
-    );
-  }
-  if (gameId === "scratch") {
-    gameView = (
+  if (show === "mystery") {
+    let mysteryGame = (
       <ScratchCardView
         key={cardKey}
         prize={round === "idle" ? null : toPrize(latest)}
-        canScratch={model.canSpin && round === "idle"}
+        canScratch={canDraw}
         done={landed}
         onStart={scratchStartACB}
         onScratch={scratchACB}
         onDone={scratchDoneACB}
       />
     );
+    if (mysteryKind === "cookie") {
+      mysteryGame = (
+        <FortuneCookieView
+          taps={taps}
+          tapsNeeded={COOKIE_TAPS}
+          cracked={landed}
+          fortune={landed ? toPrize(latest) : null}
+          canTap={canDraw}
+          onTap={tapCookieACB}
+        />
+      );
+    }
+    view = (
+      <DailyBonusView
+        kicker={"That card hid " + MYSTERY_NAME[mysteryKind]}
+        title="Mystery tile!"
+        soundOn={soundOn}
+        game={mysteryGame}
+        result={landed ? toPrize(latest) : null}
+        shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
+        actionText={landed ? "Back to the game" : ""}
+        actionDisabled={false}
+        oddsText={ODDS_TEXT}
+        rows={SPIN_REWARDS.map(toRowCB)}
+        onAction={actionACB}
+        onToggleSound={toggleSoundACB}
+        onClose={closeACB}
+      />
+    );
   }
-
-  let actionText = "";
-  if (landed) actionText = model.canSpin ? "Draw again (" + model.spinsLeft + " left)" : "Back to the game";
-  else if (gameId === "wheel") actionText = spin ? "Spinning" : "Spin";
 
   return (
     <>
-      <DailyBonusBarView canDraw={model.canSpin} drawsText={drawsText} results={rewards.map(toResultCB)} onOpen={openACB} />
-      {open && (
-        <DailyBonusView
-          games={BONUS_GAMES}
-          gameId={gameId}
-          gamesLocked={round === "running"}
-          drawsText={model.canSpin || landed ? drawsText : "No draws left today"}
-          soundOn={soundOn}
-          game={gameView}
-          result={landed ? toPrize(latest) : null}
-          shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
-          actionText={actionText}
-          actionDisabled={!landed && (Boolean(spin) || !model.canSpin)}
-          oddsText={ODDS_TEXT}
-          rows={SPIN_REWARDS.map(toRowCB)}
-          onPickGame={pickGameACB}
-          onAction={actionACB}
-          onToggleSound={toggleSoundACB}
-          onClose={closeACB}
-        />
-      )}
+      <DailyBonusBarView
+        canSpin={model.canSpin}
+        spinsText={spinsText}
+        mysteryWaiting={mysteryWaiting}
+        mysteryText={"It hid " + MYSTERY_NAME[mysteryKind] + "."}
+        results={all.map(toResultCB)}
+        onOpenWheel={openWheelACB}
+        onOpenMystery={openMysteryACB}
+      />
+      {view}
     </>
   );
 });

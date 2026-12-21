@@ -1,6 +1,6 @@
 // fortuneCookieView.jsx
 // -----------------------------------------------------------------------------
-// Daily bonus game 3: the FORTUNE COOKIE. Tap it a few times to crack it;
+// Mystery tile show: the FORTUNE COOKIE. Tap it a few times to crack it;
 // the two halves fall apart and the paper slip with your fortune slides out.
 // Props:
 //   taps        -> how many times it has been tapped

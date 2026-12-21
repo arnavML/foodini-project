@@ -1,22 +1,21 @@
 // dailyBonusView.jsx
 // -----------------------------------------------------------------------------
-// The daily bonus pop-up. The player picks HOW to draw today's bonus (pizza
-// wheel, cloches, fortune cookie or scratch card: same odds, different show).
-// This view is the frame around the game: header, game tabs, the game itself
-// (already rendered by the presenter), the result, and the list of prizes.
+// The pop-up for a daily-bonus show: the pizza wheel, or the mystery tile's
+// scratch card / fortune cookie. This view is the frame around the show:
+// header, the show itself (already rendered by the presenter), the result,
+// the big button, and the list of prizes.
 // Props:
-//   games        -> [{ id, label }]; gameId -> the open one
-//   gamesLocked  -> a draw is under way: you can't switch games
-//   drawsText    -> "1 draw left" / "2 draws left · 3-day streak bonus"
+//   kicker       -> small line above the title ("1 spin left", "That card hid a scratch card")
+//   title        -> "Pizza wheel" / "Mystery tile!"
 //   soundOn      -> sound effects are on
-//   game         -> the rendered mini-game view
+//   game         -> the rendered show (PizzaWheelView, ScratchCardView, FortuneCookieView)
 //   result       -> { title, text, mood } once the draw is over, else null
 //   shake        -> the draw just went badly (the pop-up shakes)
 //   actionText   -> text of the big button, or "" for no button
 //   actionDisabled
 //   oddsText     -> "7 help · 4 hurt · 1 blank"
 //   rows         -> [{ id, title, text, mood }] every prize, for the list
-//   onPickGame(id), onAction(), onToggleSound(), onClose()
+//   onAction(), onToggleSound(), onClose()
 // -----------------------------------------------------------------------------
 const RESULT_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink" };
 const MARKER_LOOK = { help: "bg-hit", hurt: "bg-miss", blank: "bg-ink/30" };
@@ -33,27 +32,6 @@ export function DailyBonusView(props) {
   }
   function soundClickedACB() {
     props.onToggleSound();
-  }
-  function renderTabCB(game) {
-    function tabClickedACB() {
-      props.onPickGame(game.id);
-    }
-    const open = game.id === props.gameId;
-    return (
-      <button
-        key={game.id}
-        role="tab"
-        aria-selected={open}
-        className={
-          "flex-1 border-r-3 border-ink px-1 py-1.5 text-[10px] font-bold uppercase leading-tight last:border-r-0 disabled:cursor-not-allowed " +
-          (open ? "bg-ink text-paper" : "bg-white hover:bg-mustard disabled:opacity-40 disabled:hover:bg-white")
-        }
-        onClick={tabClickedACB}
-        disabled={props.gamesLocked && !open}
-      >
-        {game.label}
-      </button>
-    );
   }
   function renderRowCB(row) {
     return (
@@ -76,9 +54,9 @@ export function DailyBonusView(props) {
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="caps text-ink/60">{props.drawsText}</p>
+            <p className="caps text-ink/60">{props.kicker}</p>
             <h2 id="bonus-title" className="title">
-              Daily bonus
+              {props.title}
             </h2>
           </div>
           <div className="flex items-center gap-1">
@@ -89,17 +67,13 @@ export function DailyBonusView(props) {
             >
               Sound {props.soundOn ? "on" : "off"}
             </button>
-            <button className="px-2 text-2xl font-black" onClick={closeClickedACB} aria-label="Close the daily bonus">
+            <button className="px-2 text-2xl font-black" onClick={closeClickedACB} aria-label="Close">
               ×
             </button>
           </div>
         </div>
 
-        <div className="flex border-3 border-ink" role="tablist" aria-label="Choose how to draw">
-          {props.games.map(renderTabCB)}
-        </div>
-
-        <div>{props.game}</div>
+        <div className="pt-4">{props.game}</div>
 
         <div className="min-h-[5.25rem]" aria-live="polite">
           {props.result ? (

@@ -9,6 +9,7 @@
 //            tooExpensive: face down but you can't afford it -> the tile says so
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
+//            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
@@ -22,6 +23,15 @@ const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
 const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink p-1 text-center";
 
 export function CardGridView(props) {
+  // The mark on the mystery tile's back.
+  function mysteryMark(card) {
+    if (!card.mystery) return null;
+    return (
+      <span className="absolute -right-1 -top-1 z-10 flex h-5 w-5 items-center justify-center border-2 border-ink bg-white text-xs font-black" title="Mystery tile">
+        ?
+      </span>
+    );
+  }
   function renderCardCB(card) {
     function cardClickedACB() {
       props.onFlipCard(card.id);
@@ -51,7 +61,7 @@ export function CardGridView(props) {
 
         {/* BACK: the revealed ingredient or clue */}
         {card.kind === "photo" && card.image ? (
-          <div className={TILE + " overflow-hidden p-0"}>
+          <div className={TILE + " relative overflow-hidden p-0"}>
             <img
               className="blurred-photo h-full w-full object-cover"
               src={card.image}
@@ -59,7 +69,8 @@ export function CardGridView(props) {
             />
           </div>
         ) : (
-          <div className={TILE + " " + BACK_COLOR[card.type]}>
+          <div className={TILE + " relative " + BACK_COLOR[card.type]}>
+            {mysteryMark(card)}
             {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-60">{card.label}</span>}
             {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
             <span className="text-xs font-bold uppercase leading-tight break-words">{card.text}</span>

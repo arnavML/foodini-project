@@ -227,3 +227,37 @@ test("a 3-day streak earns a second daily-bonus draw", () => {
   assert.deepEqual(m.spinRewards.map((r) => r.id), ["money5", "money10"]);
   assert.equal(m.currentBalance, START_BUDGET + 1500, "effects add up");
 });
+
+test("mystery tile: flipping it lets you open ONE prize, saved with the game", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    const tile = m.mysteryTile;
+    assert.ok(tile, "the daily board has a mystery tile");
+    assert.equal(m.mysteryWaiting, false, "nothing to open before it is flipped");
+    m.openMystery(sliceStart("jackpot")); // too early: does nothing
+    assert.equal(m.mysteryReward, null);
+    const card = m.currentCards.find((c) => c.id === tile.cardId);
+    m.flipCard(tile.cardId);
+    assert.equal(m.mysteryWaiting, true);
+    m.openMystery(sliceStart("jackpot"));
+    assert.equal(m.mysteryReward.id, "jackpot");
+    assert.equal(m.currentBalance, START_BUDGET - card.price + 2500);
+    assert.equal(m.mysteryWaiting, false);
+    m.openMystery(sliceStart("money15")); // a second open does nothing
+    assert.equal(m.mysteryReward.id, "jackpot");
+    assert.equal(m.canSpin, true, "the wheel is a separate draw");
+    m.devResetSpin();
+    assert.equal(m.mysteryWaiting, true, "the developer reset gives the prize back");
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("mystery tile: none in free play", () => {
+  const m = startedDailyModel();
+  runInAction(() => {
+    m.activeMode = "free";
+  });
+  assert.equal(m.mysteryTile, null);
+});

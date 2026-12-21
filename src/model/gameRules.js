@@ -102,8 +102,10 @@ export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogeni
 // "good": true (helps), false (hurts) or null (nothing).
 // "label" is printed on the wheel (short!), "title" + "text" in the result.
 // The wheel shows the slices in this order, clockwise from the top.
-// (The biggest money prize is MAX_SPIN_BONUS. If you raise it, also raise the
-// leaderboard's score limit in firestore.rules: START_BUDGET + MAX_SPIN_BONUS.)
+// The pizza wheel and the mystery tile both draw from this list.
+// (The biggest money prize is MAX_SPIN_BONUS. If you raise it, or allow more
+// draws a day, also raise the leaderboard's score limit in firestore.rules:
+// START_BUDGET + MAX_BONUS_DRAWS * MAX_SPIN_BONUS.)
 export const SPIN_REWARDS = [
   { id: "money5", type: "money", amount: 500, good: true, label: "+$5", title: "+$5", text: "Added to today's budget." },
   { id: "lose5", type: "money", amount: -500, good: false, label: "−$5", title: "−$5", text: "Taken from today's budget." },
@@ -122,11 +124,9 @@ export const MAX_SPIN_BONUS = 2500;
 export const MIN_AFTER_SPIN = 100; // $1: a money loss can't end your game
 // One draw a day; a daily streak of this many days (or more) earns a second one.
 export const STREAK_FOR_EXTRA_SPIN = 3;
-// The daily bonus can be played as any of these mini-games. They all draw
-// from SPIN_REWARDS with the same odds; only the show is different.
-export const BONUS_GAMES = [
-  { id: "wheel", label: "Pizza wheel" },
-  { id: "cloches", label: "Cloches" },
-  { id: "cookie", label: "Fortune cookie" },
-  { id: "scratch", label: "Scratch card" },
-];
+// The mystery tile: each day one ordinary-looking card on the daily board
+// hides a bonus. Flipping it opens a scratch card or a fortune cookie (which
+// one is also picked by the day), with a prize from SPIN_REWARDS.
+export const MYSTERY_KINDS = ["scratch", "cookie"];
+// Most bonus draws in one day: 2 wheel spins (with a streak) + 1 mystery tile.
+export const MAX_BONUS_DRAWS = 3;

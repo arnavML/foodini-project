@@ -61,6 +61,7 @@ export const Game = observer(function GameRender(props) {
   }
 
   // ----- Small, display-ready props -------------------------------------------
+  const mysteryTile = model.mysteryTile; // null in free play
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
     const canFlip = model.canFlip(card);
@@ -75,6 +76,8 @@ export const Game = observer(function GameRender(props) {
       priceChange,
       flipped,
       canFlip,
+      // the daily mystery tile, once it is turned over (face down it looks like any card)
+      mystery: flipped && Boolean(mysteryTile) && mysteryTile.cardId === card.id,
       // face down, but you can't pay for it: say why (on phones there is no hover)
       tooExpensive: !flipped && !canFlip,
     };

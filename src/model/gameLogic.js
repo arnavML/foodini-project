@@ -14,6 +14,7 @@ import {
   MAX_INGREDIENT_PRICE,
   CLUE_CARDS,
   SPIN_REWARDS,
+  MYSTERY_KINDS,
   STREAK_FOR_EXTRA_SPIN,
 } from "./gameRules.js";
 import { hashString, previousDateKey } from "./dateUtils.js";
@@ -328,6 +329,21 @@ export function spinPenaltyChange(guesses, effect) {
   if (!effect) return 0;
   if (guesses.filter(isWrongCB).length <= effect.after) return 0; // not used yet
   return effect.kind === "shield" ? WRONG_GUESS_PENALTY : -WRONG_GUESS_PENALTY;
+}
+
+// Today's mystery tile: { cardId, kind: "scratch" | "cookie" }, or null with
+// no cards. The same seed text (the day) always gives the same tile, so a
+// reload can't move it. The blurred photo is never the mystery tile (its back
+// is the photo, with no room for the bonus mark).
+export function pickMysteryTile(cards, seedText) {
+  function notPhotoCB(card) {
+    return card.kind !== "photo";
+  }
+  const candidates = cards.filter(notPhotoCB);
+  if (!candidates.length) return null;
+  const card = seededShuffle(candidates, seedText + "/mystery")[0];
+  const kind = MYSTERY_KINDS[hashString(seedText + "/mystery-kind") % MYSTERY_KINDS.length];
+  return { cardId: card.id, kind };
 }
 
 // Daily bonus draws allowed today: 1, or 2 with a streak of STREAK_FOR_EXTRA_SPIN days.

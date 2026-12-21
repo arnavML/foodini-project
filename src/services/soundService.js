@@ -55,10 +55,6 @@ export function playTick() {
   tone(1700, 25, "square", 0.025);
   buzz(5);
 }
-export function playLift() {
-  tone(420, 90, "triangle", 0.06);
-  tone(640, 120, "triangle", 0.05, 70);
-}
 export function playCrunch() {
   noise(90, 0.25);
   buzz(15);
