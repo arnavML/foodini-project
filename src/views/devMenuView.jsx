@@ -8,10 +8,16 @@
 //   facts           -> [[name, value], ...] current state, e.g. ["Money", "$46"]
 //   answerText      -> today's dish when "Show answer" is on, else ""
 //   hasGame         -> a game is on the board (money / spin buttons work)
+//   prizeChoices    -> [{ id, text }] every bonus prize, for "Next draw gives"
+//   nextPrizeId     -> the prize the next draw gives, "" = random
+//   lotteryTests    -> [{ percent, text }] buttons that run the card lottery now
+//   canLottery      -> there is a face-down card for the lottery to land on
+//   canFlipMystery  -> today's mystery tile is still face down
 //   extraMoneyText  -> "$50"
 //   confirmClear    -> "Clear stats" was clicked once: ask to confirm
 //   lastAction      -> what the last button did, or ""
 //   onOpen(), onClose(), onResetDaily(), onResetSpin(), onAddMoney(),
+//   onNextPrize(rewardId or ""), onLottery(percent), onFlipMystery(),
 //   onToggleAnswer(), onHowToPlay(), onClearHistory(), onTurnOff()
 // -----------------------------------------------------------------------------
 const TOOL = "btn-plain w-full justify-start gap-2 text-left text-xs";
@@ -34,6 +40,29 @@ export function DevMenuView(props) {
   }
   function addMoneyClickedACB() {
     props.onAddMoney();
+  }
+  function nextPrizeChangedACB(event) {
+    props.onNextPrize(event.target.value);
+  }
+  function flipMysteryClickedACB() {
+    props.onFlipMystery();
+  }
+  function renderPrizeChoiceCB(choice) {
+    return (
+      <option key={choice.id} value={choice.id}>
+        {choice.text}
+      </option>
+    );
+  }
+  function renderLotteryTestCB(test) {
+    function lotteryClickedACB() {
+      props.onLottery(test.percent);
+    }
+    return (
+      <button key={test.percent} className={TOOL + " flex-1 justify-center"} onClick={lotteryClickedACB} disabled={!props.canLottery}>
+        {test.text}
+      </button>
+    );
   }
   function answerClickedACB() {
     props.onToggleAnswer();
@@ -99,6 +128,25 @@ export function DevMenuView(props) {
           </button>
           <button className={TOOL} onClick={resetSpinClickedACB} disabled={!props.hasGame}>
             🎲 Reset today's bonus
+          </button>
+          <label className="flex flex-col gap-1 text-xs font-bold">
+            🎯 Next spin or mystery tile gives
+            <select
+              className="border-3 border-ink bg-white p-1 font-mono text-xs"
+              value={props.nextPrizeId}
+              onChange={nextPrizeChangedACB}
+              disabled={!props.hasGame}
+            >
+              <option value="">Random (normal odds)</option>
+              {props.prizeChoices.map(renderPrizeChoiceCB)}
+            </select>
+          </label>
+          <div className="flex flex-col gap-1 text-xs font-bold">
+            🎰 Run the card lottery now
+            <div className="flex gap-2">{props.lotteryTests.map(renderLotteryTestCB)}</div>
+          </div>
+          <button className={TOOL} onClick={flipMysteryClickedACB} disabled={!props.canFlipMystery}>
+            ❓ Flip the mystery tile (free)
           </button>
           <button className={TOOL} onClick={addMoneyClickedACB} disabled={!props.hasGame}>
             💰 Add {props.extraMoneyText}

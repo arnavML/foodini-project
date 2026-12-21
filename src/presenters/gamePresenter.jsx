@@ -10,7 +10,8 @@
 // once the bonus pop-up closes, a light hops over the face-down cards, slows
 // down, nearly stops one card early, and lands on that card with a stamp.
 // Until then the chosen card shows its normal price. All of this is display
-// state (useState), the model is not touched.
+// state (useState), the model is not touched. A price prize from the developer
+// menu (no pop-up) starts the lottery straight away.
 // -----------------------------------------------------------------------------
 import { useState, useEffect } from "react";
 import { observer } from "mobx-react-lite";
@@ -47,6 +48,7 @@ export const Game = observer(function GameRender(props) {
   //   lottery:   null, or { path, step, landed, key, percent } while it runs
   const [seenBonus, setSeenBonus] = useState(null);
   const [lottery, setLottery] = useState(null);
+  const [bonusOpen, setBonusOpen] = useState(false); // is the daily bonus pop-up open?
   const bonus = model.currentGame ? model.currentGame.priceBonus : null;
   const bonusKey = bonus ? bonus.n + ":" + bonus.cardId : "";
   const loaded = Boolean(model.currentGame && model.currentDishPromiseState.data);
@@ -55,6 +57,22 @@ export const Game = observer(function GameRender(props) {
     if (loaded && seenBonus === null) setSeenBonus(bonusKey);
   }
   useEffect(rememberLoadedBonusACB, [loaded, seenBonus, bonusKey]);
+
+  // A new price prize the board hasn't shown yet, and the pop-up is closed: run the lottery.
+  function startLotteryACB() {
+    if (!bonus && seenBonus) setSeenBonus(""); // the prize was used up or taken back
+    if (!bonus || seenBonus === null || bonusKey === seenBonus || bonusOpen || lottery) return;
+    setLottery({
+      path: lotteryPath(model.faceDownCardIds, bonus.cardId),
+      step: -1, // nothing lit yet: first the board scrolls into view
+      landed: false,
+      key: bonusKey,
+      percent: bonus.percent,
+    });
+    const grid = document.getElementById("card-grid");
+    if (grid) grid.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  useEffect(startLotteryACB, [bonusKey, seenBonus, bonusOpen, lottery]);
 
   // One step of the lottery per timeout: next hop, then land, then hand back.
   function runLotteryACB() {
@@ -106,18 +124,8 @@ export const Game = observer(function GameRender(props) {
     if (lotteryRunning) return;
     model.flipCard(cardId);
   }
-  // The bonus pop-up closed: if it gave a new price prize, run the lottery.
-  function bonusClosedACB() {
-    if (!bonus || bonusKey === seenBonus || lottery) return;
-    setLottery({
-      path: lotteryPath(model.faceDownCardIds, bonus.cardId),
-      step: -1, // nothing lit yet: first the board scrolls into view
-      landed: false,
-      key: bonusKey,
-      percent: bonus.percent,
-    });
-    const grid = document.getElementById("card-grid");
-    if (grid) grid.scrollIntoView({ behavior: "smooth", block: "center" });
+  function bonusOpenChangeACB(isOpen) {
+    setBonusOpen(isOpen);
   }
   function guessTextACB(text) {
     model.setGuessText(text);
@@ -199,7 +207,7 @@ export const Game = observer(function GameRender(props) {
           onShowResult={showResultACB}
         />
       }
-      bonus={isDaily ? <DailyBonus model={model} onClosed={bonusClosedACB} /> : null}
+      bonus={isDaily ? <DailyBonus model={model} onOpenChange={bonusOpenChangeACB} /> : null}
       guessBox={
         <GuessBoxView
           text={model.guessText}

@@ -269,3 +269,31 @@ test("mystery tile: none in free play", () => {
   });
   assert.equal(m.mysteryTile, null);
 });
+
+test("developer menu: pick the next prize, run a card lottery, flip the mystery tile", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    m.devSetNextReward("double");
+    m.spinDailyWheel(sliceStart("freeCard")); // the chosen prize wins over the slice
+    assert.equal(m.spinRewards[0].id, "double");
+    assert.equal(m.devNextRewardId, null, "only for one draw");
+    assert.equal(m.dailyGame.priceBonus.percent, -100);
+    const n = m.dailyGame.priceBonus.n;
+    m.devGivePriceBonus(100);
+    assert.equal(m.dailyGame.priceBonus.percent, 100);
+    assert.equal(m.dailyGame.priceBonus.n, n + 1, "a new prize, so the board runs the lottery again");
+    assert.equal(m.spinRewards.length, 1, "no draw used up");
+    const tile = m.mysteryTile;
+    if (tile) {
+      const before = m.currentBalance;
+      m.devFlipMystery();
+      assert.ok(m.dailyGame.flippedIds.includes(tile.cardId));
+      assert.equal(m.currentBalance, before, "free");
+      assert.ok(m.mysteryWaiting);
+    }
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+

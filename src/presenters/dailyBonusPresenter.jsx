@@ -302,6 +302,13 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     [slicing],
   );
   // Flipping the mystery tile opens its show, once the card has turned over.
+  // Tell the game page when the pop-up opens or closes (the board's card
+  // lottery waits until it is closed).
+  function reportOpenACB() {
+    if (props.onOpenChange) props.onOpenChange(show !== null);
+  }
+  useEffect(reportOpenACB, [show]);
+
   const mysteryWaiting = model.mysteryWaiting;
   useEffect(
     function openMysteryLaterACB() {
@@ -350,7 +357,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setSpin(null);
     setSlicing(false);
     setShow(null);
-    if (props.onClosed) props.onClosed(); // e.g. the board's card lottery can start now
   }
   function toggleSoundACB() {
     window.localStorage.setItem(SOUND_KEY, soundOn ? "off" : "on");

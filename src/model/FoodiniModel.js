@@ -124,6 +124,9 @@ export const model = {
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
+  // Developer menu only (not saved): the prize the next draw (wheel or mystery
+  // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
+  devNextRewardId: null,
 
   // ===== Guess box ===========================================================
   guessText: "",
@@ -395,7 +398,7 @@ export const model = {
   spinDailyWheel(randomNumber = Math.random(), cardNumber = Math.random()) {
     if (!this.canSpin) return;
     const game = this.dailyGame;
-    const reward = pickSpinReward(randomNumber);
+    const reward = this.takeDevReward() || pickSpinReward(randomNumber);
     game.spinRewardIds = [...spinIdsOf(game), reward.id]; // a new array, so the save reaction sees it
     applyBonusReward(game, reward, this.currentBalance, this.faceDownCardIds, cardNumber);
   },
@@ -404,7 +407,7 @@ export const model = {
   openMystery(randomNumber = Math.random(), cardNumber = Math.random()) {
     if (!this.mysteryWaiting) return;
     const game = this.dailyGame;
-    const reward = pickSpinReward(randomNumber);
+    const reward = this.takeDevReward() || pickSpinReward(randomNumber);
     game.mysteryRewardId = reward.id;
     applyBonusReward(game, reward, this.currentBalance, this.faceDownCardIds, cardNumber);
   },
@@ -499,6 +502,32 @@ export const model = {
     game.priceBonus = null;
     game.guessEffect = null;
   },
+  // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
+  devSetNextReward(rewardId) {
+    this.devNextRewardId = rewardId;
+  },
+  // Used once by a draw: the prize the developer menu asked for, or null.
+  takeDevReward() {
+    const reward = findSpinReward(this.devNextRewardId);
+    this.devNextRewardId = null;
+    return reward;
+  },
+  // A price prize on a random face-down card right now (no draw used up), so
+  // the card lottery can be tested again and again. percent as in SPIN_REWARDS.
+  devGivePriceBonus(percent) {
+    const game = this.currentGame;
+    if (!game || !this.faceDownCardIds.length) return;
+    applyBonusReward(game, { type: "price", percent }, this.currentBalance, this.faceDownCardIds, Math.random());
+  },
+  // Turns over today's mystery tile for free (its prize then waits to be opened).
+  devFlipMystery() {
+    const tile = this.mysteryTile;
+    const game = this.dailyGame;
+    if (!tile || !game || game.flippedIds.includes(tile.cardId)) return;
+    game.paidPrices = { ...(game.paidPrices || {}), [tile.cardId]: 0 };
+    if (game.priceBonus && game.priceBonus.cardId === tile.cardId) game.priceBonus = null;
+    game.flippedIds.push(tile.cardId);
+  },
   // Extra money in the game on the board (added like a spin bonus).
   devAddMoney(cents) {
     const game = this.currentGame;
@@ -591,6 +620,10 @@ export const modelActions = {
   devResetDailyGame: action,
   devResetSpin: action,
   devAddMoney: action,
+  devSetNextReward: action,
+  takeDevReward: action,
+  devGivePriceBonus: action,
+  devFlipMystery: action,
   devClearHistory: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,
