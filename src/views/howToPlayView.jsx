@@ -52,6 +52,9 @@ export function HowToPlayView(props) {
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>
         <p className="mt-2 text-sm">
+          The everyday name is enough: <b>chicken curry</b> counts for “Slow Cooker Thai Chicken Curry with Rice”. Just the kind of dish (<b>curry</b>) is too vague.
+        </p>
+        <p className="mt-2 text-sm">
           <b>Daily bonus:</b> tap the pizza next to your money to spin it once a day. Win 3 days in a row to bake the whole pizza for a second spin. One card on the board
           hides a mystery tile: a scratch card or a fortune cookie. Win up to <b>{props.maxSpinBonusText}</b>, a cheaper card or a free wrong guess… or lose some.
         </p>

@@ -16,6 +16,10 @@ import {
   SPIN_REWARDS,
   MYSTERY_KINDS,
   STREAK_FOR_EXTRA_SPIN,
+  METHOD_PHRASES,
+  DESCRIBING_WORDS,
+  DISH_FAMILIES,
+  SIMPLE_NAME_MAX_WORDS,
 } from "./gameRulesModel.js";
 import { hashString, previousDateKey } from "./dateModel.js";
 
@@ -139,7 +143,12 @@ export function ingredientCardPrice(ingredientCents, totalCents) {
 // What a clue card says when it is flipped.
 function clueText(kind, dish) {
   if (kind === "cuisine") return dish.cuisines.length ? dish.cuisines.join(", ") : "No specific origin";
-  if (kind === "dishType") return dish.dishTypes.length ? dish.dishTypes.slice(0, 2).join(", ") : "Unknown";
+  if (kind === "dishType") {
+    const family = findDishFamily(dish.title);
+    if (family) return family.group;
+    return dish.dishTypes.length ? dish.dishTypes.slice(0, 2).join(", ") : "Unknown";
+  }
+  if (kind === "letters") return firstLetters(simpleDishName(dish.title));
   if (kind === "diet") return dish.diets.length ? dish.diets.join(", ") : "No special diet";
   if (kind === "time") return dish.readyInMinutes ? dish.readyInMinutes + " minutes" : "Unknown";
   if (kind === "photo") return ""; // the photo itself is the clue
@@ -209,6 +218,74 @@ export function buildCards(dish, seedText) {
 }
 
 // ---------------------------------------------------------------------------
+// 2b. Everyday names (see "Easy names" in gameRulesModel.js)
+// ---------------------------------------------------------------------------
+
+// "Tacos" and "taco" are the same word for us.
+function singularCB(word) {
+  return word.length > 3 && word.endsWith("s") && !word.endsWith("ss") ? word.slice(0, -1) : word;
+}
+
+// "Slow Cooker Thai Red Chicken Curry with Coconut Rice!" -> "Thai Red Chicken Curry"
+export function simpleDishName(title) {
+  const main = (title || "")
+    .replace(/\(.*?\)/g, " ") // "(Gluten Free)"
+    .split(/:| - | – | \| /)[0]; // "Tikka Masala: Indian takeout at home"
+  // "... with Coconut Rice" goes, unless only one word is left ("Pasta with Tuna" stays)
+  const beforeWith = main.split(/\b(?:with|over|served|topped|on a bed)\b/i)[0];
+  const head = normalizeTitle(beforeWith).includes(" ") ? beforeWith : main;
+  let text = " " + normalizeTitle(head) + " ";
+  function dropPhraseCB(phrase) {
+    text = text.split(" " + phrase + " ").join(" ");
+  }
+  METHOD_PHRASES.forEach(dropPhraseCB);
+  function keepWordCB(word) {
+    return word && !DESCRIBING_WORDS.includes(word);
+  }
+  const words = text.split(" ").filter(keepWordCB);
+  while (words.length && ["and", "or", "in", "of", "on"].includes(words[0])) words.shift();
+  while (words.length && ["and", "or", "in", "of", "on"].includes(words[words.length - 1])) words.pop();
+  if (words.length === 0) return title || "";
+  function capitalCB(word) {
+    if (["and", "with", "in", "of"].includes(word)) return word;
+    return word[0].toUpperCase() + word.slice(1);
+  }
+  return words.map(capitalCB).join(" ");
+}
+
+// The best-known kind of dish in a name: { group: "Curry", phrase: "tikka masala" }
+// (the longest phrase wins, so "fried rice" beats "rice"). null if none.
+export function findDishFamily(title) {
+  const words = normalizeTitle(simpleDishName(title)).split(" ").map(singularCB);
+  const joined = " " + words.join(" ") + " ";
+  let best = null;
+  Object.keys(DISH_FAMILIES).forEach(function groupCB(group) {
+    DISH_FAMILIES[group].forEach(function phraseCB(phrase) {
+      const singular = phrase.split(" ").map(singularCB).join(" ");
+      if (joined.includes(" " + singular + " ") && (!best || singular.length > best.phrase.length)) {
+        best = { group, phrase: singular };
+      }
+    });
+  });
+  return best;
+}
+
+// A dish we can fairly ask for: a short everyday name of a well-known kind of dish.
+export function isSimpleDish(title) {
+  const wordCount = simpleDishName(title).split(" ").length;
+  return wordCount <= SIMPLE_NAME_MAX_WORDS && findDishFamily(title) !== null;
+}
+
+// The "First letters" clue: "Chicken Tikka Masala" -> "C•••••• T•••• M•••••"
+export function firstLetters(name) {
+  function maskCB(word) {
+    if (word === word.toLowerCase()) return word; // "and", "with"
+    return word[0] + "•".repeat(word.length - 1);
+  }
+  return name.split(" ").map(maskCB).join(" ");
+}
+
+// ---------------------------------------------------------------------------
 // 3. Money, guesses and the end of a game
 // ---------------------------------------------------------------------------
 
@@ -221,12 +298,16 @@ export function normalizeTitle(text) {
     .trim();
 }
 
-// Guess-box suggestions: names that contain EVERY typed word.
-// names: [{ id, title }]. Returns at most "max" names, no duplicates.
+// Guess-box suggestions: EVERYDAY names (simpleDishName) that contain EVERY
+// typed word. names: [{ id, title }]. Returns at most "max" { id, title }, no
+// duplicates, so 20 different "... Chicken Curry" recipes show up once.
 export function suggestDishNames(names, typedText, max) {
   const words = normalizeTitle(typedText).split(" ").filter(Boolean);
   if (words.length === 0 || normalizeTitle(typedText).length < 2) return [];
   const seenTitles = {};
+  function toEverydayCB(name) {
+    return { id: name.id, title: simpleDishName(name.title) };
+  }
   function matchesCB(name) {
     const title = normalizeTitle(name.title);
     if (seenTitles[title]) return false;
@@ -240,7 +321,7 @@ export function suggestDishNames(names, typedText, max) {
   function byTitleCB(a, b) {
     return a.title.localeCompare(b.title);
   }
-  return names.filter(matchesCB).sort(byTitleCB).slice(0, max);
+  return names.map(toEverydayCB).filter(matchesCB).sort(byTitleCB).slice(0, max);
 }
 
 // Words that don't change WHICH dish it is. "Easy Homemade Chicken Curry"
@@ -256,9 +337,6 @@ const FILLER_WORDS = [
 export function coreTitle(text) {
   function isUsefulCB(word) {
     return !FILLER_WORDS.includes(word);
-  }
-  function singularCB(word) {
-    return word.length > 3 && word.endsWith("s") ? word.slice(0, -1) : word;
   }
   return normalizeTitle(text).split(" ").filter(isUsefulCB).map(singularCB).sort().join(" ");
 }
@@ -279,19 +357,45 @@ export function editDistance(a, b) {
   return previousRow[b.length];
 }
 
+// Do two cores match, allowing about one typo for every 6 letters (at most 3)?
+function closeEnough(guessCore, dishCore) {
+  if (!guessCore || !dishCore) return false;
+  const allowedTypos = Math.min(3, Math.floor(dishCore.length / 6));
+  return editDistance(guessCore, dishCore) <= allowedTypos;
+}
+
+// Is this guessed word one of the name's words (a typo allowed in long words)?
+function wordInNameCB(nameWords) {
+  return function inNameCB(word) {
+    function sameCB(nameWord) {
+      return nameWord === word || (word.length >= 5 && editDistance(nameWord, word) <= 1);
+    }
+    return nameWords.some(sameCB);
+  };
+}
+
 // A guess is { text, recipeId } (recipeId is set when the text came from the
-// autocomplete list). Correct if the id matches, or if the names are the same
-// once filler words, word order and small typos are ignored: about one typo is
-// allowed for every 6 letters (at most 3). So "spagetti carbonara" counts, but
-// "chicken" does not count for "Chicken Tikka Masala".
+// autocomplete list). It is correct if:
+//   - the id matches, or
+//   - it is the full title or the everyday name (simpleDishName), once filler
+//     words, word order and small typos are ignored, or
+//   - it names the dish well enough: every guessed word is in the everyday
+//     name, the kind of dish is in it, and it has at least 2 words (or the
+//     whole name). "chicken curry" counts for "Thai Red Chicken Curry", but
+//     "curry" alone or "beef curry" don't.
 export function isCorrectGuess(guess, dish) {
   if (guess.recipeId && guess.recipeId === dish.id) return true;
   if (normalizeTitle(guess.text) === normalizeTitle(dish.title)) return true;
   const guessCore = coreTitle(guess.text);
-  const dishCore = coreTitle(dish.title);
-  if (!guessCore || !dishCore) return false;
-  const allowedTypos = Math.min(3, Math.floor(dishCore.length / 6));
-  return editDistance(guessCore, dishCore) <= allowedTypos;
+  const simpleName = simpleDishName(dish.title);
+  if (closeEnough(guessCore, coreTitle(dish.title)) || closeEnough(guessCore, coreTitle(simpleName))) return true;
+
+  const family = findDishFamily(dish.title);
+  const guessWords = guessCore.split(" ").filter(Boolean);
+  const nameWords = coreTitle(simpleName).split(" ");
+  if (!family || guessWords.length < Math.min(2, nameWords.length)) return false;
+  const familyWords = family.phrase.split(" ");
+  return guessWords.every(wordInNameCB(nameWords)) && familyWords.every(wordInNameCB(guessWords));
 }
 
 // Money left = start budget + spin bonus - what the flipped cards cost -
@@ -576,5 +680,11 @@ export function pickDish(list, excludeIds, filters, randomNumber) {
   }
   const candidates = list.filter(fitsCB);
   if (candidates.length === 0) return null;
-  return candidates[Math.floor(randomNumber * candidates.length)];
+  // Easy-to-name dishes first; the rest only when no easy dish fits.
+  function simpleCB(entry) {
+    return isSimpleDish(entry.title);
+  }
+  const simple = candidates.filter(simpleCB);
+  const pool = simple.length ? simple : candidates;
+  return pool[Math.floor(randomNumber * pool.length)];
 }

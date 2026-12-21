@@ -31,10 +31,73 @@ export const MAX_INGREDIENT_PRICE = 1800; // $18
 export const CLUE_CARDS = [
   { kind: "cuisine", label: "Origin", emoji: "🌍", price: 1600 },
   { kind: "dishType", label: "Dish type", emoji: "🍽️", price: 800 },
+  { kind: "letters", label: "First letters", emoji: "🔤", price: 2000 },
   { kind: "diet", label: "Diet", emoji: "🥦", price: 600 },
   { kind: "time", label: "Cooking time", emoji: "⏱️", price: 400 },
   { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
 ];
+
+// ----- Easy names ----------------------------------------------------------
+// Spoonacular's titles are long and very specific ("Slow Cooker Thai Red
+// Chicken Curry with Coconut Rice"). Nobody can guess that. So the game works
+// with the EVERYDAY NAME of a dish (gameLogicModel.simpleDishName):
+//   1. cut off everything after "with", ":", "(" ... -> "Slow Cooker Thai Red Chicken Curry"
+//   2. drop cooking-method and describing words     -> "Thai Red Chicken Curry"
+// A guess is right if it names the dish well enough ("chicken curry"), the
+// guess box suggests everyday names, and the daily dish is a dish whose
+// everyday name is short (at most SIMPLE_NAME_MAX_WORDS words) and is a
+// well-known kind of dish from DISH_FAMILIES.
+
+// Whole phrases that only say HOW it was cooked (removed before the words below).
+export const METHOD_PHRASES = [
+  "slow cooker", "crock pot", "crockpot", "instant pot", "pressure cooker", "air fryer", "sheet pan", "one pot", "one pan",
+  "one skillet", "make ahead", "no bake", "gluten free", "dairy free", "grain free", "sugar free", "low carb", "low fat",
+  "whole30", "30 minute", "20 minute", "15 minute", "10 minute", "5 ingredient", "3 ingredient", "better than takeout",
+];
+// Single words that don't change WHICH dish it is.
+export const DESCRIBING_WORDS = [
+  "a", "an", "the", "my", "best", "easy", "easiest", "quick", "simple", "homemade", "classic", "perfect", "delicious", "healthy",
+  "healthier", "authentic", "traditional", "recipe", "style", "creamy", "cheesy", "spicy", "crispy", "crunchy", "hearty",
+  "savory", "tasty", "yummy", "amazing", "ultimate", "favorite", "favourite", "famous", "copycat", "weeknight", "skinny",
+  "lighter", "light", "fresh", "rustic", "fancy", "super", "mini", "grandma", "mom", "mama", "nana", "s", "keto", "paleo",
+  "vegan", "vegetarian", "skillet", "baked", "grilled", "roasted", "sauteed", "pan", "seared", "minute", "minutes",
+];
+export const SIMPLE_NAME_MAX_WORDS = 3;
+
+// Well-known kinds of dishes, by group. The group is what the "Dish type"
+// clue shows ("Curry"), the words decide if a dish is well known.
+// (Plurals don't matter: "tacos" matches "taco".)
+export const DISH_FAMILIES = {
+  Pasta: [
+    "pasta", "spaghetti", "carbonara", "bolognese", "lasagna", "lasagne", "macaroni", "mac and cheese", "penne", "fettuccine",
+    "alfredo", "linguine", "ravioli", "tortellini", "gnocchi", "pesto", "ziti", "rigatoni", "orzo", "cannelloni", "puttanesca",
+  ],
+  Noodles: ["noodle", "pad thai", "ramen", "pho", "lo mein", "chow mein", "udon", "soba", "yakisoba", "laksa"],
+  Curry: ["curry", "tikka masala", "korma", "vindaloo", "dal", "dhal", "daal", "butter chicken", "saag", "rendang", "massaman"],
+  Soup: ["soup", "chowder", "bisque", "gumbo", "minestrone", "gazpacho", "borscht", "broth", "tom yum"],
+  Stew: ["stew", "chili", "chilli", "goulash", "ragu", "casserole", "tagine", "cassoulet", "pot roast", "bourguignon"],
+  "Tacos & wraps": [
+    "taco", "burrito", "enchilada", "quesadilla", "fajita", "nacho", "wrap", "tostada", "chimichanga", "gyro", "shawarma", "falafel",
+  ],
+  "Burgers & sandwiches": ["burger", "sandwich", "sub", "panini", "sloppy joe", "hot dog", "slider", "melt", "club", "bagel"],
+  "Pizza & bread": ["pizza", "calzone", "flatbread", "focaccia", "bruschetta", "garlic bread", "naan", "bread"],
+  "Rice dish": ["risotto", "paella", "fried rice", "biryani", "pilaf", "jambalaya", "rice bowl", "burrito bowl", "sushi", "poke"],
+  Salad: ["salad", "slaw", "coleslaw", "tabbouleh"],
+  "Pie & bake": ["pot pie", "shepherd pie", "cottage pie", "quiche", "gratin", "bake", "moussaka", "pie", "strudel", "tart"],
+  "Stir fry": ["stir fry", "kung pao", "teriyaki", "orange chicken", "sweet and sour", "general tso", "bulgogi", "bibimbap"],
+  "Meat dish": [
+    "steak", "roast", "meatball", "meatloaf", "rib", "wing", "kebab", "kabob", "skewer", "schnitzel", "cutlet", "pork chop",
+    "fried chicken", "nugget", "tender", "satay", "souvlaki", "stroganoff", "sausage", "brisket", "pulled pork", "carnitas",
+  ],
+  "Fish dish": ["fish and chips", "fish cake", "crab cake", "shrimp scampi", "scampi", "ceviche", "salmon", "tuna", "cod", "prawn"],
+  Dumplings: ["dumpling", "gyoza", "pierogi", "wonton", "empanada", "samosa", "spring roll", "egg roll", "bao"],
+  Breakfast: ["pancake", "waffle", "omelette", "omelet", "frittata", "french toast", "shakshuka", "hash", "granola", "porridge", "oatmeal", "crepe"],
+  Dessert: [
+    "cake", "cupcake", "cookie", "brownie", "muffin", "cheesecake", "pudding", "ice cream", "tiramisu", "mousse", "crumble",
+    "cobbler", "donut", "doughnut", "fudge", "truffle", "smoothie", "parfait", "pavlova", "macaron", "scone", "banana bread",
+  ],
+  Snack: ["hummus", "guacamole", "dip", "fries", "chips", "popcorn", "deviled egg", "stuffed pepper"],
+};
 
 // Our dish database grows every day (see dishCacheService.js). Playing never
 // uses the API; ALL our points go into this. We have 3 free keys (50 points

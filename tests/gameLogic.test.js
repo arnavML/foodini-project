@@ -26,6 +26,10 @@ import {
   formatMoney,
   pickDish,
   coreTitle,
+  simpleDishName,
+  findDishFamily,
+  isSimpleDish,
+  firstLetters,
   editDistance,
   isWonCB,
   isWrongCB,
@@ -335,4 +339,46 @@ test("best streak, calendar and flip distribution for the Stats page", () => {
   assert.deepEqual(days.map((d) => d.state), ["none", "won", "won", "won", "none", "lost", "won"]);
   assert.equal(days[6].today, true);
   assert.deepEqual(makeFlipDistribution(history).map((row) => row.count), [2, 1, 1, 1]);
+});
+
+test("everyday names: long recipe titles become names people can guess", () => {
+  const long = "Slow Cooker Thai Red Chicken Curry with Coconut Rice";
+  assert.equal(simpleDishName(long), "Thai Red Chicken Curry");
+  assert.equal(simpleDishName("Instant Pot Beef Stew"), "Beef Stew");
+  assert.equal(simpleDishName("Grandma's Shepherd's Pie"), "Shepherd Pie");
+  assert.equal(simpleDishName("Pasta With Tuna"), "Pasta with Tuna"); // "with" stays when one word would be left
+  assert.equal(findDishFamily(long).group, "Curry");
+  assert.equal(findDishFamily("Garlicky Kale"), null);
+  assert.ok(isSimpleDish("Instant Pot Beef Stew"));
+  assert.ok(!isSimpleDish(long)); // 4 words: too specific for the daily dish
+  assert.ok(!isSimpleDish("Garlicky Kale")); // not a well-known kind of dish
+  assert.equal(firstLetters("Mac and Cheese"), "M•• and C•••••");
+});
+
+test("naming the dish well enough counts as right", () => {
+  const curry = { id: 9, title: "Slow Cooker Thai Red Chicken Curry with Coconut Rice" };
+  assert.ok(isCorrectGuess({ text: "chicken curry" }, curry));
+  assert.ok(isCorrectGuess({ text: "thai red chicken curry" }, curry));
+  assert.ok(!isCorrectGuess({ text: "curry" }, curry)); // too vague
+  assert.ok(!isCorrectGuess({ text: "beef curry" }, curry)); // a different dish
+  assert.ok(!isCorrectGuess({ text: "chicken rice" }, curry)); // not the kind of dish
+  assert.ok(isCorrectGuess({ text: "chili" }, { id: 10, title: "The Best Vegan Chili" }));
+});
+
+test("the daily pick prefers easy-to-name dishes", () => {
+  const list = [
+    { id: 1, title: "Cauliflower, Brown Rice, and Vegetable Fried Rice", cuisines: [], diets: [], ready: true },
+    { id: 2, title: "Instant Pot Beef Stew", cuisines: [], diets: [], ready: true },
+  ];
+  const any = { cuisine: "", diet: "" };
+  assert.equal(pickDish(list, [], any, 0).id, 2);
+  assert.equal(pickDish(list, [2], any, 0).id, 1); // no easy dish left: any dish
+});
+
+test("suggestions show each everyday name once", () => {
+  const names = [
+    { id: 1, title: "Crockpot Beef Stew" },
+    { id: 2, title: "Easy Beef Stew with Carrots" },
+  ];
+  assert.deepEqual(suggestDishNames(names, "stew", 6), [{ id: 1, title: "Beef Stew" }]);
 });
