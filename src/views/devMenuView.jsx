@@ -17,7 +17,7 @@
 //   extraMoneyText  -> "$50"
 //   confirmClear    -> "Clear stats" was clicked once: ask to confirm
 //   lastAction      -> what the last button did, or ""
-//   onOpen(), onClose(), onResetDaily(), onResetSpin(), onAddMoney(),
+//   onOpen(), onClose(), onResetDaily(), onResetSpin(), onAddMoney(), onAddStreakDay(),
 //   onNextPrize(rewardId or ""), onLottery(percent), onFlipMystery(),
 //   onOpenMystery("scratch" | "cookie"),
 //   onToggleAnswer(), onHowToPlay(), onClearHistory(), onTurnOff()
@@ -42,6 +42,9 @@ export function DevMenuView(props) {
   }
   function addMoneyClickedACB() {
     props.onAddMoney();
+  }
+  function addStreakDayClickedACB() {
+    props.onAddStreakDay();
   }
   function nextPrizeChangedACB(event) {
     props.onNextPrize(event.target.value);
@@ -169,6 +172,9 @@ export function DevMenuView(props) {
           </button>
           <button className={TOOL} onClick={addMoneyClickedACB} disabled={!props.hasGame}>
             💰 Add {props.extraMoneyText}
+          </button>
+          <button className={TOOL} onClick={addStreakDayClickedACB}>
+            🍕 Add a day to the streak
           </button>
           <button className={TOOL} onClick={answerClickedACB}>
             👀 {props.answerText ? "Hide" : "Show"} the answer

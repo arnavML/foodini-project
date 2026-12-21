@@ -316,3 +316,16 @@ test("several bonus prizes can be active at once", () => {
     configure({ enforceActions: "observed" });
   }
 });
+
+test("the developer menu's 'add a day to the streak' grows the streak by one each time", () => {
+  configure({ enforceActions: "always" });
+  const m = observable(model, modelActions);
+  m.restoreSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
+  assert.equal(m.streak, 0);
+  m.devAddStreakDay();
+  assert.equal(m.streak, 1);
+  m.devAddStreakDay();
+  m.devAddStreakDay();
+  assert.equal(m.streak, 3);
+  assert.equal(m.spinsAllowed, 2);
+});

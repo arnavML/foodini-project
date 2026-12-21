@@ -78,6 +78,10 @@ export const DevMenu = observer(function DevMenuRender(props) {
     model.devAddMoney(EXTRA_MONEY);
     done(formatMoney(EXTRA_MONEY) + " added to the game on the board.");
   }
+  function addStreakDayACB() {
+    model.devAddStreakDay();
+    done("Streak is now " + model.streak + " day" + (model.streak === 1 ? "" : "s") + ".");
+  }
   function nextPrizeACB(rewardId) {
     model.devSetNextReward(rewardId || null);
     done(rewardId ? "The next spin or mystery tile gives this prize." : "The next draw is random again.");
@@ -182,6 +186,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       onResetDaily={resetDailyACB}
       onResetSpin={resetSpinACB}
       onAddMoney={addMoneyACB}
+      onAddStreakDay={addStreakDayACB}
       onNextPrize={nextPrizeACB}
       onLottery={lotteryACB}
       onFlipMystery={flipMysteryACB}

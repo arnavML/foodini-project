@@ -23,7 +23,7 @@
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
 import { resolvePromise } from "./resolvePromiseModel.js";
-import { todayKey } from "./dateModel.js";
+import { todayKey, previousDateKey } from "./dateModel.js";
 import {
   buildCards,
   computeBalance,
@@ -627,6 +627,34 @@ export const model = {
     if (!game) return;
     game.bonusMoney = (game.bonusMoney || 0) + cents;
   },
+  // One more day on the streak: a won daily game is added on the day just
+  // before the streak starts (replacing a lost game there), so the streak
+  // grows by one. For testing the streak pizza and the extra spin.
+  devAddStreakDay() {
+    const history = this.history;
+    function wonOnCB(day) {
+      function sameDayWonCB(entry) {
+        return entry.mode === "daily" && entry.dateKey === day && entry.won;
+      }
+      return history.some(sameDayWonCB);
+    }
+    let day = wonOnCB(this.today) ? this.today : previousDateKey(this.today);
+    while (wonOnCB(day)) day = previousDateKey(day);
+    function otherDayCB(entry) {
+      return !(entry.mode === "daily" && entry.dateKey === day);
+    }
+    this.history = history.filter(otherDayCB).concat({
+      dateKey: day,
+      mode: "daily",
+      dishId: 0,
+      title: "Test day (developer menu)",
+      image: null,
+      score: 5000,
+      won: true,
+      flips: 3,
+      guesses: 1,
+    });
+  },
   // Forget every finished game (stats, streak, chart start from zero).
   devClearHistory() {
     this.history = [];
@@ -760,6 +788,7 @@ export const modelActions = {
   devResetDailyGame: action,
   devResetSpin: action,
   devAddMoney: action,
+  devAddStreakDay: action,
   devSetNextReward: action,
   takeDevReward: action,
   devGivePriceBonus: action,
