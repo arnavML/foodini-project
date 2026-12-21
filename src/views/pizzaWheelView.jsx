@@ -84,8 +84,14 @@ const CRUST_INNER = lumpyCircle(91.5, 0.9, 2);
 const SAUCE_EDGE = lumpyCircle(85, 1.1, 3);
 const CHEESE_EDGE = lumpyCircle(80, 1.7, 4);
 // How long the slicing animation takes, so the presenter can wait for it.
+// The cuts, then a short pause on the sliced pizza, then the server drops in.
+const SLICED_PAUSE_S = 0.6;
+const SERVER_DROP_S = 0.45;
+function serverDropDelay(sliceCount) {
+  return (sliceCount / 2 - 1) * CUT_STAGGER_S + CUT_S + SLICED_PAUSE_S;
+}
 export function slicingMs(sliceCount) {
-  return Math.round(((sliceCount / 2 - 1) * CUT_STAGGER_S + CUT_S) * 1000);
+  return Math.round((serverDropDelay(sliceCount) + SERVER_DROP_S) * 1000);
 }
 
 // Where to put a topping of size "size" on slice "index": on one side of the
@@ -372,7 +378,7 @@ export function PizzaWheelView(props) {
       >
         <div
           className="absolute inset-0"
-          style={{ animation: props.slicing ? "pizza-cutter-drop 0.45s ease-out " + (slicingMs(props.slices.length) - 150) / 1000 + "s both" : undefined }}
+          style={{ animation: props.slicing ? "pizza-cutter-drop " + SERVER_DROP_S + "s ease-out " + serverDropDelay(props.slices.length) + "s both" : undefined }}
         >
           <svg
             viewBox="0 0 40 64"

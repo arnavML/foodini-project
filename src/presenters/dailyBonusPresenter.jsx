@@ -35,7 +35,10 @@ const SPIN_MS = 6000; // the spin until it stops
 const HOLD_MS = 280; // the pause on the near miss ...
 const POP_MS = 900; // ... then the pop back to the middle of the slice
 const POP_OVERSHOOT = 1.5; // how far past the middle it swings before settling (easeOutBack)
-const LIFT_MS = 1100; // then the server lifts the prize slice out
+const PRE_LIFT_MS = 1000; // a second to see the prize under the server ...
+const DIP_MS = 260; // ... which dips a little under the slice ...
+const DIP = 0.12;
+const LIFT_MS = 1100; // ... and lifts it out
 const WIND_UP_MS = 350; // first it pulls back a little ...
 const WIND_UP_DEGREES = 14;
 const EXTRA_TURNS = 6; // ... then turns this many full rounds before it stops
@@ -103,11 +106,16 @@ function easeOutBack(t) {
   const c = POP_OVERSHOOT;
   return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
 }
-const TOTAL_MS = SPIN_MS + HOLD_MS + POP_MS + LIFT_MS;
-// How far the prize slice is lifted out (0 to 1) at this moment of the spin:
-// a quick pull with a small bounce.
+const TOTAL_MS = SPIN_MS + HOLD_MS + POP_MS + PRE_LIFT_MS + LIFT_MS;
+// How far the prize slice is lifted out (0 to 1) at this moment of the spin.
+// After the pop back it rests a second on the prize; at the end of that wait
+// the server dips a little (getting under the slice), then a quick pull with
+// a small bounce.
 function liftAt(elapsed) {
-  const t = (elapsed - SPIN_MS - HOLD_MS - POP_MS) / LIFT_MS;
+  const waited = elapsed - SPIN_MS - HOLD_MS - POP_MS;
+  if (waited < PRE_LIFT_MS - DIP_MS) return 0;
+  if (waited < PRE_LIFT_MS) return -DIP * Math.sin(((waited - PRE_LIFT_MS + DIP_MS) / DIP_MS) * (Math.PI / 2));
+  const t = (waited - PRE_LIFT_MS) / LIFT_MS;
   if (t <= 0) return 0;
   if (t >= 1) return 1;
   return 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2);
@@ -247,7 +255,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         }
         setAngle(next);
         const nextLift = liftAt(elapsed);
-        if (nextLift > 0 && lastLift === 0) sound(playLiftSlice);
+        if (nextLift > 0 && lastLift <= 0) sound(playLiftSlice);
         lastLift = nextLift;
         setLift(nextLift);
         setPointerTilt(bend);
