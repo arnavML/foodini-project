@@ -1,4 +1,4 @@
-// leaderboardSource.js
+// leaderboardService.js
 // -----------------------------------------------------------------------------
 // Daily leaderboard + friends, stored in Firestore.
 //
@@ -7,7 +7,7 @@
 //   profiles/{uid}                      -> { name, photoURL }   (public, so friends can find you)
 // -----------------------------------------------------------------------------
 import { collection, doc, getDoc, setDoc, query, orderBy, limit, where, onSnapshot } from "firebase/firestore";
-import { db } from "./firebaseApp.js";
+import { db } from "./firebaseService.js";
 
 // Called once when a daily game ends.
 export function saveDailyScore(dateKey, user, result) {

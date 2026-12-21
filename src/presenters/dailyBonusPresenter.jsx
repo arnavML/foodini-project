@@ -1,7 +1,7 @@
 // dailyBonusPresenter.jsx
 // -----------------------------------------------------------------------------
 // PRESENTER for the daily bonus on the daily board. Two ways to win (or lose)
-// a prize from SPIN_REWARDS in gameRules.js:
+// a prize from SPIN_REWARDS in gameRulesModel.js:
 //   the pizza wheel  - once a day (twice with a 3-day streak), from the
 //                      pizza button in the corner of the board, next to the
 //                      money (DailyPizzaView, which also shows the streak)
@@ -23,8 +23,8 @@ import { DailyBonusView } from "../views/dailyBonusView.jsx";
 import { PizzaWheelView, slicingMs } from "../views/pizzaWheelView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
-import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
-import { msUntilTomorrow } from "../model/dateUtils.js";
+import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRulesModel.js";
+import { msUntilTomorrow } from "../model/dateModel.js";
 import {
   playTick,
   playSlice,

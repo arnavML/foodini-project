@@ -2,12 +2,12 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the "How to play" pop-up. It renders nothing (null) unless
 // model.showHowToPlay is true. That flag is set on a player's FIRST visit
-// (see firebaseModel.js) and by the "?" button in the navbar.
+// (see firebasePersistence.js) and by the "?" button in the navbar.
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { HowToPlayView } from "../views/howToPlayView.jsx";
-import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_SPIN_BONUS } from "../model/gameRules.js";
-import { formatMoney } from "../model/gameLogic.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_SPIN_BONUS } from "../model/gameRulesModel.js";
+import { formatMoney } from "../model/gameLogicModel.js";
 
 export const HowToPlay = observer(function HowToPlayRender(props) {
   if (!props.model.showHowToPlay) return null;

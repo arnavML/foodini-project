@@ -12,8 +12,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { configure, observable, reaction, runInAction } from "mobx";
 import { model, modelActions } from "../src/model/FoodiniModel.js";
-import { makeDish } from "../src/model/gameLogic.js";
-import { START_BUDGET, WRONG_GUESS_PENALTY, SPIN_REWARDS, MIN_AFTER_SPIN } from "../src/model/gameRules.js";
+import { makeDish } from "../src/model/gameLogicModel.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY, SPIN_REWARDS, MIN_AFTER_SPIN } from "../src/model/gameRulesModel.js";
 
 const dish = makeDish(
   { id: 42, title: "Spaghetti Carbonara", cuisines: ["Italian"], dishTypes: ["main course"], diets: [] },

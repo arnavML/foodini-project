@@ -8,12 +8,12 @@
 // - The model knows NOTHING about React, HTML or CSS.
 // - Methods that CHANGE the state are MobX ACTIONS (listed in modelActions at
 //   the bottom). main.jsx turns on enforceActions, so MobX warns if anything
-//   changes the state any other way. Even Firebase (services/firebaseModel.js)
+//   changes the state any other way. Even Firebase (services/firebasePersistence.js)
 //   goes through these methods.
 // - Methods called "...Effect" start network requests (side effects). They are
 //   triggered by MobX reactions in main.jsx, not by the views.
 // - The model never writes to Firestore itself. It only changes state
-//   (history, dailyGame, scoreToPost...). Reactions in firebaseModel.js watch
+//   (history, dailyGame, scoreToPost...). Reactions in firebasePersistence.js watch
 //   that state and save it (persistence as a side effect of the model).
 // - Getters ("get something()") become MobX "computed" values: calculated
 //   from the state and cached until the state they use changes.
@@ -22,8 +22,8 @@
 // an observable COPY, and only the copy updates the screen.
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
-import { resolvePromise } from "./resolvePromise.js";
-import { todayKey } from "./dateUtils.js";
+import { resolvePromise } from "./resolvePromiseModel.js";
+import { todayKey } from "./dateModel.js";
 import {
   buildCards,
   computeBalance,
@@ -42,11 +42,11 @@ import {
   spinsPerDay,
   pickMysteryTile,
   isWrongCB,
-} from "./gameLogic.js";
-import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRules.js";
-import { getDailyDish } from "../services/dailyDishSource.js";
-import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
-import { watchDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
+} from "./gameLogicModel.js";
+import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
+import { getDailyDish } from "../services/dailyDishService.js";
+import { getDishList, getSavedDish } from "../services/dishCacheService.js";
+import { watchDailyLeaderboard, findProfile } from "../services/leaderboardService.js";
 
 // The live leaderboard listeners (Firestore onSnapshot) that are running, so
 // they can be stopped before new ones start. Not part of the observable state.
@@ -148,7 +148,7 @@ function applyBonusReward(game, reward, balance, faceDownIds, pickNumber) {
 }
 
 export const model = {
-  // ===== Who is playing (set by firebaseModel.js) ===========================
+  // ===== Who is playing (set by firebasePersistence.js) ===========================
   user: null, // { uid, displayName, photoURL } or null when logged out
   authChecked: false, // false until Firebase told us if someone is logged in
   ready: false, // true once this user's saved data has been read from Firestore
@@ -159,14 +159,14 @@ export const model = {
   showHowToPlay: false, // is the pop-up open right now?
 
   // ===== Saved in Firestore per user ========================================
-  history: [], // finished games, see gameLogic.js "history entry"
+  history: [], // finished games, see gameLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
 
   // ===== The games ==========================================================
   today: todayKey(),
   activeMode: "daily", // which game the board shows: "daily" or "free"
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
-  scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebaseModel.js posts it)
+  scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
@@ -338,7 +338,7 @@ export const model = {
     return computeStats(this.history);
   },
 
-  // ===== Login and saved data (called by services/firebaseModel.js) =========
+  // ===== Login and saved data (called by services/firebasePersistence.js) =========
   // Firebase told us who is logged in (user = { uid, displayName, photoURL })
   // or that nobody is (user = null).
   loginChanged(user) {
@@ -347,7 +347,7 @@ export const model = {
     this.ready = false; // the saved data must be read (again) first
     if (!user) this.restoreSavedData(null); // forget the previous player's data
   },
-  // Puts a player's saved data (already plain JS, see firebaseModel.js) into
+  // Puts a player's saved data (already plain JS, see firebasePersistence.js) into
   // the model. null = nothing saved yet.
   restoreSavedData(saved) {
     const data = saved || {};
@@ -394,7 +394,7 @@ export const model = {
     this.clearGuessBox();
   },
 
-  // Loads the guess-box names once per visit (from Firestore, see dishCacheSource.js).
+  // Loads the guess-box names once per visit (from Firestore, see dishCacheService.js).
   loadDishNames() {
     if (this.dishNamesPromiseState.promise) return;
     resolvePromise(getDishList(), this.dishNamesPromiseState);
@@ -402,7 +402,7 @@ export const model = {
 
   // Free play never uses the API: it picks a random dish from our own database
   // that you haven't played (and that isn't today's daily dish) and that
-  // matches the filters. The database grows every day (dishCacheSource.js).
+  // matches the filters. The database grows every day (dishCacheService.js).
   startFreeGame() {
     const filters = { ...this.freePlayFilters };
     function playedIdCB(entry) {
@@ -529,7 +529,7 @@ export const model = {
 
   // Runs exactly once, when a game ends: add it to the history and, for the
   // daily game, mark its score as "to post". The model does NOT talk to
-  // Firestore: reactions in firebaseModel.js notice these changes and save
+  // Firestore: reactions in firebasePersistence.js notice these changes and save
   // the history and post the score.
   finishGame() {
     const game = this.currentGame;
@@ -554,7 +554,7 @@ export const model = {
   },
 
   // ===== Developer tools (devMenuPresenter.jsx, for testing only) ==========
-  // Like every change, these are saved by the reactions in firebaseModel.js.
+  // Like every change, these are saved by the reactions in firebasePersistence.js.
   // Today's daily game starts over: no flips, no guesses, spin unused, and
   // today's entry leaves the history. (The leaderboard keeps the first score
   // posted today: firestore.rules allow one post per player per day.)
@@ -632,7 +632,7 @@ export const model = {
     this.history = [];
   },
 
-  // firebaseModel.js calls this once the score is on the leaderboard.
+  // firebasePersistence.js calls this once the score is on the leaderboard.
   scorePosted() {
     this.scoreToPost = null;
     this.leaderboardEffect(); // show the new score

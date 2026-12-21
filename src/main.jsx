@@ -10,8 +10,8 @@
 import { createRoot } from "react-dom/client";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "./model/FoodiniModel.js";
-import { connectToFirebase } from "./services/firebaseModel.js";
-import { ReactRoot } from "./presenters/ReactRoot.jsx";
+import { connectToFirebase } from "./services/firebasePersistence.js";
+import { ReactRoot } from "./presenters/ReactRootPresenter.jsx";
 
 // The model's state may ONLY change inside MobX actions (the model methods
 // listed in modelActions). If any code changes it another way, MobX prints a
@@ -22,7 +22,7 @@ configure({ enforceActions: "observed" });
 //    modelActions marks the methods that change the state as MobX actions.
 const reactiveModel = observable(model, modelActions);
 
-// 2. Login + saving to Firestore (persistence runs in reactions, see firebaseModel.js).
+// 2. Login + saving to Firestore (persistence runs in reactions, see firebasePersistence.js).
 connectToFirebase(reactiveModel, reaction);
 
 // 3. Side effects. reaction(check, effect) runs "effect" when "check" changes.

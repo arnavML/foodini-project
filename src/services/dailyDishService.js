@@ -1,4 +1,4 @@
-// dailyDishSource.js
+// dailyDishService.js
 // -----------------------------------------------------------------------------
 // "Same dish for everyone today", cached in Firestore.
 //
@@ -13,14 +13,14 @@
 //    The save uses a TRANSACTION: if two players are "first" at the same
 //    moment, only one dish is stored and both end up with that one.
 // 3. Then, in the background, the daily database builder runs (see
-//    dishCacheSource.buildDishDatabase). It only really works for the first
+//    dishCacheService.buildDishDatabase). It only really works for the first
 //    player of the day.
 // -----------------------------------------------------------------------------
 import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
-import { db } from "./firebaseApp.js";
-import { fetchDishById } from "./foodSource.js";
-import { rememberDish, getDishList, getSavedDish, buildDishDatabase } from "./dishCacheSource.js";
-import { pickDish } from "../model/gameLogic.js";
+import { db } from "./firebaseService.js";
+import { fetchDishById } from "./foodService.js";
+import { rememberDish, getDishList, getSavedDish, buildDishDatabase } from "./dishCacheService.js";
+import { pickDish } from "../model/gameLogicModel.js";
 
 // Ids of every dish that has already been a daily dish.
 function getUsedDishIds() {

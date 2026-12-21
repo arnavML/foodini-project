@@ -1,10 +1,10 @@
-// firebaseModel.js
+// firebasePersistence.js
 // -----------------------------------------------------------------------------
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
-// lab's firebaseModel.js).
+// lab's firebasePersistence.js).
 //
 //   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay }
-//                      leaderboards/{dateKey}/scores/{uid} (see leaderboardSource.js)
+//                      leaderboards/{dateKey}/scores/{uid} (see leaderboardService.js)
 //
 // Flow:
 //   1. Firebase tells us who logged in (onAuthStateChanged).
@@ -24,9 +24,9 @@
 // -----------------------------------------------------------------------------
 import { onAuthStateChanged, signInWithPopup, signOut, GoogleAuthProvider } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
-import { auth, db } from "./firebaseApp.js";
-import { savePublicProfile, saveDailyScore } from "./leaderboardSource.js";
-import { todayKey } from "../model/dateUtils.js";
+import { auth, db } from "./firebaseService.js";
+import { savePublicProfile, saveDailyScore } from "./leaderboardService.js";
+import { todayKey } from "../model/dateModel.js";
 
 // ----- Login / logout (called from the presenters' event handlers) ----------
 export function loginWithGoogle() {

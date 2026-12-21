@@ -1,4 +1,4 @@
-// foodSource.js
+// foodService.js
 // -----------------------------------------------------------------------------
 // Everything that talks to SPOONACULAR lives here (like dishSource.js in the
 // Dinner Planner lab). Every exported function returns a PROMISE.
@@ -12,7 +12,7 @@
 // OUR API BUDGET IS SMALL (free key: 50 points/day, 1 request/second).
 // So this file is careful:
 //   - playing never calls Spoonacular. Only the daily database builder in
-//     dishCacheSource.js does, to add more dishes to our Firestore database
+//     dishCacheService.js does, to add more dishes to our Firestore database
 //   - one search with addRecipeInformation=true gives 100 dishes with their
 //     title, image, cuisines, diets, ... (≈ 4.5 points), then each dish needs
 //     one price breakdown (1 point)
@@ -23,7 +23,7 @@
 //   stage 1: fetch() gives us a Response (status code + headers)
 //   stage 2: response.json() reads the body and turns it into JS objects
 // -----------------------------------------------------------------------------
-import { makeDish } from "../model/gameLogic.js";
+import { makeDish } from "../model/gameLogicModel.js";
 
 // Milliseconds between two requests (the free plan allows 1 per second).
 const MIN_TIME_BETWEEN_REQUESTS = 1100;
@@ -129,7 +129,7 @@ export function priceDish(info) {
 
 // One dish by its Spoonacular id (2 requests): the recipe information, then
 // the price breakdown. Only a fallback, for when no dish in the database is
-// ready yet (see dailyDishSource.js).
+// ready yet (see dailyDishService.js).
 export function fetchDishById(id) {
   return spoonacularFetch("recipes/" + id + "/information").then(priceDish);
 }
@@ -138,7 +138,7 @@ export function fetchDishById(id) {
 // popularity. search = { type (e.g. "main course"), cuisine ("" = any),
 // sortDirection ("desc" = most popular first) }. offset 0 = the first 100,
 // offset 100 = the next 100, ...
-// Used only by the daily database builder (dishCacheSource.js).
+// Used only by the daily database builder (dishCacheService.js).
 export function fetchDishInfoPage(search, offset) {
   return searchRecipes({
     type: search.type,

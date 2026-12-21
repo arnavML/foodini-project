@@ -37,7 +37,7 @@ import {
   lotteryHopMs,
   LOTTERY_HOPS,
   findSpinReward,
-} from "../src/model/gameLogic.js";
+} from "../src/model/gameLogicModel.js";
 import {
   START_BUDGET,
   WRONG_GUESS_PENALTY,
@@ -47,7 +47,7 @@ import {
   MAX_SPIN_BONUS,
   MAX_BONUS_DRAWS,
   MYSTERY_KINDS,
-} from "../src/model/gameRules.js";
+} from "../src/model/gameRulesModel.js";
 
 const dish = makeDish(
   {

@@ -7,9 +7,9 @@
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { LoginView } from "../views/loginView.jsx";
-import { loginWithGoogle } from "../services/firebaseModel.js";
-import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRules.js";
-import { formatMoney } from "../model/gameLogic.js";
+import { loginWithGoogle } from "../services/firebasePersistence.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRulesModel.js";
+import { formatMoney } from "../model/gameLogicModel.js";
 
 export const Login = observer(function LoginRender(props) {
   const model = props.model;
@@ -22,7 +22,7 @@ export const Login = observer(function LoginRender(props) {
     }
     model.setLoginError("");
     loginWithGoogle().catch(loginFailedACB);
-    // When login succeeds, firebaseModel.js notices (onAuthStateChanged)
+    // When login succeeds, firebasePersistence.js notices (onAuthStateChanged)
     // and updates the model. Nothing else to do here.
   }
   return (

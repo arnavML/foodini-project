@@ -1,4 +1,4 @@
-// gameLogic.js
+// gameLogicModel.js
 // -----------------------------------------------------------------------------
 // The RULES of Foodini as small "pure" functions.
 // Pure = they only use their parameters and return a result. They never fetch,
@@ -16,8 +16,8 @@ import {
   SPIN_REWARDS,
   MYSTERY_KINDS,
   STREAK_FOR_EXTRA_SPIN,
-} from "./gameRules.js";
-import { hashString, previousDateKey } from "./dateUtils.js";
+} from "./gameRulesModel.js";
+import { hashString, previousDateKey } from "./dateModel.js";
 
 const INGREDIENT_IMAGE_URL = "https://spoonacular.com/cdn/ingredients_100x100/";
 
@@ -25,7 +25,7 @@ const INGREDIENT_IMAGE_URL = "https://spoonacular.com/cdn/ingredients_100x100/";
 // 0. Showing money
 // ---------------------------------------------------------------------------
 
-// All money is stored in cents (see gameRules.js).
+// All money is stored in cents (see gameRulesModel.js).
 // Whole dollars are shown without cents: 10000 -> "$100", 1234 -> "$12.34"
 export function formatMoney(cents) {
   const sign = cents < 0 ? "-" : "";
@@ -559,7 +559,7 @@ export function makeFlipDistribution(history) {
   });
 }
 
-// Picks a random PLAYABLE dish from our database list (see dishCacheSource.js)
+// Picks a random PLAYABLE dish from our database list (see dishCacheService.js)
 // that is not in excludeIds and matches the filters ({ cuisine, diet }, ""
 // means any). Used for the daily dish (excludeIds = old daily dishes) and free
 // play (excludeIds = dishes you played). randomNumber is Math.random(), passed

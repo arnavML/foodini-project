@@ -17,8 +17,8 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { DevMenuView } from "../views/devMenuView.jsx";
-import { formatMoney } from "../model/gameLogic.js";
-import { SPIN_REWARDS } from "../model/gameRules.js";
+import { formatMoney } from "../model/gameLogicModel.js";
+import { SPIN_REWARDS } from "../model/gameRulesModel.js";
 
 const STORAGE_KEY = "foodiniDevMode";
 const EXTRA_MONEY = 5000; // "+$50"

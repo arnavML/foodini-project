@@ -17,7 +17,7 @@ import {
   formatMoney,
   formatDay,
   isWonCB,
-} from "../model/gameLogic.js";
+} from "../model/gameLogicModel.js";
 
 export const Stats = observer(function StatsRender(props) {
   const model = props.model;

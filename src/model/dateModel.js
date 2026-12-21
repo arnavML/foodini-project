@@ -1,4 +1,4 @@
-// dateUtils.js
+// dateModel.js
 // -----------------------------------------------------------------------------
 // Small helpers for "which day is it?". The daily dish, streaks and the daily
 // leaderboard are all keyed by a date string like "2026-11-25".

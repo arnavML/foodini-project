@@ -15,8 +15,8 @@ import { LeaderboardView } from "../views/leaderboardView.jsx";
 import { FriendsView } from "../views/friendsView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
-import { formatMoney, formatDay } from "../model/gameLogic.js";
-import { useCopyToClipboard } from "./useCopyToClipboard.js";
+import { formatMoney, formatDay } from "../model/gameLogicModel.js";
+import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
 // "Arnav Kumar" -> "A" (for the little avatar squares)
 function initialOf(name) {

@@ -1,4 +1,4 @@
-// gameRules.js
+// gameRulesModel.js
 // -----------------------------------------------------------------------------
 // ALL the numbers that decide how the game feels, in one place.
 // Want the game easier or harder? Change the numbers here and nowhere else.
@@ -6,7 +6,7 @@
 // MONEY IS ALWAYS STORED IN CENTS (whole numbers), e.g. 10000 = $100.
 // Computers can't store 0.1 exactly as a decimal number (0.1 + 0.2 is
 // 0.30000000000000004 in JavaScript), so we count cents and only turn them
-// into "$x.xx" when we show them (formatMoney in gameLogic.js).
+// into "$x.xx" when we show them (formatMoney in gameLogicModel.js).
 // -----------------------------------------------------------------------------
 
 // Money every player starts a game with: $100 (a round, easy-to-think-in number)
@@ -27,7 +27,7 @@ export const MIN_INGREDIENT_PRICE = 200; // $2
 export const MAX_INGREDIENT_PRICE = 1800; // $18
 
 // Clue cards have fixed prices chosen by us (the app).
-// "kind" tells gameLogic.js what to show on the card.
+// "kind" tells gameLogicModel.js what to show on the card.
 export const CLUE_CARDS = [
   { kind: "cuisine", label: "Origin", emoji: "🌍", price: 1600 },
   { kind: "dishType", label: "Dish type", emoji: "🍽️", price: 800 },
@@ -36,7 +36,7 @@ export const CLUE_CARDS = [
   { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
 ];
 
-// Our dish database grows every day (see dishCacheSource.js). Playing never
+// Our dish database grows every day (see dishCacheService.js). Playing never
 // uses the API; ALL our points go into this. We have 3 free keys (50 points
 // a day each, the proxy moves to the next key when one is used up), so 150:
 //   - prices for PRICED_DISHES_PER_DAY dishes (1 point each), which makes

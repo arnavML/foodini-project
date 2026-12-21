@@ -1,4 +1,4 @@
-// resolvePromise.js
+// resolvePromiseModel.js
 // -----------------------------------------------------------------------------
 // The course's promise-state helper (same idea as in the Dinner Planner lab).
 //

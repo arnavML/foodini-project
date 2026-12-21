@@ -1,4 +1,4 @@
-// ReactRoot.jsx
+// ReactRootPresenter.jsx
 // -----------------------------------------------------------------------------
 // The TOP of the component tree. Decides what the whole app shows:
 //   1. Firebase hasn't answered "who is logged in?" yet -> loading

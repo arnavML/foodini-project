@@ -21,8 +21,8 @@ import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
-import { START_BUDGET } from "../model/gameRules.js";
-import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogic.js";
+import { START_BUDGET } from "../model/gameRulesModel.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogicModel.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
 const LOTTERY_START_MS = 550; // time to scroll the board into view first
