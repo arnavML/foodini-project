@@ -20,6 +20,9 @@ import { formatMoney } from "../model/gameLogic.js";
 const STORAGE_KEY = "foodiniDevMode";
 const EXTRA_MONEY = 5000; // "+$50"
 
+function labelCB(reward) {
+  return reward.label;
+}
 function devModeOn() {
   if (new URLSearchParams(window.location.search).has("dev")) window.localStorage.setItem(STORAGE_KEY, "1");
   return import.meta.env.DEV || window.localStorage.getItem(STORAGE_KEY) === "1";
@@ -55,7 +58,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
   }
   function resetSpinACB() {
     model.devResetSpin();
-    done("You can spin again.");
+    done("Today's bonus draws are back.");
   }
   function addMoneyACB() {
     model.devAddMoney(EXTRA_MONEY);
@@ -92,7 +95,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Board", model.activeMode === "daily" ? "Daily" : "Free play"],
         ["Money", formatMoney(model.currentBalance)],
         ["Status", model.currentStatus],
-        ["Spin", model.spinReward ? model.spinReward.label : model.canSpin ? "not used" : "—"],
+        ["Bonus", model.spinRewards.map(labelCB).join(", ") + " (" + model.spinsLeft + " left)"],
         ["Games saved", String(model.history.length)],
       ]}
       answerText={showAnswer ? (dish ? dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}

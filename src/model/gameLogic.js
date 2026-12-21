@@ -14,6 +14,7 @@ import {
   MAX_INGREDIENT_PRICE,
   CLUE_CARDS,
   SPIN_REWARDS,
+  STREAK_FOR_EXTRA_SPIN,
 } from "./gameRules.js";
 import { hashString, previousDateKey } from "./dateUtils.js";
 
@@ -327,6 +328,11 @@ export function spinPenaltyChange(guesses, effect) {
   if (!effect) return 0;
   if (guesses.filter(isWrongCB).length <= effect.after) return 0; // not used yet
   return effect.kind === "shield" ? WRONG_GUESS_PENALTY : -WRONG_GUESS_PENALTY;
+}
+
+// Daily bonus draws allowed today: 1, or 2 with a streak of STREAK_FOR_EXTRA_SPIN days.
+export function spinsPerDay(streak) {
+  return streak >= STREAK_FOR_EXTRA_SPIN ? 2 : 1;
 }
 
 // The reward with this id, or null (no spin yet).

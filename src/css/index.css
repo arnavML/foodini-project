@@ -24,11 +24,21 @@
   --color-miss: #e8432e;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-  /* animations for the wheel (dailySpinWheelView.jsx): animate-pop, -blink, -chase, -shake */
+  /* animations for the daily bonus games: animate-pop, -blink, -chase, -shake, -unroll */
   --animate-pop: pop 0.25s ease-out both;
   --animate-blink: blink 0.3s steps(1) 6;
   --animate-chase: chase 0.6s steps(1) infinite;
   --animate-shake: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-unroll: unroll 0.45s 0.25s ease-out both;
+  /* the fortune-cookie slip comes out sideways */
+  @keyframes unroll {
+    from {
+      clip-path: inset(0 50% 0 50%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
   @keyframes pop {
     from {
       transform: translateY(6px);
@@ -51,7 +61,7 @@
       background-color: var(--color-paper);
     }
   }
-  /* a bad result shakes the pop-up */
+  /* a bad result shakes the pop-up (and a tapped cookie wobbles) */
   @keyframes shake {
     20%,
     60% {

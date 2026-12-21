@@ -39,6 +39,7 @@ import {
   pickSpinReward,
   findSpinReward,
   spinPenaltyChange,
+  spinsPerDay,
   isWrongCB,
 } from "./gameLogic.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRules.js";
@@ -47,6 +48,14 @@ import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
 import { getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
 
 // A fresh, empty game. "mode" is "daily" or "free".
+// Ids of the daily-bonus draws of a game. (Games saved before draws became a
+// list have a single spinRewardId.)
+function spinIdsOf(game) {
+  if (!game) return [];
+  if (game.spinRewardIds) return game.spinRewardIds;
+  return game.spinRewardId ? [game.spinRewardId] : [];
+}
+
 function newGameProgress(mode, dateKey) {
   return {
     mode,
@@ -56,7 +65,7 @@ function newGameProgress(mode, dateKey) {
     guesses: [], // { text, recipeId, correct }
     gaveUp: false,
     // Daily spin (only used in the daily game, see spinDailyWheel):
-    spinRewardId: null, // id from SPIN_REWARDS, null = not spun yet today
+    spinRewardIds: [], // today's draws (ids from SPIN_REWARDS), oldest first
     bonusMoney: 0, // cents the spin added to the budget
     cardDiscount: 0, // % off the NEXT card flipped (0 = none, negative = pricier)
     paidPrices: {}, // cardId -> cents really paid for it (after a discount)
@@ -132,9 +141,21 @@ export const model = {
     if (!this.currentGame) return "";
     return makeShareText(this.currentGame, this.currentBalance, this.currentStatus);
   },
-  // The reward today's spin gave (an entry of SPIN_REWARDS), or null.
+  // Today's daily-bonus results (entries of SPIN_REWARDS), oldest first,
+  // and the latest one (or null).
+  get spinRewards() {
+    return spinIdsOf(this.dailyGame).map(findSpinReward).filter(Boolean);
+  },
   get spinReward() {
-    return this.dailyGame ? findSpinReward(this.dailyGame.spinRewardId) : null;
+    const rewards = this.spinRewards;
+    return rewards.length ? rewards[rewards.length - 1] : null;
+  },
+  // Draws allowed today (a streak earns an extra one) and how many are left.
+  get spinsAllowed() {
+    return spinsPerDay(this.streak);
+  },
+  get spinsLeft() {
+    return Math.max(0, this.spinsAllowed - spinIdsOf(this.dailyGame).length);
   },
   // What the NEXT wrong guess costs ($0 with an unused shield, double with
   // an unused curse). Shown next to the guess box.
@@ -144,14 +165,14 @@ export const model = {
     if (!effect || game.guesses.filter(isWrongCB).length > effect.after) return WRONG_GUESS_PENALTY;
     return effect.kind === "shield" ? 0 : 2 * WRONG_GUESS_PENALTY;
   },
-  // Can the player spin right now? Once a day, only on the daily board, and
-  // only while that game is still going.
+  // Can the player draw right now? Only on the daily board, only while that
+  // game is still going, and only while draws are left today.
   get canSpin() {
     return (
       this.activeMode === "daily" &&
       Boolean(this.dailyGame) &&
       this.dailyGame.dateKey === this.today &&
-      !this.dailyGame.spinRewardId &&
+      this.spinsLeft > 0 &&
       this.currentStatus === "playing"
     );
   },
@@ -314,7 +335,7 @@ export const model = {
     if (!this.canSpin) return;
     const game = this.dailyGame;
     const reward = pickSpinReward(randomNumber);
-    game.spinRewardId = reward.id;
+    game.spinRewardIds = [...spinIdsOf(game), reward.id]; // a new array, so the save reaction sees it
     if (reward.type === "money") {
       // a loss never takes you below MIN_AFTER_SPIN (a spin can't end the game)
       const mostItMayTake = Math.min(0, MIN_AFTER_SPIN - this.currentBalance);
@@ -406,11 +427,12 @@ export const model = {
     this.activeMode = "daily";
     this.clearGuessBox();
   },
-  // Today's spin can be used again (its effect is taken back).
+  // Today's draws can be used again (their effects are taken back).
   devResetSpin() {
     const game = this.dailyGame;
     if (!game) return;
-    game.spinRewardId = null;
+    game.spinRewardIds = [];
+    game.spinRewardId = null; // (old saves)
     game.bonusMoney = 0;
     game.cardDiscount = 0;
     game.guessEffect = null;

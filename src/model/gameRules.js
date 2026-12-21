@@ -120,3 +120,13 @@ export const SPIN_REWARDS = [
 ];
 export const MAX_SPIN_BONUS = 2500;
 export const MIN_AFTER_SPIN = 100; // $1: a money loss can't end your game
+// One draw a day; a daily streak of this many days (or more) earns a second one.
+export const STREAK_FOR_EXTRA_SPIN = 3;
+// The daily bonus can be played as any of these mini-games. They all draw
+// from SPIN_REWARDS with the same odds; only the show is different.
+export const BONUS_GAMES = [
+  { id: "wheel", label: "Pizza wheel" },
+  { id: "cloches", label: "Cloches" },
+  { id: "cookie", label: "Fortune cookie" },
+  { id: "scratch", label: "Scratch card" },
+];

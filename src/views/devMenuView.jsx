@@ -98,7 +98,7 @@ export function DevMenuView(props) {
             ↺ Start today's game over
           </button>
           <button className={TOOL} onClick={resetSpinClickedACB} disabled={!props.hasGame}>
-            🎡 Spin again
+            🎲 Reset today's bonus
           </button>
           <button className={TOOL} onClick={addMoneyClickedACB} disabled={!props.hasGame}>
             💰 Add {props.extraMoneyText}

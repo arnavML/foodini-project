@@ -2,8 +2,8 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the game page (daily OR free play: model.activeMode decides).
 //   dish still loading  -> SuspenseView
-//   otherwise           -> GameBoardView with StatusView, the daily spin
-//                          (dailySpinPresenter.jsx, daily only), GuessBoxView, CardGridView
+//   otherwise           -> GameBoardView with StatusView, the daily bonus
+//                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
 // -----------------------------------------------------------------------------
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
@@ -12,7 +12,7 @@ import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
-import { DailySpin } from "./dailySpinPresenter.jsx";
+import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRules.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB } from "../model/gameLogic.js";
 
@@ -96,7 +96,7 @@ export const Game = observer(function GameRender(props) {
           onShowResult={showResultACB}
         />
       }
-      spin={isDaily ? <DailySpin model={model} /> : null}
+      bonus={isDaily ? <DailyBonus model={model} /> : null}
       guessBox={
         <GuessBoxView
           text={model.guessText}

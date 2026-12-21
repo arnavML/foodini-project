@@ -203,3 +203,27 @@ test("the wheel's shield and curse change only the NEXT wrong guess", () => {
   assert.equal(blank.currentBalance, START_BUDGET);
   assert.equal(blank.canSpin, false);
 });
+
+test("a 3-day streak earns a second daily-bonus draw", () => {
+  const m = observable(model, modelActions);
+  const today = m.today;
+  const days = [1, 2, 3].map((n) => {
+    const d = new Date(today + "T12:00:00Z");
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  });
+  const won = days.map((dateKey) => ({ dateKey, mode: "daily", won: true, score: 5000, dishId: 1, title: "x", flips: 1, guesses: 1 }));
+  m.restoreSavedData({ history: won, friends: [], dailyGame: null, seenHowToPlay: true });
+  runInAction(() => {
+    m.dailyDishPromiseState = { dateKey: m.today, promise: Promise.resolve(dish), data: dish };
+  });
+  m.startDailyGame();
+  assert.equal(m.streak, 3);
+  assert.equal(m.spinsLeft, 2);
+  m.spinDailyWheel(sliceStart("money5"));
+  m.spinDailyWheel(sliceStart("money10"));
+  assert.equal(m.spinsLeft, 0);
+  assert.equal(m.canSpin, false);
+  assert.deepEqual(m.spinRewards.map((r) => r.id), ["money5", "money10"]);
+  assert.equal(m.currentBalance, START_BUDGET + 1500, "effects add up");
+});
