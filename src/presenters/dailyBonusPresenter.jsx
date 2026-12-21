@@ -384,9 +384,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     };
   }, []);
 
-  const rewards = model.spinRewards;
-  const mysteryReward = model.mysteryReward;
-
   // ----- Event handlers ---------------------------------------------------------
   function resetRound() {
     setLift(0);
@@ -488,46 +485,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
 
   // ----- Props for the views ----------------------------------------------------
   const game = model.dailyGame;
-  // Every prize of today, oldest first (the mystery tile's last: an
-  // approximation, the order of a spin and the tile isn't saved).
-  const all = rewards.map(function fromWheelCB(reward) {
-    return { reward, source: "Spin" };
-  });
-  if (mysteryReward) all.push({ reward: mysteryReward, source: "Mystery tile" });
-  // Which prizes are still waiting and which were used. Several can be active
-  // at once: each price prize is on its own card until it is flipped, and
-  // shields/curses queue up for the next wrong guesses. Matched by kind,
-  // oldest first: the oldest ones are the first to be used.
-  const leftOnBoard = {}; // percent -> price prizes still on a card
-  model.priceBonusList.forEach(function countCB(bonus) {
-    leftOnBoard[bonus.percent] = (leftOnBoard[bonus.percent] || 0) + 1;
-  });
-  const priceSeen = {}; // percent -> price prizes of that kind met so far (newest first)
-  const effectUsed = {}; // "shield"/"curse" -> how many were used
-  model.guessEffectList.forEach(function countCB(effect) {
-    if (effect.used) effectUsed[effect.kind] = (effectUsed[effect.kind] || 0) + 1;
-  });
-  const effectSeen = {};
-  function noteFor(entry) {
-    const reward = entry.reward;
-    if (reward.type === "price") {
-      // walking newest first: the newest of a kind are the ones still on the board
-      priceSeen[reward.percent] = (priceSeen[reward.percent] || 0) + 1;
-      return priceSeen[reward.percent] <= (leftOnBoard[reward.percent] || 0) ? reward.text : "Used on a card.";
-    }
-    if (reward.type === "shield" || reward.type === "curse") {
-      effectSeen[reward.type] = (effectSeen[reward.type] || 0) + 1; // oldest first
-      return effectSeen[reward.type] <= (effectUsed[reward.type] || 0) ? "Used on a wrong guess." : reward.text;
-    }
-    return reward.text;
-  }
-  const notes = [];
-  for (let i = all.length - 1; i >= 0; i--) if (all[i].reward.type === "price") notes[i] = noteFor(all[i]);
-  for (let i = 0; i < all.length; i++) if (all[i].reward.type !== "price") notes[i] = noteFor(all[i]);
-  function toResultCB(entry, index) {
-    const reward = entry.reward;
-    return { source: entry.source, title: reward.title, note: notes[index], mood: moodOf(reward) };
-  }
   const extra = model.spinsAllowed > 1 ? " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus" : "";
   const spinsText = (model.spinsLeft === 1 ? "1 spin left" : model.spinsLeft + " spins left") + extra;
   const landed = round === "landed";
@@ -545,7 +502,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
       : "Streak " + baked + "/" + STREAK_FOR_EXTRA_SPIN + ": win " + STREAK_FOR_EXTRA_SPIN + " days in a row for a 2nd spin.";
   pizzaHelp += " Today's slice fills up like a clock until the next pizza at midnight.";
   const nextText = countdownText(msUntilTomorrow(new Date(now)));
-  const today = all.map(toResultCB);
   const guide = guideOpen ? <PrizeGuideView intro={GUIDE_INTRO} groups={GUIDE_GROUPS} onBack={toggleGuideACB} /> : null;
   const mysteryKind = model.mysteryTile ? model.mysteryTile.kind : "scratch";
 
@@ -590,7 +546,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         }
         actionDisabled={!landed && model.canSpin && (Boolean(spin) || slicing)}
         guide={guide}
-        today={today}
         onAction={actionACB}
         onToggleGuide={toggleGuideACB}
         onToggleSound={toggleSoundACB}
@@ -634,7 +589,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         actionText={landed ? "Back to the game" : ""}
         actionDisabled={false}
         guide={guide}
-        today={today}
         onAction={actionACB}
         onToggleGuide={toggleGuideACB}
         onToggleSound={toggleSoundACB}

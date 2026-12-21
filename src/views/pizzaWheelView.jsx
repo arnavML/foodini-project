@@ -337,7 +337,8 @@ export function PizzaWheelView(props) {
   }
 
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-[19rem]">
+    // as big as fits: at most 19rem, smaller on short screens so the pop-up never scrolls
+    <div className="relative mx-auto aspect-square w-full max-w-[min(19rem,max(12rem,calc(100dvh-25rem)))]">
       {/* the shadow: never turns, so it stays put */}
       <div className="absolute inset-[1%] translate-x-[6px] translate-y-[6px] rounded-full bg-ink" />
       {/* the pizza: the only part that turns */}

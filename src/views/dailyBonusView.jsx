@@ -4,8 +4,8 @@
 // scratch card / fortune cookie. This view is the frame around the show:
 // header (with a ? button for the prize guide, the sound switch and close),
 // the show itself (already rendered by the presenter), the result, the big
-// button and today's prizes so far. With the guide open, the guide replaces
-// the show.
+// button. With the guide open, the guide replaces the show. It fits the
+// screen without a scrollbar (the wheel shrinks on short screens).
 // Props:
 //   kicker       -> small line above the title ("1 spin left", "That card hid a scratch card")
 //   title        -> "Pizza wheel" / "Mystery tile!"
@@ -16,18 +16,12 @@
 //   actionText   -> text of the big button, or "" for no button
 //   actionDisabled
 //   guide        -> the rendered prize guide, or null when it is closed
-//   today        -> [{ source, title, note, mood }] today's prizes so far
 //   onAction(), onToggleGuide(), onToggleSound(), onClose()
 // -----------------------------------------------------------------------------
 const RESULT_LOOK = {
   help: "bg-hit text-white",
   hurt: "bg-miss text-white",
   blank: "bg-paper text-ink",
-};
-const EDGE = {
-  help: "border-l-hit",
-  hurt: "border-l-miss",
-  blank: "border-l-ink/30",
 };
 
 export function DailyBonusView(props) {
@@ -46,22 +40,6 @@ export function DailyBonusView(props) {
   function guideClickedACB() {
     props.onToggleGuide();
   }
-  function renderTodayCB(entry, index) {
-    return (
-      <li
-        key={index}
-        className={
-          "border-3 border-l-[10px] border-ink bg-white px-2.5 py-1.5 text-xs leading-tight " +
-          EDGE[entry.mood]
-        }
-      >
-        <b className="uppercase">
-          {entry.source}: {entry.title}
-        </b>{" "}
-        <span className="text-ink/70">{entry.note}</span>
-      </li>
-    );
-  }
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
@@ -69,7 +47,7 @@ export function DailyBonusView(props) {
     >
       <div
         className={
-          "panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " +
+          "panel relative flex max-h-[96dvh] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " +
           (props.shake ? "animate-shake" : "")
         }
         role="dialog"
@@ -146,14 +124,6 @@ export function DailyBonusView(props) {
             </button>
           )}
 
-          {props.today.length > 0 && (
-            <div className="flex flex-col gap-1 border-t-3 border-ink pt-3">
-              <p className="caps text-ink/60">Today</p>
-              <ul className="flex flex-col gap-1">
-                {props.today.map(renderTodayCB)}
-              </ul>
-            </div>
-          )}
         </div>
       </div>
     </div>
