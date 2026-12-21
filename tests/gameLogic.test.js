@@ -346,6 +346,7 @@ test("everyday names: long recipe titles become names people can guess", () => {
   assert.equal(simpleDishName(long), "Thai Red Chicken Curry");
   assert.equal(simpleDishName("Instant Pot Beef Stew"), "Beef Stew");
   assert.equal(simpleDishName("Grandma's Shepherd's Pie"), "Shepherd Pie");
+  assert.equal(simpleDishName("Jean's Seafood Gumbo"), "Seafood Gumbo");
   assert.equal(simpleDishName("Pasta With Tuna"), "Pasta with Tuna"); // "with" stays when one word would be left
   assert.equal(findDishFamily(long).group, "Curry");
   assert.equal(findDishFamily("Garlicky Kale"), null);

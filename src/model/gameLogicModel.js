@@ -20,6 +20,7 @@ import {
   DESCRIBING_WORDS,
   DISH_FAMILIES,
   SIMPLE_NAME_MAX_WORDS,
+  KEEP_BEFORE_APOSTROPHE,
 } from "./gameRulesModel.js";
 import { hashString, previousDateKey } from "./dateModel.js";
 
@@ -233,7 +234,12 @@ export function simpleDishName(title) {
     .split(/:| - | – | \| /)[0]; // "Tikka Masala: Indian takeout at home"
   // "... with Coconut Rice" goes, unless only one word is left ("Pasta with Tuna" stays)
   const beforeWith = main.split(/\b(?:with|over|served|topped|on a bed)\b/i)[0];
-  const head = normalizeTitle(beforeWith).includes(" ") ? beforeWith : main;
+  const head = (normalizeTitle(beforeWith).includes(" ") ? beforeWith : main).replace(
+    /\b([a-z]+)['’]s\b/gi, // "Jean's Seafood Gumbo" -> "Seafood Gumbo"
+    function ownerCB(whole, owner) {
+      return KEEP_BEFORE_APOSTROPHE.includes(owner.toLowerCase()) ? owner : " ";
+    },
+  );
   let text = " " + normalizeTitle(head) + " ";
   function dropPhraseCB(phrase) {
     text = text.split(" " + phrase + " ").join(" ");

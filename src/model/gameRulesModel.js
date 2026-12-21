@@ -60,8 +60,12 @@ export const DESCRIBING_WORDS = [
   "healthier", "authentic", "traditional", "recipe", "style", "creamy", "cheesy", "spicy", "crispy", "crunchy", "hearty",
   "savory", "tasty", "yummy", "amazing", "ultimate", "favorite", "favourite", "famous", "copycat", "weeknight", "skinny",
   "lighter", "light", "fresh", "rustic", "fancy", "super", "mini", "grandma", "mom", "mama", "nana", "s", "keto", "paleo",
-  "vegan", "vegetarian", "skillet", "baked", "grilled", "roasted", "sauteed", "pan", "seared", "minute", "minutes",
+  "vegan", "vegetarian", "skillet", "baked", "grilled", "roasted", "sauteed", "pan", "seared", "minute", "minutes", "great",
+  "totally", "unctuous", "gf", "fluffy", "zesty", "tangy", "meaty", "chunky", "crisp", "warm", "speedy", "excellent",
 ];
+// A name before "'s" is someone's recipe ("Jean's Seafood Gumbo" -> "Seafood Gumbo"),
+// except in these dish names.
+export const KEEP_BEFORE_APOSTROPHE = ["shepherd", "fisherman", "general", "baker", "farmer", "hunter"];
 export const SIMPLE_NAME_MAX_WORDS = 3;
 
 // Well-known kinds of dishes, by group. The group is what the "Dish type"
