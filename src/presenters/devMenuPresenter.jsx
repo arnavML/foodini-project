@@ -2,7 +2,8 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the developer menu: a 🛠 button in the corner that opens
 // testing tools (start today's game over, spin again, pick the next prize,
-// run the card lottery, flip the mystery tile, add money, show the answer,
+// run the card lottery, open a scratch card or fortune cookie, flip the
+// mystery tile, add money, show the answer,
 // clear your stats). Normal players never see it.
 //
 // It is ON when:
@@ -84,6 +85,10 @@ export const DevMenu = observer(function DevMenuRender(props) {
   function lotteryACB(percent) {
     model.devGivePriceBonus(percent);
     closeACB(); // so you can watch the board
+  }
+  function openMysteryACB(kind) {
+    model.devOpenMystery(kind);
+    closeACB(); // its pop-up opens by itself
   }
   function flipMysteryACB() {
     model.devFlipMystery();
@@ -168,6 +173,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       lotteryTests={LOTTERY_TESTS}
       canLottery={Boolean(game) && model.currentStatus === "playing" && model.faceDownCardIds.length > 0}
       canFlipMystery={canFlipMystery && model.currentStatus === "playing"}
+      canOpenMystery={Boolean(model.mysteryTile) && model.currentStatus === "playing"}
       extraMoneyText={formatMoney(EXTRA_MONEY)}
       confirmClear={confirmClear}
       lastAction={lastAction}
@@ -179,6 +185,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       onNextPrize={nextPrizeACB}
       onLottery={lotteryACB}
       onFlipMystery={flipMysteryACB}
+      onOpenMystery={openMysteryACB}
       onToggleAnswer={toggleAnswerACB}
       onHowToPlay={howToPlayACB}
       onClearHistory={clearHistoryACB}

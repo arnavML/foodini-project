@@ -13,11 +13,13 @@
 //   lotteryTests    -> [{ percent, text }] buttons that run the card lottery now
 //   canLottery      -> there is a face-down card for the lottery to land on
 //   canFlipMystery  -> today's mystery tile is still face down
+//   canOpenMystery  -> there is a mystery tile and the game is still on
 //   extraMoneyText  -> "$50"
 //   confirmClear    -> "Clear stats" was clicked once: ask to confirm
 //   lastAction      -> what the last button did, or ""
 //   onOpen(), onClose(), onResetDaily(), onResetSpin(), onAddMoney(),
 //   onNextPrize(rewardId or ""), onLottery(percent), onFlipMystery(),
+//   onOpenMystery("scratch" | "cookie"),
 //   onToggleAnswer(), onHowToPlay(), onClearHistory(), onTurnOff()
 // -----------------------------------------------------------------------------
 const TOOL = "btn-plain w-full justify-start gap-2 text-left text-xs";
@@ -43,6 +45,12 @@ export function DevMenuView(props) {
   }
   function nextPrizeChangedACB(event) {
     props.onNextPrize(event.target.value);
+  }
+  function scratchClickedACB() {
+    props.onOpenMystery("scratch");
+  }
+  function cookieClickedACB() {
+    props.onOpenMystery("cookie");
   }
   function flipMysteryClickedACB() {
     props.onFlipMystery();
@@ -144,6 +152,17 @@ export function DevMenuView(props) {
           <div className="flex flex-col gap-1 text-xs font-bold">
             🎰 Run the card lottery now
             <div className="flex gap-2">{props.lotteryTests.map(renderLotteryTestCB)}</div>
+          </div>
+          <div className="flex flex-col gap-1 text-xs font-bold">
+            🎁 Open a mystery prize now (again and again)
+            <div className="flex gap-2">
+              <button className={TOOL + " flex-1 justify-center"} onClick={scratchClickedACB} disabled={!props.canOpenMystery}>
+                Scratch card
+              </button>
+              <button className={TOOL + " flex-1 justify-center"} onClick={cookieClickedACB} disabled={!props.canOpenMystery}>
+                Fortune cookie
+              </button>
+            </div>
           </div>
           <button className={TOOL} onClick={flipMysteryClickedACB} disabled={!props.canFlipMystery}>
             ❓ Flip the mystery tile (free)

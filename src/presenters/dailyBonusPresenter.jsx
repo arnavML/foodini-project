@@ -13,7 +13,7 @@
 // show (open or not, the wheel's angle, taps...), plays sounds through
 // soundService.js, and renders DailyBonusBarView + DailyBonusView.
 // -----------------------------------------------------------------------------
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
 import { DailyBonusBarView } from "../views/dailyBonusBarView.jsx";
 import { DailyBonusView } from "../views/dailyBonusView.jsx";
@@ -309,19 +309,21 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   useEffect(reportOpenACB, [show]);
 
   const mysteryWaiting = model.mysteryWaiting;
+  const showNow = useRef(show); // the timer below reads the CURRENT show, not the one from when it started
+  showNow.current = show;
   useEffect(
     function openMysteryLaterACB() {
       if (!mysteryWaiting) return undefined;
       const timer = window.setTimeout(function openMysteryACB() {
-        setShow(function onlyIfClosedCB(current) {
-          return current === null ? "mystery" : current;
-        });
+        if (showNow.current !== null) return; // something else is open
+        resetRound(); // a fresh scratch card / cookie
+        setShow("mystery");
       }, MYSTERY_DELAY_MS);
       return function cancelACB() {
         window.clearTimeout(timer);
       };
     },
-    [mysteryWaiting],
+    [mysteryWaiting, model.devMysteryOpens], // (devMysteryOpens: the developer menu's "open it now")
   );
 
   const rewards = model.spinRewards;

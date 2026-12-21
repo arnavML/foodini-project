@@ -169,6 +169,11 @@ export const model = {
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
   // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
   devNextRewardId: null,
+  // Developer menu only (not saved): show the mystery tile as this kind
+  // ("scratch" / "cookie") instead of the day's pick, or null. devMysteryOpens
+  // counts the menu's "open it now" clicks, so the pop-up opens every time.
+  devMysteryKind: null,
+  devMysteryOpens: 0,
 
   // ===== Guess box ===========================================================
   guessText: "",
@@ -274,7 +279,9 @@ export const model = {
   get mysteryTile() {
     const game = this.currentGame;
     if (!game || game.mode !== "daily") return null;
-    return pickMysteryTile(this.currentCards, game.dateKey);
+    const tile = pickMysteryTile(this.currentCards, game.dateKey);
+    if (tile && this.devMysteryKind) return { ...tile, kind: this.devMysteryKind };
+    return tile;
   },
   // What the mystery tile gave (an entry of SPIN_REWARDS), or null.
   get mysteryReward() {
@@ -597,6 +604,17 @@ export const model = {
     removePriceBonuses(game, tile.cardId);
     game.flippedIds.push(tile.cardId);
   },
+  // Opens the mystery tile as a scratch card or fortune cookie right now, as
+  // often as you like: flips the tile for free if needed and lets its prize
+  // be drawn again (a prize it gave before stays in effect).
+  devOpenMystery(kind) {
+    const game = this.dailyGame;
+    if (!this.mysteryTile || !game) return;
+    this.devMysteryKind = kind;
+    game.mysteryRewardId = null;
+    this.devFlipMystery();
+    this.devMysteryOpens = this.devMysteryOpens + 1;
+  },
   // Extra money in the game on the board (added like a spin bonus).
   devAddMoney(cents) {
     const game = this.currentGame;
@@ -693,6 +711,7 @@ export const modelActions = {
   takeDevReward: action,
   devGivePriceBonus: action,
   devFlipMystery: action,
+  devOpenMystery: action,
   devClearHistory: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,
