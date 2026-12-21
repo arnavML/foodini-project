@@ -20,22 +20,30 @@ const SAYING = {
   blank: "Silence is also an answer.",
 };
 
-// The cookie seen from the front (viewBox 0 0 240 160): a smooth dome on
-// top, two wings, and the fold pinched together at the bottom.
+// The cookie (viewBox 0 0 240 160): the classic folded crescent, seen
+// from the open side. A round, domed back; two ends curling in like horns;
+// and underneath, the dark hollow between the two folded lips, which meet
+// in the pinch in the middle, where the paper slip sticks out.
 const COOKIE =
-  "M 22 100 C 16 55, 70 22, 120 26 C 170 22, 224 55, 218 100 " +
-  "C 212 122, 180 130, 150 120 C 138 116, 128 122, 120 136 " +
-  "C 112 122, 102 116, 90 120 C 60 130, 28 122, 22 100 Z";
-// The main crack, from the top of the dome down to the fold.
+  "M 44 134 C 10 104, 26 30, 120 22 C 214 30, 230 104, 196 134 " +
+  "C 186 118, 168 106, 150 108 C 136 110, 126 120, 120 132 " +
+  "C 114 120, 104 110, 90 108 C 72 106, 54 118, 44 134 Z";
+// The hollow inside, seen between the lips.
+const HOLLOW =
+  "M 46 130 C 52 90, 100 74, 120 112 C 140 74, 188 90, 194 130 " +
+  "C 184 118, 166 108, 150 108 C 136 110, 126 120, 120 132 C 114 120, 104 110, 90 108 C 74 108, 56 118, 46 130 Z";
+// The rolled edges of the two lips.
+const LIP_EDGE = "M 46 130 C 52 90, 100 74, 120 112 M 194 130 C 188 90, 140 74, 120 112";
+// The main crack, from the top of the dome down to the pinch.
 const MAIN = [
-  [120, 26],
-  [114, 40],
-  [123, 55],
-  [116, 70],
-  [124, 86],
-  [117, 102],
-  [122, 118],
-  [120, 136],
+  [120, 22],
+  [114, 38],
+  [123, 53],
+  [116, 68],
+  [124, 83],
+  [117, 96],
+  [121, 104],
+  [120, 132],
 ];
 function points(list) {
   return list
@@ -47,16 +55,16 @@ function points(list) {
 // Which cracks show after how many taps (1 = after the first tap...).
 const CRACKS = [
   { from: 1, main: true, d: "M " + points(MAIN.slice(0, 3)) },
-  { from: 1, d: "M 114 40 L 106 36 L 99 40" },
+  { from: 1, d: "M 114 38 L 106 34 L 98 38" },
   { from: 2, main: true, d: "M " + points(MAIN.slice(2, 5)) },
-  { from: 2, d: "M 123 55 L 133 51 L 141 56 L 149 53" },
+  { from: 2, d: "M 123 53 L 133 49 L 142 54 L 151 51" },
   { from: 3, main: true, d: "M " + points(MAIN.slice(4, 7)) },
-  { from: 3, d: "M 116 70 L 105 75 L 96 72 L 88 79" },
-  { from: 3, d: "M 124 86 L 136 90 L 146 87" },
+  { from: 3, d: "M 116 68 L 105 73 L 95 70 L 86 77" },
+  { from: 3, d: "M 124 83 L 137 87 L 148 83" },
   { from: 4, main: true, d: "M " + points(MAIN.slice(6)) },
-  { from: 4, d: "M 117 102 L 107 106 L 99 103" },
-  { from: 4, d: "M 146 87 L 153 93 L 161 91" },
-  { from: 4, d: "M 99 40 L 92 37" },
+  { from: 4, d: "M 117 97 L 107 99" },
+  { from: 4, d: "M 148 83 L 156 89 L 165 86" },
+  { from: 4, d: "M 98 38 L 90 37" },
 ];
 // The two halves: everything left / right of the main crack.
 const LEFT_HALF = "M 0 0 L 120 0 L " + points(MAIN) + " L 120 160 L 0 160 Z";
@@ -67,7 +75,9 @@ const SPECKLES = [];
 for (let i = 0; i < 46; i++) {
   const angle = i * 2.39996; // golden angle: spreads them evenly
   const radius = 14 + ((i * 37) % 70);
-  SPECKLES.push({ x: 120 + Math.cos(angle) * radius * 1.25, y: 80 + Math.sin(angle) * radius * 0.5, r: 0.8 + ((i * 13) % 10) / 9 });
+  const x = 120 + Math.cos(angle) * radius * 1.2;
+  const y = 64 + Math.sin(angle) * radius * 0.45;
+  if (y < 88 - Math.abs(x - 120) * 0.15) SPECKLES.push({ x, y, r: 0.7 + ((i * 13) % 10) / 12 });
 }
 
 // Crumbs that fly off a tap: the same pattern per tap number, more on the break.
@@ -124,26 +134,40 @@ export function FortuneCookieView(props) {
     return (
       <>
         <path d={COOKIE} fill="url(#cookie-bake)" />
-        {SPECKLES.map(function speckleCB(speck, index) {
-          return <circle key={index} cx={speck.x} cy={speck.y} r={speck.r} fill="#a8621f" opacity="0.35" />;
-        })}
-        {/* the fold: two creases from the pinch out to the wings, and the dark pocket */}
-        <path d="M 120 132 C 104 110, 84 100, 56 99" fill="none" stroke="#b06a22" strokeWidth="2.5" opacity="0.5" />
-        <path d="M 120 132 C 136 110, 156 100, 184 99" fill="none" stroke="#b06a22" strokeWidth="2.5" opacity="0.5" />
-        <path d="M 92 118 C 106 108, 134 108, 148 118 C 136 126, 104 126, 92 118 Z" fill="#7a3f10" opacity="0.75" />
-        <path d="M 96 117 C 108 111, 132 111, 144 117" fill="none" stroke="#f5c77a" strokeWidth="1.5" opacity="0.8" />
-        {/* shine on the wings */}
-        <ellipse cx="72" cy="56" rx="26" ry="9" fill="#fff6dc" opacity="0.45" transform="rotate(-24 72 56)" filter="url(#cookie-soft)" />
-        <ellipse cx="170" cy="54" rx="20" ry="7" fill="#fff6dc" opacity="0.3" transform="rotate(22 170 54)" filter="url(#cookie-soft)" />
+        {/* toasted, darker towards the ends */}
+        <path d={COOKIE} fill="url(#cookie-ends)" />
+        <g clipPath="url(#cookie-shape)">
+          {SPECKLES.map(function speckleCB(speck, index) {
+            return <circle key={index} cx={speck.x} cy={speck.y} r={speck.r} fill="#a8621f" opacity="0.3" />;
+          })}
+        </g>
+        {/* the hollow between the lips, and the lips' light rolled edges */}
+        <path d={HOLLOW} fill="url(#cookie-hollow)" />
+        <path d={LIP_EDGE} fill="none" stroke="#ffe0a0" strokeWidth="3" strokeLinecap="round" />
+        <path d={LIP_EDGE} fill="none" stroke="#9a5418" strokeWidth="1.2" opacity="0.7" transform="translate(0 -2.5)" />
+        {/* a soft fold over the back, and shine on the dome */}
+        <path d="M 120 26 C 116 52, 116 84, 120 112" fill="none" stroke="#c07a2c" strokeWidth="2.5" opacity="0.3" />
+        <ellipse cx="82" cy="52" rx="30" ry="11" fill="#fff6dc" opacity="0.55" transform="rotate(-35 82 52)" filter="url(#cookie-soft)" />
+        <ellipse cx="164" cy="46" rx="14" ry="6" fill="#fff6dc" opacity="0.3" transform="rotate(30 164 46)" filter="url(#cookie-soft)" />
         <path d={COOKIE} fill="none" stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round" />
       </>
+    );
+  }
+  // The paper slip sticking out of the pinch (in front of the cookie).
+  function peekingSlip() {
+    if (broken) return null;
+    return (
+      <g transform="rotate(14 120 124)">
+        <rect x="116" y="119" width="54" height="13" fill="#fffdf6" stroke="var(--color-ink)" strokeWidth="2" />
+        <path d="M 124 125.5 H 162" stroke="#e8432e" strokeWidth="1.4" strokeDasharray="4 2.5" opacity="0.75" />
+      </g>
     );
   }
   function halfStyle(side) {
     const shift = side === "left" ? "translate(-46px, 16px) rotate(-22deg)" : "translate(46px, 16px) rotate(22deg)";
     return {
       transform: broken ? shift : "none",
-      transformOrigin: "120px 136px",
+      transformOrigin: "120px 132px",
       transition: "transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1)",
     };
   }
@@ -199,15 +223,28 @@ export function FortuneCookieView(props) {
         >
           <svg viewBox="0 0 240 160" className="h-full w-full overflow-visible" aria-hidden="true">
             <defs>
-              <radialGradient id="cookie-bake" cx="42%" cy="34%" r="70%">
-                <stop offset="0" stopColor="#ffd98a" />
-                <stop offset="0.45" stopColor="#f0b257" />
-                <stop offset="0.8" stopColor="#d98b34" />
-                <stop offset="1" stopColor="#b2621c" />
+              <radialGradient id="cookie-bake" cx="45%" cy="30%" r="75%">
+                <stop offset="0" stopColor="#ffdc93" />
+                <stop offset="0.4" stopColor="#f3b860" />
+                <stop offset="0.75" stopColor="#e09a43" />
+                <stop offset="1" stopColor="#c27426" />
               </radialGradient>
+              <linearGradient id="cookie-ends" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stopColor="#9c5618" stopOpacity="0.55" />
+                <stop offset="0.22" stopColor="#9c5618" stopOpacity="0" />
+                <stop offset="0.78" stopColor="#9c5618" stopOpacity="0" />
+                <stop offset="1" stopColor="#9c5618" stopOpacity="0.55" />
+              </linearGradient>
+              <linearGradient id="cookie-hollow" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stopColor="#6b3410" />
+                <stop offset="1" stopColor="#a65c1e" />
+              </linearGradient>
               <filter id="cookie-soft" x="-50%" y="-50%" width="200%" height="200%">
                 <feGaussianBlur stdDeviation="3" />
               </filter>
+              <clipPath id="cookie-shape">
+                <path d={COOKIE} />
+              </clipPath>
               <clipPath id="cookie-left">
                 <path d={LEFT_HALF} />
               </clipPath>
@@ -215,8 +252,12 @@ export function FortuneCookieView(props) {
                 <path d={RIGHT_HALF} />
               </clipPath>
             </defs>
-            {renderHalf("left")}
-            {renderHalf("right")}
+            {/* tipped a little, like one lying on a plate */}
+            <g transform="rotate(-7 120 90)">
+              {renderHalf("left")}
+              {renderHalf("right")}
+              {peekingSlip()}
+            </g>
           </svg>
         </span>
         {/* crumbs from the latest knock (a new key replays them) */}
