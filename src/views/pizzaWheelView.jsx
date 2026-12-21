@@ -285,6 +285,12 @@ export function PizzaWheelView(props) {
   const sliceStart = polar(101, liftIndex * sliceDegrees);
   const sliceEnd = polar(101, (liftIndex + 1) * sliceDegrees);
   const wedge = "M0 0 L" + sliceStart.x + " " + sliceStart.y + " A101 101 0 0 1 " + sliceEnd.x + " " + sliceEnd.y + " Z";
+  const edgeStart = polar(97, liftIndex * sliceDegrees);
+  const edgeEnd = polar(97, (liftIndex + 1) * sliceDegrees);
+  const cutEdges = "M" + edgeStart.x + " " + edgeStart.y + " L0 0 L" + edgeEnd.x + " " + edgeEnd.y;
+  // The slice's shadow falls down-right on the screen, whatever way the pizza is turned.
+  const turn = (-props.angle * Math.PI) / 180;
+  const shadow = { x: 3 * Math.cos(turn) - 4 * Math.sin(turn), y: 3 * Math.sin(turn) + 4 * Math.cos(turn) };
   const liftTransform =
     "translate(" + liftMove.x + " " + liftMove.y + ") translate(" + liftCentre.x + " " + liftCentre.y + ") scale(" + liftScale + ") translate(" + -liftCentre.x + " " + -liftCentre.y + ")";
   // Stretchy cheese between the slice and the pizza: from points along both
@@ -329,14 +335,14 @@ export function PizzaWheelView(props) {
       {/* the shadow: never turns, so it stays put */}
       <div className="absolute inset-[1%] translate-x-[6px] translate-y-[6px] rounded-full bg-ink" />
       {/* the pizza: the only part that turns */}
-      <div className="absolute inset-0" style={{ transform: "rotate(" + props.angle + "deg)" }} aria-hidden="true">
+      <div className="absolute inset-0 z-10" style={{ transform: "rotate(" + props.angle + "deg)" }} aria-hidden="true">
         <svg viewBox="-101 -101 202 202" className="h-full w-full overflow-visible">
           <defs>
             <clipPath id="prize-slice">
               <path d={wedge} />
             </clipPath>
             <filter id="slice-shadow" x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx={2} dy={4} stdDeviation={0} floodColor="#111111" floodOpacity={0.9} />
+              <feDropShadow dx={shadow.x} dy={shadow.y} stdDeviation={0} floodColor="#111111" floodOpacity={0.9} />
             </filter>
           </defs>
           {renderPizza(true)}
@@ -348,7 +354,8 @@ export function PizzaWheelView(props) {
               {SPOTS.map(renderStringCB)}
               <g transform={liftTransform} filter="url(#slice-shadow)">
                 <g clipPath="url(#prize-slice)">{renderPizza(false)}</g>
-                <path d={wedge} fill="none" stroke="#111111" strokeWidth={1.6} strokeLinejoin="round" clipPath="url(#prize-slice)" />
+                {/* the two cut edges (the crust already has its own outline) */}
+                <path d={cutEdges} fill="none" stroke="#111111" strokeWidth={1.6} strokeLinejoin="round" />
               </g>
             </>
           )}
@@ -357,8 +364,12 @@ export function PizzaWheelView(props) {
       </div>
       {/* the pizza server: hangs over the top, its tip resting on the crust.
           The pegs bend it as they pass. After the spin it lifts the prize
-          slice out. After the slicing at the start, it drops into place. */}
-      <div className="pointer-events-none absolute inset-0 z-20" style={{ transform: "translateY(" + -lift * LIFT_PERCENT + "%)" }}>
+          slice out, sliding under it (so it goes behind the pizza). After the
+          slicing at the start, it drops into place. */}
+      <div
+        className={"pointer-events-none absolute inset-0 " + (lift > 0.05 ? "z-0" : "z-20")}
+        style={{ transform: "translateY(" + -lift * LIFT_PERCENT + "%)" }}
+      >
         <div
           className="absolute inset-0"
           style={{ animation: props.slicing ? "pizza-cutter-drop 0.45s ease-out " + (slicingMs(props.slices.length) - 150) / 1000 + "s both" : undefined }}
@@ -369,16 +380,36 @@ export function PizzaWheelView(props) {
             style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
             aria-hidden="true"
           >
-            {/* wooden handle with two rivets */}
-            <rect x={15} y={0} width={10} height={22} rx={3.5} fill="#c98d55" stroke="#111111" strokeWidth={2} />
-            <path d="M17.5 3 V19" stroke="#e2ad74" strokeWidth={1.4} />
-            <circle cx={20} cy={6} r={1.2} fill="#111111" />
-            <circle cx={20} cy={16} r={1.2} fill="#111111" />
-            {/* the steel neck and the triangle blade, tip down on the crust */}
-            <path d="M18 21 H22 V26 H18 Z" fill="#bdbdbd" stroke="#111111" strokeWidth={1.6} />
-            <path d="M5 25 H35 Q36 25 35.4 26.6 L21.2 60.6 Q20 63 18.8 60.6 L4.6 26.6 Q4 25 5 25 Z" fill="#dedede" stroke="#111111" strokeWidth={2.2} strokeLinejoin="round" />
-            <path d="M9 28.5 L19 52" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.85} />
-            <path d="M31 28.5 L24 45" stroke="#a9a9a9" strokeWidth={1.2} strokeLinecap="round" />
+            {/* a steel pizza server: wooden handle with a hanging hole, a metal
+                band and neck, and a trowel-shaped blade, tip down on the crust */}
+            <defs>
+              <linearGradient id="server-steel" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#f7f7f5"/>
+                <stop offset="0.45" stopColor="#d9d9d6"/>
+                <stop offset="1" stopColor="#9c9c98"/>
+              </linearGradient>
+              <linearGradient id="server-wood" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#9a5b2c"/>
+                <stop offset="0.4" stopColor="#c07a3e"/>
+                <stop offset="1" stopColor="#6e3d1b"/>
+              </linearGradient>
+              <linearGradient id="server-band" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="#eeeeec"/>
+                <stop offset="1" stopColor="#8f8f8b"/>
+              </linearGradient>
+            </defs>
+            <path d="M20 0.8 C24.2 0.8 25.2 2.5 25 6 L24.2 18 H15.8 L15 6 C14.8 2.5 15.8 0.8 20 0.8 Z" fill="url(#server-wood)" stroke="#111" strokeWidth="1.4"/>
+            <path d="M17.4 5 L17.9 16" stroke="#e0a76a" strokeWidth="1" strokeLinecap="round" opacity="0.8"/>
+            <path d="M21.5 4 Q22.2 10 21.6 16" stroke="#5a3016" strokeWidth="0.5" fill="none" opacity="0.6"/>
+            <circle cx="20" cy="4" r="1.3" fill="#f3efe6" stroke="#111" strokeWidth="0.8"/>
+            <rect x="15.3" y="17.4" width="9.4" height="3.6" rx="1" fill="url(#server-band)" stroke="#111" strokeWidth="1.2"/>
+            <path d="M17.6 21 H22.4 L23.4 27.5 H16.6 Z" fill="url(#server-band)" stroke="#111" strokeWidth="1.2" strokeLinejoin="round"/>
+            <path d="M6.5 26 Q20 23.6 33.5 26 Q37.6 26.7 36.6 30.2 C33.4 40 26.4 51.5 21.4 60.6 Q20 63.2 18.6 60.6 C13.6 51.5 6.6 40 3.4 30.2 Q2.4 26.7 6.5 26 Z" fill="url(#server-steel)" stroke="#111" strokeWidth="1.5" strokeLinejoin="round"/>
+            <path d="M7.2 28.6 Q20 26.6 32.8 28.6 Q34.6 29 34 30.8 C31 39.5 25 50 20 58.5 C15 50 9 39.5 6 30.8 Q5.4 29 7.2 28.6 Z" fill="none" stroke="#ffffff" strokeWidth="0.8" opacity="0.7"/>
+            <path d="M10 31 Q14 41 18.6 52" stroke="#ffffff" strokeWidth="2.2" strokeLinecap="round" opacity="0.75"/>
+            <path d="M12.6 31.4 Q15.4 38 17.6 43" stroke="#ffffff" strokeWidth="0.9" strokeLinecap="round" opacity="0.6"/>
+            <circle cx="17.6" cy="27.8" r="0.9" fill="#7a7a76" stroke="#111" strokeWidth="0.5"/>
+            <circle cx="22.4" cy="27.8" r="0.9" fill="#7a7a76" stroke="#111" strokeWidth="0.5"/>
           </svg>
         </div>
       </div>
