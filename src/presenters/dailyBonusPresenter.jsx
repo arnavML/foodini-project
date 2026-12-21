@@ -17,12 +17,12 @@ import { useState, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { DailyBonusBarView } from "../views/dailyBonusBarView.jsx";
 import { DailyBonusView } from "../views/dailyBonusView.jsx";
-import { PizzaWheelView } from "../views/pizzaWheelView.jsx";
+import { PizzaWheelView, slicingMs } from "../views/pizzaWheelView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
 import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
 import { spinPenaltyChange } from "../model/gameLogic.js";
-import { playTick, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
+import { playTick, playSlice, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
 // Like a real prize wheel: a pull back, a fast spin that loses speed, and at
@@ -43,14 +43,16 @@ const EXTRA_TURNS = 6; // ... then turns this many full rounds before it stops
 // slips under it and the next slice is under the pointer. A spring brings the
 // cutter back (it wobbles after every peg at speed).
 // PEG_TO_CUTTER = (radius of the peg circle) / (length of the cutter), from
-// pizzaWheelView.jsx: pegs at 0.405 of the wheel's width, cutter 0.172.
+// pizzaWheelView.jsx: pegs at 90/202 = 0.446 of the wheel's width, the cutter
+// (pivot to blade edge) 0.21 * 51.4/64 = 0.169.
 const MAX_BEND = 34;
-const PEG_TO_CUTTER = 0.405 / 0.172;
+const PEG_TO_CUTTER = 0.446 / 0.169;
 const RADIANS = Math.PI / 180;
 // How far past the top a peg gets (pushing the cutter) before it slips.
 const SLIP_DEGREES = Math.asin(Math.sin(MAX_BEND * RADIANS) / PEG_TO_CUTTER) / RADIANS;
 const SPRING = 900; // stiffness
 const DAMPING = 16;
+const SLICE_SOUND_GAP_MS = 240; // = CUT_STAGGER_S in pizzaWheelView.jsx
 const COOKIE_TAPS = 3;
 const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
 const SOUND_KEY = "foodiniSound";
@@ -173,6 +175,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   });
   const [pointerTilt, setPointerTilt] = useState(0);
   const [popping, setPopping] = useState(false); // the spin is over, the pizza pops back
+  const [slicing, setSlicing] = useState(false); // the pizza is being sliced (when the wheel opens)
   // fortune cookie
   const [taps, setTaps] = useState(0);
   // scratch card (a new key = a fresh card with new foil)
@@ -250,6 +253,30 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     },
     [spin],
   );
+  // The slicing animation: a sound for every cut, then the wheel can spin.
+  useEffect(
+    function sliceACB() {
+      if (!slicing) return undefined;
+      const cuts = SPIN_REWARDS.length / 2;
+      const timers = [];
+      for (let k = 0; k < cuts; k++) {
+        timers.push(
+          window.setTimeout(function cutSoundACB() {
+            sound(playSlice);
+          }, k * SLICE_SOUND_GAP_MS + 60),
+        );
+      }
+      timers.push(
+        window.setTimeout(function slicedACB() {
+          setSlicing(false);
+        }, slicingMs(SPIN_REWARDS.length)),
+      );
+      return function cancelACB() {
+        timers.forEach(window.clearTimeout);
+      };
+    },
+    [slicing],
+  );
   // Flipping the mystery tile opens its show, once the card has turned over.
   const mysteryWaiting = model.mysteryWaiting;
   useEffect(
@@ -282,6 +309,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   function openWheelACB() {
     resetRound();
     setShow("wheel");
+    if (model.canSpin) setSlicing(true); // a fresh pizza: slice it first
   }
   function openMysteryACB() {
     resetRound();
@@ -294,6 +322,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
       setPointerTilt(0);
     }
     setSpin(null);
+    setSlicing(false);
     setShow(null);
   }
   function toggleSoundACB() {
@@ -311,7 +340,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     return true;
   }
   function spinACB() {
-    if (!draw()) return;
+    if (slicing || !draw()) return;
     // Stop on the result just before its next cut (a near miss), with the gap
     // a little different every time (only the look: the model already chose).
     const gap = SLIP_DEGREES * (0.15 + Math.random() * 0.35);
@@ -404,14 +433,15 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
             spinning={Boolean(spin)}
             landed={landed}
             justLanded={justLanded}
-            canSpin={canDraw}
+            canSpin={canDraw && !slicing}
+            slicing={slicing}
             onSpin={spinACB}
           />
         }
         result={landed ? toPrize(latest) : null}
         shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
-        actionText={landed ? (model.canSpin ? "Spin again (" + model.spinsLeft + " left)" : "Back to the game") : spin ? "Spinning" : "Spin"}
-        actionDisabled={!landed && (Boolean(spin) || !model.canSpin)}
+        actionText={landed ? (model.canSpin ? "Spin again (" + model.spinsLeft + " left)" : "Back to the game") : spin ? "Spinning" : slicing ? "Slicing…" : "Spin"}
+        actionDisabled={!landed && (Boolean(spin) || slicing || !model.canSpin)}
         oddsText={ODDS_TEXT}
         rows={SPIN_REWARDS.map(toRowCB)}
         onAction={actionACB}

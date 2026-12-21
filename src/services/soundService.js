@@ -55,6 +55,12 @@ export function playTick() {
   tone(1700, 25, "square", 0.025);
   buzz(5);
 }
+// The pizza cutter slicing through the crust.
+export function playSlice() {
+  noise(160, 0.12);
+  tone(180, 60, "triangle", 0.04);
+  buzz(8);
+}
 export function playCrunch() {
   noise(90, 0.25);
   buzz(15);

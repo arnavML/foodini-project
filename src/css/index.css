@@ -78,6 +78,48 @@ body {
   @apply bg-paper font-mono text-ink antialiased;
 }
 
+/* The pizza wheel's slicing (pizzaWheelView.jsx): each cut is drawn from one
+   edge to the other while a small pizza cutter rolls along it. Units inside
+   the pizza's SVG are its own (it is 200 wide). */
+@keyframes pizza-cut-line {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pizza-cut-roll {
+  0% {
+    transform: translateY(-90px);
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(90px);
+    opacity: 0;
+  }
+}
+@keyframes pizza-cutter-spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+/* the big pizza cutter drops onto the pizza once it is sliced */
+@keyframes pizza-cutter-drop {
+  from {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(6%);
+    opacity: 1;
+  }
+}
+
 /* react-card-flip wraps the two card faces in its own divs.
    Make them fill the square tile. */
 .card-holder,
