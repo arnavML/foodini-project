@@ -73,7 +73,7 @@ export function DailyBonusView(props) {
           </div>
         </div>
 
-        <div className="pt-4">{props.game}</div>
+        <div className="pt-8">{props.game}</div>
 
         <div className="min-h-[5.25rem]" aria-live="polite">
           {props.result ? (

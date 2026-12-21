@@ -1,26 +1,28 @@
 // pizzaWheelView.jsx
 // -----------------------------------------------------------------------------
 // The daily spin, drawn as a real pizza: a golden crust with toasted spots,
-// tomato sauce, melted cheese, and pepperoni, olives, mushrooms and basil
-// scattered a little differently on every slice (random, but the same every
-// day, so the pizza doesn't change between visits). The pizza (with its
-// toppings and labels) is the only thing that turns; its shadow and the pizza
-// cutter on top stay put. When the wheel opens unspun, a small cutter first
-// slices the pizza, one cut after the other.
+// tomato sauce, melted cheese, and pepperoni, olives, mushrooms and basil,
+// placed like on a normal pizza but each a little off (the same every day).
+// The pizza (with its toppings and labels) is the only thing that turns; its
+// shadow and the pizza server on top stay put. When the wheel opens unspun,
+// a small pizza cutter first slices the pizza, one cut after the other. After
+// a spin, the server lifts the prize slice out (with stretchy cheese) and the
+// rest of the pizza steps back.
 // The PRESENTER runs the spin and passes a new angle every frame.
 // Each slice carries a small tag with its prize:
 //   red text = a slice that hurts, gold tag = the jackpot,
-//   black tag = the slice under the cutter right now.
+//   black tag = the slice under the server right now.
 // Props:
 //   slices       -> [{ label, mood: "help" | "hurt" | "blank", jackpot }] clockwise from the top
 //   angle        -> how far the pizza is turned, in degrees
-//   pointerTilt  -> how far the pizza cutter is bent by a peg, in degrees
-//   activeIndex  -> the slice under the cutter right now
+//   pointerTilt  -> how far the pizza server is bent by a peg, in degrees
+//   activeIndex  -> the slice under the server right now
 //   spinning     -> the pizza is turning
 //   landed       -> the draw is over (the result is showing)
 //   justLanded   -> it stopped a moment ago (the tag blinks)
 //   canSpin      -> a spin is left
-//   slicing      -> play the slicing animation (SLICING_MS long)
+//   slicing      -> play the slicing animation (slicingMs() long)
+//   lift         -> 0 to 1: the prize slice (activeIndex) is lifted out by the server
 //   onSpin()
 // -----------------------------------------------------------------------------
 const CRUST = "#d38f45";
@@ -37,9 +39,20 @@ const OLIVE = "#2a2a2a";
 const MUSHROOM = "#efe1c6";
 const MUSHROOM_DARK = "#b89b72";
 const CUT = "#8a5626";
-// The cutter's blade rolls on the crust: it turns this many times faster than
-// the pizza (crust radius / blade radius, kept low so it doesn't flicker).
-const BLADE_ROLL = -3;
+// Lifting the prize slice out: how far it moves (pizza units, of 202), and
+// the same as a share of the wheel, and how much bigger it gets.
+const LIFT_UNITS = 17;
+const LIFT_PERCENT = (LIFT_UNITS / 202) * 100;
+const LIFT_GROW = 0.12;
+// Where the cheese strings start: radius along a cut, side 0 = the slice's
+// first cut, 1 = its second.
+const SPOTS = [
+  { radius: 22, side: 0 },
+  { radius: 48, side: 0 },
+  { radius: 70, side: 0 },
+  { radius: 30, side: 1 },
+  { radius: 58, side: 1 },
+];
 // The slicing animation: one cut (a whole diameter) every CUT_STAGGER_S.
 const CUT_S = 0.42;
 const CUT_STAGGER_S = 0.24;
@@ -66,10 +79,10 @@ function lumpyCircle(radius, bumps, seed) {
   }
   return points.join(" ");
 }
-const CRUST_EDGE = lumpyCircle(98, 2.4, 1);
-const CRUST_INNER = lumpyCircle(91.5, 2, 2);
-const SAUCE_EDGE = lumpyCircle(85, 2.2, 3);
-const CHEESE_EDGE = lumpyCircle(79.5, 3.4, 4);
+const CRUST_EDGE = lumpyCircle(98, 1.1, 1);
+const CRUST_INNER = lumpyCircle(91.5, 0.9, 2);
+const SAUCE_EDGE = lumpyCircle(85, 1.1, 3);
+const CHEESE_EDGE = lumpyCircle(80, 1.7, 4);
 // How long the slicing animation takes, so the presenter can wait for it.
 export function slicingMs(sliceCount) {
   return Math.round(((sliceCount / 2 - 1) * CUT_STAGGER_S + CUT_S) * 1000);
@@ -77,8 +90,8 @@ export function slicingMs(sliceCount) {
 
 // Where to put a topping of size "size" on slice "index": on one side of the
 // slice's middle line (where the prize tag is), "radius" from the centre.
-function toppingSpot(index, sliceDegrees, seed, size, side) {
-  const radius = 34 + wobble(seed) * 42;
+function toppingSpot(index, sliceDegrees, seed, size, side, radiusAround) {
+  const radius = radiusAround + (wobble(seed) - 0.5) * 8; // a few units off, not exact
   const middle = (index + 0.5) * sliceDegrees;
   const clearOfTag = ((LABEL_HALF_WIDTH + size + 1) / radius) * (180 / Math.PI);
   const clearOfCut = ((size + 1.5) / radius) * (180 / Math.PI);
@@ -97,8 +110,8 @@ export function PizzaWheelView(props) {
   // Toasted spots around the crust.
   function renderToastCB(unused, k) {
     const at = k * 11 + wobble(k) * 9;
-    const p = polar(93 + wobble(k + 0.3) * 4, at);
-    const length = 1.8 + wobble(k + 0.6) * 3.2;
+    const p = polar(94 + wobble(k + 0.3) * 2, at);
+    const length = 2.2 + wobble(k + 0.6) * 1.8;
     return (
       <ellipse
         key={"toast-" + k}
@@ -119,16 +132,15 @@ export function PizzaWheelView(props) {
     const look = wobble(k + 12);
     let fill = CHEESE_LIGHT;
     if (look > 0.7) fill = CHEESE_BROWN;
-    if (look > 0.92) fill = SAUCE;
     return (
       <ellipse
         key={"patch-" + k}
         cx={p.x}
         cy={p.y}
-        rx={2.5 + wobble(k + 13) * 7}
-        ry={1.5 + wobble(k + 14) * 3.5}
+        rx={4 + wobble(k + 13) * 4}
+        ry={2 + wobble(k + 14) * 2}
         fill={fill}
-        opacity={fill === SAUCE ? 0.55 : 0.65}
+        opacity={0.6}
         transform={"rotate(" + wobble(k + 15) * 180 + " " + p.x + " " + p.y + ")"}
       />
     );
@@ -156,25 +168,23 @@ export function PizzaWheelView(props) {
       </g>
     );
   }
-  // The toppings of one slice: 1-2 pepperoni, maybe an olive, a mushroom or
-  // basil, each beside the slice's middle line so the tag stays readable.
+  // The toppings of one slice, like on a normal pizza: two pepperoni and an
+  // olive on every slice, basil or a mushroom on some, each a little off from
+  // where the slice before had it. They sit beside the slice's middle line,
+  // so the prize tag stays readable.
   function renderToppingsCB(slice, index) {
     const seed = index * 17 + 3;
-    const firstSide = wobble(seed) > 0.5 ? 1 : -1;
+    const side = index % 2 ? 1 : -1; // alternate sides, like a hand spreading them
     const pieces = [];
-    const bigSize = 7 + wobble(seed + 1) * 3;
-    pieces.push(renderPepperoni(toppingSpot(index, sliceDegrees, seed + 2, bigSize, firstSide), bigSize, "pep-a"));
-    if (wobble(seed + 3) > 0.35) {
-      const size = 5.5 + wobble(seed + 4) * 3;
-      pieces.push(renderPepperoni(toppingSpot(index, sliceDegrees, seed + 5, size, -firstSide), size, "pep-b"));
-    }
-    if (wobble(seed + 6) > 0.3) {
-      const olive = toppingSpot(index, sliceDegrees, seed + 7, 3.5, wobble(seed + 8) > 0.5 ? 1 : -1);
-      pieces.push(<ellipse key="olive" cx={olive.x} cy={olive.y} rx={3.3} ry={2.8} fill="none" stroke={OLIVE} strokeWidth={1.9} transform={"rotate(" + olive.angle + " " + olive.x + " " + olive.y + ")"} />);
-    }
-    if (wobble(seed + 9) > 0.55) pieces.push(renderMushroom(toppingSpot(index, sliceDegrees, seed + 10, 5, -firstSide), "mush"));
-    if (wobble(seed + 11) > 0.4) {
-      const basil = toppingSpot(index, sliceDegrees, seed + 12, 5, firstSide);
+    const big = 8 + (wobble(seed + 1) - 0.5) * 1.6;
+    const small = 7 + (wobble(seed + 4) - 0.5) * 1.6;
+    pieces.push(renderPepperoni(toppingSpot(index, sliceDegrees, seed + 2, big, side, 64), big, "pep-a"));
+    pieces.push(renderPepperoni(toppingSpot(index, sliceDegrees, seed + 5, small, -side, 42), small, "pep-b"));
+    const olive = toppingSpot(index, sliceDegrees, seed + 7, 3.5, side, 36);
+    pieces.push(<ellipse key="olive" cx={olive.x} cy={olive.y} rx={3.3} ry={2.9} fill="none" stroke={OLIVE} strokeWidth={1.9} />);
+    if (index % 3 === 1) pieces.push(renderMushroom(toppingSpot(index, sliceDegrees, seed + 10, 5, -side, 71), "mush"));
+    if (index % 2 === 0) {
+      const basil = toppingSpot(index, sliceDegrees, seed + 12, 5, -side, 72);
       pieces.push(
         <g key="basil" transform={"rotate(" + basil.angle + " " + basil.x + " " + basil.y + ")"}>
           <ellipse cx={basil.x} cy={basil.y} rx={5.5} ry={2.5} fill={BASIL} />
@@ -215,7 +225,7 @@ export function PizzaWheelView(props) {
       </g>
     );
   }
-  // The peg on the crust at every cut, that bends the big cutter as it passes.
+  // The peg on the crust at every cut, that bends the server as it passes.
   function renderPegCB(slice, index) {
     const peg = polar(90, index * sliceDegrees); // (dailyBonusPresenter's PEG_TO_CUTTER uses this radius)
     return (
@@ -235,8 +245,16 @@ export function PizzaWheelView(props) {
     const active = index === props.activeIndex && (props.spinning || props.landed);
     if (active) look = "border-ink bg-ink text-mustard";
     const cutDone = ((index % (props.slices.length / 2)) + 1) * CUT_STAGGER_S + CUT_S * 0.5;
+    const lift = props.lift || 0;
+    const lifted = lift > 0 && index === props.activeIndex;
+    let place = "rotate(" + (index + 0.5) * sliceDegrees + "deg)";
+    if (lifted) place += " translateY(" + -lift * LIFT_PERCENT + "%) scale(" + (1 + LIFT_GROW * lift) + ")";
     return (
-      <div key={"tag-" + index} className="pointer-events-none absolute inset-0" style={{ transform: "rotate(" + (index + 0.5) * sliceDegrees + "deg)" }}>
+      <div
+        key={"tag-" + index}
+        className="pointer-events-none absolute inset-0"
+        style={{ transform: place, opacity: lift > 0 && !lifted ? 1 - 0.55 * lift : 1, zIndex: lifted ? 1 : undefined }}
+      >
         <span
           className={
             "absolute left-1/2 top-[13%] -translate-x-1/2 border-2 px-[2px] py-1 text-[11px] font-black tracking-wider shadow-[1px_1px_0_rgba(0,0,0,0.35)] " +
@@ -257,55 +275,112 @@ export function PizzaWheelView(props) {
   }
 
   const halfCuts = Array.from({ length: props.slices.length / 2 });
+  // ----- The prize slice being lifted out (props.lift from 0 to 1) -----------
+  const lift = props.lift || 0;
+  const liftIndex = props.activeIndex;
+  const liftMiddle = (liftIndex + 0.5) * sliceDegrees;
+  const liftMove = polar(lift * LIFT_UNITS, liftMiddle);
+  const liftCentre = polar(55, liftMiddle);
+  const liftScale = 1 + LIFT_GROW * lift;
+  const sliceStart = polar(101, liftIndex * sliceDegrees);
+  const sliceEnd = polar(101, (liftIndex + 1) * sliceDegrees);
+  const wedge = "M0 0 L" + sliceStart.x + " " + sliceStart.y + " A101 101 0 0 1 " + sliceEnd.x + " " + sliceEnd.y + " Z";
+  const liftTransform =
+    "translate(" + liftMove.x + " " + liftMove.y + ") translate(" + liftCentre.x + " " + liftCentre.y + ") scale(" + liftScale + ") translate(" + -liftCentre.x + " " + -liftCentre.y + ")";
+  // Stretchy cheese between the slice and the pizza: from points along both
+  // cuts to where those points are now on the lifted slice. They thin out
+  // and snap near the end.
+  function renderStringCB(spot, k) {
+    const from = polar(spot.radius, liftIndex * sliceDegrees + spot.side * sliceDegrees);
+    const to = { x: from.x + liftMove.x, y: from.y + liftMove.y };
+    const snap = Math.max(0, Math.min(1, (lift - 0.75) / 0.2));
+    return (
+      <line
+        key={"string-" + k}
+        x1={from.x}
+        y1={from.y}
+        x2={to.x - (to.x - from.x) * snap * 0.5}
+        y2={to.y - (to.y - from.y) * snap * 0.5}
+        stroke={CHEESE_LIGHT}
+        strokeWidth={Math.max(0.5, 2.4 * (1 - lift))}
+        strokeLinecap="round"
+        opacity={1 - snap}
+      />
+    );
+  }
+  function renderPizza(withCuts) {
+    return (
+      <>
+        <polygon points={CRUST_EDGE} fill={CRUST} stroke="#111111" strokeWidth={2.5} strokeLinejoin="round" />
+        <polygon points={CRUST_INNER} fill={CRUST_LIGHT} />
+        {Array.from({ length: 33 }).map(renderToastCB)}
+        <polygon points={SAUCE_EDGE} fill={SAUCE} />
+        <polygon points={CHEESE_EDGE} fill={CHEESE} />
+        {Array.from({ length: 22 }).map(renderPatchCB)}
+        {props.slices.map(renderToppingsCB)}
+        {withCuts && (props.slicing ? halfCuts.map(renderSliceCutCB) : props.slices.map(renderCutCB))}
+        {withCuts && props.slices.map(renderPegCB)}
+      </>
+    );
+  }
+
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[19rem]">
       {/* the shadow: never turns, so it stays put */}
       <div className="absolute inset-[1%] translate-x-[6px] translate-y-[6px] rounded-full bg-ink" />
       {/* the pizza: the only part that turns */}
       <div className="absolute inset-0" style={{ transform: "rotate(" + props.angle + "deg)" }} aria-hidden="true">
-        <svg viewBox="-101 -101 202 202" className="h-full w-full">
-          <polygon points={CRUST_EDGE} fill={CRUST} stroke="#111111" strokeWidth={2.5} strokeLinejoin="round" />
-          <polygon points={CRUST_INNER} fill={CRUST_LIGHT} />
-          {Array.from({ length: 33 }).map(renderToastCB)}
-          <polygon points={SAUCE_EDGE} fill={SAUCE} />
-          <polygon points={CHEESE_EDGE} fill={CHEESE} />
-          {Array.from({ length: 22 }).map(renderPatchCB)}
-          {props.slices.map(renderToppingsCB)}
-          {props.slicing ? halfCuts.map(renderSliceCutCB) : props.slices.map(renderCutCB)}
-          {props.slices.map(renderPegCB)}
+        <svg viewBox="-101 -101 202 202" className="h-full w-full overflow-visible">
+          <defs>
+            <clipPath id="prize-slice">
+              <path d={wedge} />
+            </clipPath>
+            <filter id="slice-shadow" x="-50%" y="-50%" width="200%" height="200%">
+              <feDropShadow dx={2} dy={4} stdDeviation={0} floodColor="#111111" floodOpacity={0.9} />
+            </filter>
+          </defs>
+          {renderPizza(true)}
+          {lift > 0 && (
+            <>
+              {/* the rest of the pizza steps back, and the slice leaves a hole */}
+              <circle r={99} fill="#111111" opacity={0.32 * lift} />
+              <path d={wedge} fill="#2b1a0e" opacity={Math.min(1, lift * 4) * 0.9} />
+              {SPOTS.map(renderStringCB)}
+              <g transform={liftTransform} filter="url(#slice-shadow)">
+                <g clipPath="url(#prize-slice)">{renderPizza(false)}</g>
+                <path d={wedge} fill="none" stroke="#111111" strokeWidth={1.6} strokeLinejoin="round" clipPath="url(#prize-slice)" />
+              </g>
+            </>
+          )}
         </svg>
         {props.slices.map(renderTagCB)}
       </div>
-      {/* the pizza cutter: hangs over the top, its blade resting on the crust.
-          The pegs bend it as they pass, and the blade rolls as the pizza turns.
-          After slicing, it drops into place. */}
-      <div
-        className="pointer-events-none absolute inset-0 z-20"
-        style={{ animation: props.slicing ? "pizza-cutter-drop 0.45s ease-out " + (slicingMs(props.slices.length) - 150) / 1000 + "s both" : undefined }}
-      >
-        <svg
-          viewBox="0 0 40 64"
-          className="absolute -top-[14.5%] left-1/2 -ml-[6%] h-[21%] w-[12%] drop-shadow-[2px_2px_0_var(--color-ink)]"
-          style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
-          aria-hidden="true"
+      {/* the pizza server: hangs over the top, its tip resting on the crust.
+          The pegs bend it as they pass. After the spin it lifts the prize
+          slice out. After the slicing at the start, it drops into place. */}
+      <div className="pointer-events-none absolute inset-0 z-20" style={{ transform: "translateY(" + -lift * LIFT_PERCENT + "%)" }}>
+        <div
+          className="absolute inset-0"
+          style={{ animation: props.slicing ? "pizza-cutter-drop 0.45s ease-out " + (slicingMs(props.slices.length) - 150) / 1000 + "s both" : undefined }}
         >
-          {/* wooden handle with two rivets */}
-          <rect x={14} y={0} width={12} height={24} rx={4} fill="#c98d55" stroke="#111111" strokeWidth={2} />
-          <path d="M17 3 V21" stroke="#e2ad74" strokeWidth={1.5} />
-          <circle cx={20} cy={7} r={1.3} fill="#111111" />
-          <circle cx={20} cy={18} r={1.3} fill="#111111" />
-          {/* the metal arm down to the blade */}
-          <path d="M17.5 23 H22.5 V46 H17.5 Z" fill="#bdbdbd" stroke="#111111" strokeWidth={2} />
-          {/* the round blade: it rolls along the crust */}
-          <circle cx={20} cy={46} r={15} fill="#e6e6e6" stroke="#111111" strokeWidth={2.5} />
-          <circle cx={20} cy={46} r={11} fill="#f7f7f7" stroke="#b5b5b5" strokeWidth={1} />
-          <g transform={"rotate(" + props.angle * BLADE_ROLL + " 20 46)"}>
-            <path d="M20 37 V55 M11 46 H29" stroke="#b5b5b5" strokeWidth={1.6} />
-            <path d="M14 40 A9 9 0 0 1 26 40" fill="none" stroke="#ffffff" strokeWidth={2} />
-          </g>
-          <circle cx={20} cy={46} r={3.2} fill="#111111" />
-          <circle cx={19} cy={45} r={1} fill="#ffffff" opacity={0.7} />
-        </svg>
+          <svg
+            viewBox="0 0 40 64"
+            className="absolute -top-[14.5%] left-1/2 -ml-[6%] h-[21%] w-[12%] drop-shadow-[2px_2px_0_var(--color-ink)]"
+            style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
+            aria-hidden="true"
+          >
+            {/* wooden handle with two rivets */}
+            <rect x={15} y={0} width={10} height={22} rx={3.5} fill="#c98d55" stroke="#111111" strokeWidth={2} />
+            <path d="M17.5 3 V19" stroke="#e2ad74" strokeWidth={1.4} />
+            <circle cx={20} cy={6} r={1.2} fill="#111111" />
+            <circle cx={20} cy={16} r={1.2} fill="#111111" />
+            {/* the steel neck and the triangle blade, tip down on the crust */}
+            <path d="M18 21 H22 V26 H18 Z" fill="#bdbdbd" stroke="#111111" strokeWidth={1.6} />
+            <path d="M5 25 H35 Q36 25 35.4 26.6 L21.2 60.6 Q20 63 18.8 60.6 L4.6 26.6 Q4 25 5 25 Z" fill="#dedede" stroke="#111111" strokeWidth={2.2} strokeLinejoin="round" />
+            <path d="M9 28.5 L19 52" stroke="#ffffff" strokeWidth={2} strokeLinecap="round" opacity={0.85} />
+            <path d="M31 28.5 L24 45" stroke="#a9a9a9" strokeWidth={1.2} strokeLinecap="round" />
+          </svg>
+        </div>
       </div>
       {/* the centre: a SPIN button like the little "pizza saver" in a delivery box */}
       <button

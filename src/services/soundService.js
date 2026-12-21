@@ -61,6 +61,12 @@ export function playSlice() {
   tone(180, 60, "triangle", 0.04);
   buzz(8);
 }
+// The pizza server lifting the prize slice out: a quick rising pop.
+export function playLiftSlice() {
+  tone(330, 90, "triangle", 0.06);
+  tone(495, 110, "triangle", 0.05, 70);
+  buzz(12);
+}
 export function playCrunch() {
   noise(90, 0.25);
   buzz(15);
