@@ -3,16 +3,16 @@
 // The daily spin, drawn as a real pizza on a wooden board: golden crust with
 // toasted spots, tomato sauce, melted cheese, and pepperoni, olives and basil
 // on every slice. The pizza (with its toppings and labels) is the only thing
-// that turns; the board, its shadow and the pizza server on top stay put.
+// that turns; the board, its shadow and the pizza cutter on top stay put.
 // The PRESENTER runs the spin and passes a new angle every frame.
 // Each slice carries a small tag with its prize:
 //   red text = a slice that hurts, gold tag = the jackpot,
-//   black tag = the slice under the server right now.
+//   black tag = the slice under the cutter right now.
 // Props:
 //   slices       -> [{ label, mood: "help" | "hurt" | "blank", jackpot }] clockwise from the top
 //   angle        -> how far the pizza is turned, in degrees
-//   pointerTilt  -> how far the server is bent by a peg, in degrees
-//   activeIndex  -> the slice under the server right now
+//   pointerTilt  -> how far the pizza cutter is bent by a peg, in degrees
+//   activeIndex  -> the slice under the cutter right now
 //   spinning     -> the pizza is turning
 //   landed       -> the draw is over (the result is showing)
 //   justLanded   -> it stopped a moment ago (the tag blinks)
@@ -30,6 +30,9 @@ const PEPPERONI = "#b3362a";
 const PEPPERONI_DARK = "#86251c";
 const BASIL = "#3d7a38";
 const OLIVE = "#2a2a2a";
+// The cutter's blade rolls on the crust: it turns this many times faster than
+// the pizza (crust radius / blade radius, kept low so it doesn't flicker).
+const BLADE_ROLL = -3;
 const CUT = "#8a5626";
 
 // A point "radius" away from the centre at "degrees" (0 = up, clockwise).
@@ -85,15 +88,15 @@ export function PizzaWheelView(props) {
     );
   }
   // A cut between two slices: a dark groove with a light edge, and a peg on
-  // the crust that bends the server as it passes.
+  // the crust that bends the cutter as it passes.
   function renderCutCB(slice, index) {
     const end = polar(87, index * sliceDegrees);
-    const peg = polar(90, index * sliceDegrees); // (dailyBonusPresenter's PEG_TO_SERVER uses this radius)
+    const peg = polar(90, index * sliceDegrees); // (dailyBonusPresenter's PEG_TO_CUTTER uses this radius)
     return (
       <g key={"cut-" + index}>
         <line x1={0} y1={0} x2={end.x} y2={end.y} stroke={CUT} strokeWidth={1.8} opacity={0.85} />
         <line x1={0.8} y1={0} x2={end.x + 0.8} y2={end.y} stroke={CHEESE_LIGHT} strokeWidth={0.6} opacity={0.9} />
-        {/* the peg the pizza server catches on */}
+        {/* the peg the pizza cutter catches on */}
         <circle cx={peg.x} cy={peg.y} r={2.6} fill="#111111" />
         <circle cx={peg.x - 0.7} cy={peg.y - 0.7} r={0.8} fill="#ffffff" opacity={0.6} />
       </g>
@@ -144,16 +147,30 @@ export function PizzaWheelView(props) {
         </svg>
         {props.slices.map(renderTagCB)}
       </div>
-      {/* the pizza server: hangs over the top; the pegs bend it as they pass */}
+      {/* the pizza cutter: hangs over the top, its blade resting on the crust.
+          The pegs bend it as they pass, and the blade rolls as the pizza turns. */}
       <svg
         viewBox="0 0 40 64"
         className="absolute -top-[8%] left-1/2 z-20 -ml-[6%] h-[21%] w-[12%] drop-shadow-[2px_2px_0_var(--color-ink)]"
         style={{ transform: "rotate(" + props.pointerTilt + "deg)", transformOrigin: "50% 15%" }}
         aria-hidden="true"
       >
-        <rect x={15} y={0} width={10} height={20} rx={3} fill="#111111" />
-        <path d="M6 20 H34 L22 62 Q20 64 18 62 Z" fill="#dcdcdc" stroke="#111111" strokeWidth={2.5} strokeLinejoin="round" />
-        <path d="M12 24 L20 54" stroke="#ffffff" strokeWidth={2} opacity={0.8} />
+        {/* wooden handle with two rivets */}
+        <rect x={14} y={0} width={12} height={24} rx={4} fill="#c98d55" stroke="#111111" strokeWidth={2} />
+        <path d="M17 3 V21" stroke="#e2ad74" strokeWidth={1.5} />
+        <circle cx={20} cy={7} r={1.3} fill="#111111" />
+        <circle cx={20} cy={18} r={1.3} fill="#111111" />
+        {/* the metal arm down to the blade */}
+        <path d="M17.5 23 H22.5 V46 H17.5 Z" fill="#bdbdbd" stroke="#111111" strokeWidth={2} />
+        {/* the round blade: it rolls along the crust */}
+        <circle cx={20} cy={46} r={15} fill="#e6e6e6" stroke="#111111" strokeWidth={2.5} />
+        <circle cx={20} cy={46} r={11} fill="#f7f7f7" stroke="#b5b5b5" strokeWidth={1} />
+        <g transform={"rotate(" + props.angle * BLADE_ROLL + " 20 46)"}>
+          <path d="M20 37 V55 M11 46 H29" stroke="#b5b5b5" strokeWidth={1.6} />
+          <path d="M14 40 A9 9 0 0 1 26 40" fill="none" stroke="#ffffff" strokeWidth={2} />
+        </g>
+        <circle cx={20} cy={46} r={3.2} fill="#111111" />
+        <circle cx={19} cy={45} r={1} fill="#ffffff" opacity={0.7} />
       </svg>
       {/* the centre: a SPIN button like the little "pizza saver" in a delivery box */}
       <button
