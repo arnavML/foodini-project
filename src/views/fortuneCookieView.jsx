@@ -2,13 +2,14 @@
 // -----------------------------------------------------------------------------
 // Mystery tile show: the FORTUNE COOKIE. Tap it again and again: every tap
 // knocks it (it squashes and crumbs fly off) and a jagged crack spreads a bit
-// further over its face, with small cracks branching off. The last tap
-// breaks it: the two pieces fall apart along the crack and the paper slip
-// with your fortune comes out.
-// Drawn as an SVG, the way a real one looks from three-quarters: a big,
-// round front wing, the fold running diagonally down its right side, and
-// the back wing behind it, with a gap between the two at the bottom right.
-// Pale golden dough with little pores, a slightly darker baked rim.
+// further down from the top of the dome. The last tap breaks it: the two
+// halves fall apart along the crack and the paper slip with your fortune
+// comes out.
+// Drawn as an SVG, seen from the front, in the app's own style (like the
+// pizza wheel): flat golden colours, a black outline and a hard black shadow,
+// no blur. The outline was traced from a photo of a real fortune cookie: a
+// round dome with the fold pushed up into the middle, so the two bottom
+// ends are pointed. The right wing's inside shows below the crease.
 // Everything here is display only.
 // Props:
 //   taps        -> how many times it has been tapped
@@ -24,30 +25,31 @@ const SAYING = {
   blank: "Silence is also an answer.",
 };
 
-// viewBox 0 0 240 240. The front wing: round on the left, the fold on the right.
-const FRONT =
-  "M 102 22 C 58 16, 18 50, 12 100 C 7 146, 30 186, 80 206 " +
-  "C 114 220, 150 225, 178 223 C 172 190, 152 130, 122 62 C 115 46, 109 33, 102 22 Z";
-// The fold: the front wing's right edge, from the top down to its tip.
-const FOLD = "M 102 22 C 109 33, 115 46, 122 62 C 152 130, 172 190, 178 223";
-// The back wing, behind: from the top of the fold out to the right tip and
-// back in along its lower edge, which meets the fold (the gap is below it).
-const BACK =
-  "M 102 22 C 150 16, 200 58, 222 108 C 233 134, 236 152, 231 160 " +
-  "C 210 168, 186 164, 166 156 C 150 122, 130 70, 102 22 Z";
+// viewBox 0 0 240 240. The cookie's outline (traced from a photo).
+const OUTLINE =
+  "M108.1 25.6C114.1 24.5 111.2 25.3 114.8 25.7C118.4 26.1 125.6 27.0 129.9 27.8C134.2 28.6 137.0 29.4 140.7 30.6C144.4 31.7 148.5 33.2 152.1 34.7C155.7 36.2 158.9 37.7 162.2 39.5C165.5 41.3 168.8 43.3 171.9 45.4C175.0 47.5 178.0 49.6 181.0 52.1C184.0 54.6 186.1 56.0 190.0 60.2C193.8 64.4 200.7 72.8 204.1 77.3C207.4 81.8 208.2 83.7 210.1 87.0C211.9 90.4 213.1 92.4 215.1 97.5C217.1 102.5 220.5 112.0 222.0 117.3C223.5 122.6 223.5 125.4 223.9 129.4C224.3 133.4 224.6 135.1 224.4 141.1C224.1 147.2 224.0 157.7 222.4 165.7C220.9 173.6 217.4 183.3 215.2 188.8C213.1 194.4 211.3 196.3 209.5 199.0C207.8 201.7 206.2 203.5 204.8 205.0C203.3 206.4 202.3 207.0 201.0 207.6C199.6 208.1 196.8 208.1 196.8 208.1C196.8 208.1 192.5 207.0 189.0 205.3C185.4 203.6 180.8 201.4 175.7 198.0C170.5 194.6 163.0 189.0 158.0 185.0C153.1 180.9 149.3 176.8 145.9 173.6C142.6 170.3 140.2 167.9 138.0 165.3C135.7 162.8 135.1 161.9 132.7 158.3C130.3 154.6 126.2 148.2 123.7 143.5C121.1 138.8 119.1 133.1 117.4 130.1C115.8 127.0 114.8 126.4 113.6 125.3C112.4 124.2 111.3 123.6 110.2 123.4C109.2 123.2 107.6 123.9 107.6 123.9C107.6 123.9 106.5 125.3 106.3 126.6C106.1 127.8 106.4 128.6 106.5 131.4C106.6 134.2 106.9 139.1 106.9 143.2C106.8 147.2 106.6 151.1 106.2 155.6C105.7 160.1 105.0 166.1 104.2 170.4C103.3 174.7 102.9 177.0 101.2 181.4C99.5 185.8 96.8 191.6 93.9 196.7C91.0 201.8 86.6 208.1 83.8 211.9C81.0 215.7 79.0 218.0 77.3 219.6C75.6 221.3 74.9 221.3 73.8 221.8C72.8 222.3 71.1 222.5 71.1 222.5C71.1 222.5 69.1 222.5 67.8 222.1C66.4 221.7 66.1 222.2 62.7 220.0C59.3 217.7 51.5 211.8 47.5 208.8C43.5 205.7 41.8 204.7 38.7 201.5C35.6 198.3 31.7 193.4 29.0 189.5C26.3 185.7 24.4 182.2 22.6 178.4C20.8 174.6 19.3 170.8 18.2 166.7C17.0 162.5 16.1 157.8 15.6 153.4C15.0 149.0 14.9 145.6 15.0 140.5C15.1 135.3 15.2 132.0 16.3 122.7C17.3 113.4 19.8 93.1 21.4 84.7C23.1 76.2 24.1 76.2 26.3 71.9C28.5 67.6 32.0 62.3 34.6 58.9C37.2 55.5 39.5 53.5 41.9 51.3C44.3 49.1 44.8 48.1 48.9 45.6C53.0 43.2 61.5 38.9 66.4 36.6C71.3 34.4 71.6 34.1 78.5 32.3C85.4 30.5 102.0 26.7 108.1 25.6Z";
+// The right wing's inside, below the crease, and the left wing's inner side
+// along the notch (both in the shade).
+const INSIDE =
+  "M106 122 C140 115 190 123 226 146 L224 150 222 169 215 190 206 205 198 209 L176 199 161 188 149 176 137 164 126 148 117 128 Z";
+const LEFT_SIDE = "M106 122 C99 145 95 172 86 197 L77 220 93 199 101 182 104 175 106 157 Z";
+// The crease where the right wing folds in, and the deepest shade of the hollow.
+const CREASE = "M110 124 C134 117 162 117 192 124";
+// Colours: the same crust colours as the pizza wheel.
+const DOUGH = "#f4c64e";
+const SHADE = "#df9f36";
+const DEEP = "#c98a4c";
+const INK = "#111111";
 
-// The main crack, across the front wing from its top edge down to its bottom.
+// The main crack, from the top of the dome down to the notch.
 const MAIN = [
-  [50, 8],
-  [57, 31],
-  [50, 55],
-  [64, 80],
-  [56, 104],
-  [73, 130],
-  [66, 154],
-  [86, 178],
-  [92, 200],
-  [108, 232],
+  [116, 18],
+  [110, 38],
+  [119, 55],
+  [111, 73],
+  [120, 92],
+  [110, 108],
+  [108, 125],
 ];
 function points(list) {
   return list
@@ -58,41 +60,22 @@ function points(list) {
 }
 // Which cracks show after how many taps (1 = after the first tap...).
 const CRACKS = [
-  { from: 1, main: true, d: "M " + points(MAIN.slice(0, 4)) },
-  { from: 1, d: "M 57 31 L 70 36 L 78 33" },
-  { from: 2, main: true, d: "M " + points(MAIN.slice(3, 6)) },
-  { from: 2, d: "M 64 80 L 79 78 L 88 84 L 99 81" },
-  { from: 2, d: "M 50 55 L 39 60" },
-  { from: 3, main: true, d: "M " + points(MAIN.slice(5, 8)) },
-  { from: 3, d: "M 73 130 L 88 135 L 97 130 L 110 136" },
-  { from: 3, d: "M 56 104 L 43 110 L 35 106" },
-  { from: 4, main: true, d: "M " + points(MAIN.slice(7)) },
-  { from: 4, d: "M 86 178 L 101 176 L 110 182" },
-  { from: 4, d: "M 99 81 L 106 90" },
-  { from: 4, d: "M 66 154 L 52 160 L 46 156" },
+  { from: 1, main: true, d: "M " + points(MAIN.slice(0, 3)) },
+  { from: 1, d: "M 110 38 L 96 41 L 88 37" },
+  { from: 2, main: true, d: "M " + points(MAIN.slice(2, 4)) },
+  { from: 2, d: "M 119 55 L 135 59 L 147 53" },
+  { from: 3, main: true, d: "M " + points(MAIN.slice(3, 6)) },
+  { from: 3, d: "M 111 73 L 94 78 L 82 73" },
+  { from: 3, d: "M 120 92 L 137 98 L 150 94 L 160 102" },
+  { from: 4, main: true, d: "M " + points(MAIN.slice(5)) },
+  { from: 4, d: "M 110 108 L 95 112 L 86 108" },
+  { from: 4, d: "M 147 53 L 156 60" },
 ];
-// The two pieces: everything left / right of the main crack.
-const LEFT_PIECE = "M -20 -20 L 50 -20 L " + points(MAIN) + " L 108 260 L -20 260 Z";
-const RIGHT_PIECE = "M 260 -20 L 50 -20 L " + points(MAIN) + " L 108 260 L 260 260 Z";
-
-// Pores in the dough, fixed (the same every time). Spread with the golden
-// angle; the front wing's clip keeps only the ones on it.
-function makePores(count, centerX, centerY, spreadX, spreadY, seed) {
-  const list = [];
-  for (let i = 0; i < count; i++) {
-    const angle = i * 2.39996 + seed;
-    const radius = Math.sqrt((i + 0.5) / count);
-    list.push({
-      x: centerX + Math.cos(angle) * radius * spreadX + Math.sin(i * 12.7 + seed) * 5,
-      y: centerY + Math.sin(angle) * radius * spreadY + Math.cos(i * 7.3 + seed) * 5,
-      rx: 1.2 + ((i * 7 + seed * 10) % 10) / 6,
-      ry: 0.8 + ((i * 3) % 5) / 6,
-    });
-  }
-  return list;
-}
-const FRONT_PORES = makePores(46, 88, 122, 80, 100, 0.3);
-const BACK_PORES = makePores(16, 186, 100, 40, 55, 1.7);
+// The two halves: left / right of the main crack, then down through the
+// middle of the notch (which is empty).
+const SPLIT = points(MAIN) + " L 112 140 L 118 165 L 125 200 L 130 260";
+const LEFT_PIECE = "M -20 -20 L 116 -20 L " + SPLIT + " L -20 260 Z";
+const RIGHT_PIECE = "M 260 -20 L 116 -20 L " + SPLIT + " L 260 260 Z";
 
 // Crumbs that fly off a tap: the same pattern per tap number, more on the break.
 function crumbsFor(tap, count) {
@@ -128,14 +111,14 @@ export function FortuneCookieView(props) {
     const draw = fresh ? { animation: "cookie-crack 0.22s ease-out both" } : undefined;
     return (
       <g key={index}>
-        {/* the lit lower edge of the crack, then the dark gap */}
-        <path d={crack.d} pathLength="1" fill="none" stroke="#fff4c8" strokeWidth="2.2" strokeLinejoin="round" transform="translate(0.8 1)" style={draw} />
+        {/* the lit lower edge of the crack, then the black gap */}
+        <path d={crack.d} pathLength="1" fill="none" stroke="#fff3c4" strokeWidth="1.6" strokeLinejoin="round" transform="translate(0.9 1.1)" style={draw} />
         <path
           d={crack.d}
           pathLength="1"
           fill="none"
-          stroke="#8a5310"
-          strokeWidth={crack.main ? 2.4 : 1.5}
+          stroke={INK}
+          strokeWidth={crack.main ? 2.2 : 1.4}
           strokeLinejoin="round"
           strokeLinecap="round"
           style={draw}
@@ -143,70 +126,48 @@ export function FortuneCookieView(props) {
       </g>
     );
   }
-  function renderPoreCB(pore, index) {
-    return (
-      <g key={index}>
-        <ellipse cx={pore.x} cy={pore.y + 0.7} rx={pore.rx} ry={pore.ry} fill="#fff2b0" opacity="0.6" />
-        <ellipse cx={pore.x} cy={pore.y} rx={pore.rx} ry={pore.ry} fill="#d9a032" opacity="0.55" />
-      </g>
-    );
-  }
-  // The whole cookie (drawn once per piece, so it can break in two).
+  // The whole cookie (drawn once per half, so it can break in two).
   function cookieBody() {
     return (
       <>
-        {/* the back wing: in the shade of the fold, lighter at its far edge */}
-        <path d={BACK} fill="url(#cookie-back)" />
-        <g clipPath="url(#cookie-back-shape)">
-          {BACK_PORES.map(renderPoreCB)}
-          <path d={BACK} fill="none" stroke="#d99a2c" strokeWidth="7" opacity="0.45" />
-        </g>
-        <path d={BACK} fill="none" stroke="#a56a14" strokeWidth="1.6" strokeLinejoin="round" />
-        {/* the paper slip, peeking out of the gap between the wings */}
-        {!broken && (
-          <g transform="rotate(24 178 170)">
-            <rect x="168" y="163" width="52" height="12" fill="#fffdf6" stroke="#8a7a60" strokeWidth="1.2" />
-            <path d="M 176 169 H 212" stroke="#e8432e" strokeWidth="1.3" strokeDasharray="4 2.5" opacity="0.7" />
-          </g>
-        )}
-        {/* the front wing: pale golden, lit from the top left */}
-        <path d={FRONT} fill="url(#cookie-front)" />
-        <g clipPath="url(#cookie-front-shape)">
-          {FRONT_PORES.map(renderPoreCB)}
+        {/* hard black shadow, like the panels and buttons */}
+        <path d={OUTLINE} fill={INK} transform="translate(4 5)" />
+        <g clipPath="url(#cookie-shape)">
+          <path d={OUTLINE} fill={DOUGH} />
+          <path d={INSIDE} fill={SHADE} />
+          <path d={LEFT_SIDE} fill={SHADE} />
+          <ellipse cx="174" cy="166" rx="24" ry="9" transform="rotate(36 174 166)" fill={DEEP} />
           {/* the baked rim, a little darker, inside the edge */}
-          <path d={FRONT} fill="none" stroke="#dca136" strokeWidth="9" opacity="0.45" />
-          {/* the fold bends away from the light */}
-          <path d={FOLD} fill="none" stroke="#e3a93a" strokeWidth="16" opacity="0.35" filter="url(#cookie-soft)" />
-          <ellipse cx="62" cy="78" rx="34" ry="46" fill="#fffbe0" opacity="0.4" filter="url(#cookie-soft)" />
+          <path d={OUTLINE} fill="none" stroke={SHADE} strokeWidth="9" opacity="0.7" />
+          {cracks()}
         </g>
-        <path d={FOLD} fill="none" stroke="#fff3c4" strokeWidth="1.6" transform="translate(-1.5 0)" />
-        <path d={FRONT} fill="none" stroke="#a56a14" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* shine on the dome */}
+        <path d="M50 70 Q70 46 104 40" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
+        <path d="M42 92 Q44 84 47 79" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
+        <path d={CREASE} fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
+        <path d={OUTLINE} fill="none" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
       </>
     );
   }
-  // The cracks stay on the front wing.
   function cracks() {
-    return <g clipPath="url(#cookie-front-shape)">{CRACKS.map(renderCrackCB)}</g>;
+    return CRACKS.map(renderCrackCB);
   }
   function pieceStyle(side) {
-    const shift = side === "left" ? "translate(-34px, 14px) rotate(-16deg)" : "translate(30px, 8px) rotate(12deg)";
+    const shift = side === "left" ? "translate(-20px, 10px) rotate(-12deg)" : "translate(20px, 8px) rotate(10deg)";
     return {
       transform: broken ? shift : "none",
-      transformOrigin: "100px 220px",
+      transformOrigin: "115px 215px",
       transition: "transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1)",
     };
   }
   function renderPiece(side) {
     return (
       <g style={pieceStyle(side)}>
-        <g clipPath={"url(#cookie-" + side + ")"}>
-          {cookieBody()}
-          {cracks()}
-        </g>
-        {/* the broken edge, inside the front wing */}
+        <g clipPath={"url(#cookie-" + side + ")"}>{cookieBody()}</g>
+        {/* the broken edge, inside the cookie */}
         {broken && (
-          <g clipPath="url(#cookie-front-shape)">
-            <path d={"M " + points(MAIN)} fill="none" stroke="#a56a14" strokeWidth="2.2" strokeLinejoin="round" />
+          <g clipPath="url(#cookie-shape)">
+            <path d={"M " + points(MAIN)} fill="none" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
           </g>
         )}
       </g>
@@ -216,7 +177,7 @@ export function FortuneCookieView(props) {
     return (
       <span
         key={crumb.key}
-        className="pointer-events-none absolute left-[40%] top-[45%] rounded-[2px] bg-[#f0c45a] shadow-[0.5px_0.5px_0_#b07a1c]"
+        className="pointer-events-none absolute left-[40%] top-[45%] rounded-[2px] border border-ink bg-[#f4c64e]"
         style={{
           width: crumb.size,
           height: crumb.size * 0.8,
@@ -239,8 +200,6 @@ export function FortuneCookieView(props) {
         disabled={!props.canTap || broken}
         aria-label="Tap the fortune cookie"
       >
-        {/* its shadow on the table: it doesn't squash */}
-        <span className="absolute bottom-0 left-1/2 h-5 w-44 -translate-x-1/2 rounded-[50%] bg-ink/20 blur-[4px]" />
         <span
           key={props.taps}
           className="absolute inset-0 block"
@@ -252,25 +211,8 @@ export function FortuneCookieView(props) {
         >
           <svg viewBox="0 0 240 240" className="h-full w-full overflow-visible" aria-hidden="true">
             <defs>
-              <radialGradient id="cookie-front" cx="35%" cy="32%" r="80%">
-                <stop offset="0" stopColor="#ffe48a" />
-                <stop offset="0.5" stopColor="#fbd162" />
-                <stop offset="0.85" stopColor="#f2bb45" />
-                <stop offset="1" stopColor="#e3a634" />
-              </radialGradient>
-              <linearGradient id="cookie-back" x1="0" x2="1" y1="0.2" y2="0">
-                <stop offset="0" stopColor="#e9a83a" />
-                <stop offset="0.5" stopColor="#f7c552" />
-                <stop offset="1" stopColor="#fcd56c" />
-              </linearGradient>
-              <filter id="cookie-soft" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="6" />
-              </filter>
-              <clipPath id="cookie-front-shape">
-                <path d={FRONT} />
-              </clipPath>
-              <clipPath id="cookie-back-shape">
-                <path d={BACK} />
+              <clipPath id="cookie-shape">
+                <path d={OUTLINE} />
               </clipPath>
               <clipPath id="cookie-left">
                 <path d={LEFT_PIECE} />
@@ -288,7 +230,6 @@ export function FortuneCookieView(props) {
               <>
                 {/* whole: drawn once, so no seam shows along the crack */}
                 {cookieBody()}
-                {cracks()}
               </>
             )}
           </svg>
