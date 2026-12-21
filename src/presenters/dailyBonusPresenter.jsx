@@ -2,8 +2,9 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the daily bonus on the daily board. Two ways to win (or lose)
 // a prize from SPIN_REWARDS in gameRules.js:
-//   the pizza wheel  - once a day (twice with a 3-day streak), from the bar
-//                      above the cards (PizzaWheelView)
+//   the pizza wheel  - once a day (twice with a 3-day streak), from the
+//                      pizza button in the corner of the board, next to the
+//                      money (DailyPizzaView, which also shows the streak)
 //   the mystery tile - one ordinary-looking card hides a bonus; flip it and
 //                      it opens as a scratch card (ScratchCardView) or a
 //                      fortune cookie (FortuneCookieView)
@@ -11,16 +12,19 @@
 // the moment the player commits (spin / first scratch / last tap); the shows
 // only differ in how they reveal it. This presenter keeps the UI state of the
 // show (open or not, the wheel's angle, taps...), plays sounds through
-// soundService.js, and renders DailyBonusBarView + DailyBonusView.
+// soundService.js, and renders DailyPizzaView + DailyBonusView (with the
+// prize guide, PrizeGuideView, behind its ? button).
 // -----------------------------------------------------------------------------
 import { useState, useEffect, useRef } from "react";
 import { observer } from "mobx-react-lite";
-import { DailyBonusBarView } from "../views/dailyBonusBarView.jsx";
+import { DailyPizzaView } from "../views/dailyPizzaView.jsx";
+import { PrizeGuideView } from "../views/prizeGuideView.jsx";
 import { DailyBonusView } from "../views/dailyBonusView.jsx";
 import { PizzaWheelView, slicingMs } from "../views/pizzaWheelView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
 import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
+import { msUntilTomorrow } from "../model/dateUtils.js";
 import {
   playTick,
   playSlice,
@@ -170,19 +174,49 @@ function moodOf(reward) {
 function toSliceCB(reward) {
   return { label: reward.label, mood: moodOf(reward), jackpot: reward.id === "jackpot" };
 }
-function toRowCB(reward) {
-  return { id: reward.id, title: reward.title, text: reward.text, mood: moodOf(reward) };
+// The prize guide: money prizes share one tile (same effect, different
+// amounts); every other prize gets its own. Good ones first, then bad luck,
+// then the blank.
+function guideGroup(id, title, mood, moneyText) {
+  function sameMoodCB(reward) {
+    return moodOf(reward) === mood;
+  }
+  function isMoneyCB(reward) {
+    return reward.type === "money";
+  }
+  function notMoneyCB(reward) {
+    return reward.type !== "money";
+  }
+  function toLabelCB(reward) {
+    return { text: reward.label, jackpot: reward.id === "jackpot" };
+  }
+  function byAmountCB(a, b) {
+    return Math.abs(a.amount) - Math.abs(b.amount);
+  }
+  function toTileCB(reward) {
+    return { id: reward.id, labels: [toLabelCB(reward)], text: reward.text.replace("One card on the board, picked by lottery,", "A card, picked by lottery,"), mood };
+  }
+  const rewards = SPIN_REWARDS.filter(sameMoodCB);
+  const money = rewards.filter(isMoneyCB).sort(byAmountCB);
+  const tiles = money.length ? [{ id: id + "-money", labels: money.map(toLabelCB), text: moneyText, mood }] : [];
+  return { id, title, mood, prizes: tiles.concat(rewards.filter(notMoneyCB).map(toTileCB)) };
+}
+const GUIDE_GROUPS = [
+  guideGroup("help", "Good for you", "help", "Money added to today's budget."),
+  guideGroup("hurt", "Bad luck", "hurt", "Money taken from today's budget."),
+  guideGroup("blank", "Nothing", "blank", ""),
+];
+const GUIDE_INTRO =
+  "Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza for 2 spins a day.";
+// "5h 12m" / "12m" until the next day starts.
+function countdownText(ms) {
+  const minutes = Math.max(1, Math.ceil(ms / 60000));
+  const hours = Math.floor(minutes / 60);
+  return hours > 0 ? hours + "h " + (minutes % 60) + "m" : minutes + "m";
 }
 function toPrize(reward) {
   return reward ? { title: reward.title, text: reward.text, mood: moodOf(reward) } : null;
 }
-function countMood(mood) {
-  function sameMoodCB(reward) {
-    return moodOf(reward) === mood;
-  }
-  return SPIN_REWARDS.filter(sameMoodCB).length;
-}
-const ODDS_TEXT = countMood("help") + " help · " + countMood("hurt") + " hurt · " + countMood("blank") + " blank";
 function soundOnAtStart() {
   return window.localStorage.getItem(SOUND_KEY) !== "off";
 }
@@ -210,6 +244,9 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   // scratch card (a new key = a fresh card with new foil)
   const [cardKey, setCardKey] = useState(0);
   const [justLanded, setJustLanded] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false); // the prize guide (the ? button)
+  // The clock, for "new pizza in 5h 12m": ticks every 30 seconds.
+  const [now, setNow] = useState(Date.now);
 
   // The prize of the open show (the latest one, for the wheel).
   const latest = show === "mystery" ? model.mysteryReward : model.spinReward;
@@ -338,10 +375,17 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     [mysteryWaiting, model.devMysteryOpens], // (devMysteryOpens: the developer menu's "open it now")
   );
 
+  useEffect(function tickClockACB() {
+    const timer = window.setInterval(function tickACB() {
+      setNow(Date.now());
+    }, 30000);
+    return function stopClockACB() {
+      window.clearInterval(timer);
+    };
+  }, []);
+
   const rewards = model.spinRewards;
   const mysteryReward = model.mysteryReward;
-  const anything = model.canSpin || rewards.length > 0 || mysteryWaiting || mysteryReward;
-  if (!anything) return null; // game over with nothing drawn
 
   // ----- Event handlers ---------------------------------------------------------
   function resetRound() {
@@ -353,11 +397,13 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   }
   function openWheelACB() {
     resetRound();
+    setGuideOpen(false);
     setShow("wheel");
     if (model.canSpin) setSlicing(true); // a fresh pizza: slice it first
   }
   function openMysteryACB() {
     resetRound();
+    setGuideOpen(false);
     setShow("mystery");
   }
   function closeACB() {
@@ -369,7 +415,11 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     }
     setSpin(null);
     setSlicing(false);
+    setGuideOpen(false);
     setShow(null);
+  }
+  function toggleGuideACB() {
+    setGuideOpen(!guideOpen);
   }
   function toggleSoundACB() {
     window.localStorage.setItem(SOUND_KEY, soundOn ? "off" : "on");
@@ -432,7 +482,8 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
       else closeACB();
       return;
     }
-    if (show === "wheel") spinACB();
+    if (show === "wheel" && !model.canSpin) closeACB(); // nothing to spin: "Back to the game"
+    else if (show === "wheel") spinACB();
   }
 
   // ----- Props for the views ----------------------------------------------------
@@ -480,6 +531,15 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const extra = model.spinsAllowed > 1 ? " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus" : "";
   const spinsText = (model.spinsLeft === 1 ? "1 spin left" : model.spinsLeft + " spins left") + extra;
   const landed = round === "landed";
+  const baked = Math.min(model.streak, STREAK_FOR_EXTRA_SPIN);
+  let pizzaHelp = "Pizza wheel: " + (model.canSpin ? spinsText : "next pizza in " + countdownText(msUntilTomorrow(new Date(now)))) + ". ";
+  pizzaHelp +=
+    baked >= STREAK_FOR_EXTRA_SPIN
+      ? "Your streak baked the whole pizza: 2 spins a day."
+      : "Streak " + baked + "/" + STREAK_FOR_EXTRA_SPIN + ": win " + STREAK_FOR_EXTRA_SPIN + " days in a row for a 2nd spin.";
+  const nextText = countdownText(msUntilTomorrow(new Date(now)));
+  const today = all.map(toResultCB);
+  const guide = guideOpen ? <PrizeGuideView intro={GUIDE_INTRO} groups={GUIDE_GROUPS} onBack={toggleGuideACB} /> : null;
   const mysteryKind = model.mysteryTile ? model.mysteryTile.kind : "scratch";
 
   // The slice to light up: the one under the server while it spins, the prize
@@ -490,7 +550,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   if (show === "wheel") {
     view = (
       <DailyBonusView
-        kicker={model.canSpin || landed ? spinsText : "No spins left today"}
+        kicker={model.canSpin ? spinsText : "Next pizza in " + nextText}
         title="Pizza wheel"
         soundOn={soundOn}
         game={
@@ -510,11 +570,22 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         }
         result={landed ? toPrize(latest) : null}
         shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
-        actionText={landed ? (model.canSpin ? "Spin again (" + model.spinsLeft + " left)" : "Back to the game") : spin ? "Spinning" : slicing ? "Slicing…" : "Spin"}
-        actionDisabled={!landed && (Boolean(spin) || slicing || !model.canSpin)}
-        oddsText={ODDS_TEXT}
-        rows={SPIN_REWARDS.map(toRowCB)}
+        actionText={
+          landed || !model.canSpin
+            ? model.canSpin
+              ? "Spin again (" + model.spinsLeft + " left)"
+              : "Back to the game"
+            : spin
+              ? "Spinning"
+              : slicing
+                ? "Slicing…"
+                : "Spin"
+        }
+        actionDisabled={!landed && model.canSpin && (Boolean(spin) || slicing)}
+        guide={guide}
+        today={today}
         onAction={actionACB}
+        onToggleGuide={toggleGuideACB}
         onToggleSound={toggleSoundACB}
         onClose={closeACB}
       />
@@ -555,9 +626,10 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
         actionText={landed ? "Back to the game" : ""}
         actionDisabled={false}
-        oddsText={ODDS_TEXT}
-        rows={SPIN_REWARDS.map(toRowCB)}
+        guide={guide}
+        today={today}
         onAction={actionACB}
+        onToggleGuide={toggleGuideACB}
         onToggleSound={toggleSoundACB}
         onClose={closeACB}
       />
@@ -566,12 +638,13 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
 
   return (
     <>
-      <DailyBonusBarView
-        canSpin={model.canSpin}
-        spinsText={spinsText}
+      <DailyPizzaView
+        spinsLeft={model.canSpin ? model.spinsLeft : 0}
+        slices={STREAK_FOR_EXTRA_SPIN}
+        baked={Math.min(model.streak, STREAK_FOR_EXTRA_SPIN)}
+        nextText={nextText}
+        helpText={pizzaHelp}
         mysteryWaiting={mysteryWaiting}
-        mysteryText={"It hid " + MYSTERY_NAME[mysteryKind] + "."}
-        results={all.map(toResultCB)}
         onOpenWheel={openWheelACB}
         onOpenMystery={openMysteryACB}
       />

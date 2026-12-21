@@ -500,11 +500,63 @@ export function makeScoreChartData(history) {
   return history.filter(isDailyCB).sort(byDateCB).slice(-14).map(toPointCB);
 }
 
-export function makeResultChartData(stats) {
-  return [
-    { name: "Won", value: stats.won },
-    { name: "Lost", value: stats.played - stats.won },
-  ];
+// The longest run of daily wins on days in a row, ever.
+export function computeBestStreak(history) {
+  function wonDailyCB(entry) {
+    return entry.mode === "daily" && entry.won;
+  }
+  function dateKeyCB(entry) {
+    return entry.dateKey;
+  }
+  const days = [...new Set(history.filter(wonDailyCB).map(dateKeyCB))].sort();
+  let best = 0;
+  let run = 0;
+  days.forEach(function countRunCB(day, index) {
+    run = index > 0 && previousDateKey(day) === days[index - 1] ? run + 1 : 1;
+    best = Math.max(best, run);
+  });
+  return best;
+}
+
+// The last `count` days ending today, oldest first, for the calendar on the
+// Stats page: [{ dateKey, day: 21, state: "won" | "lost" | "none", today }].
+export function makeCalendarData(history, today, count) {
+  const stateOf = {};
+  function rememberCB(entry) {
+    if (entry.mode === "daily") stateOf[entry.dateKey] = entry.won ? "won" : "lost";
+  }
+  history.forEach(rememberCB);
+  const days = [];
+  let day = today;
+  for (let i = 0; i < count; i++) {
+    days.unshift({ dateKey: day, day: Number(day.slice(8)), state: stateOf[day] || "none", today: day === today });
+    day = previousDateKey(day);
+  }
+  return days;
+}
+
+// How many cards solved games took, Wordle style: [{ label: "0-2", count }].
+// Only won games count (a lost game has no "cards to solve").
+export const FLIP_BUCKETS = [
+  { label: "0–2", most: 2 },
+  { label: "3–4", most: 4 },
+  { label: "5–6", most: 6 },
+  { label: "7+", most: Infinity },
+];
+export function makeFlipDistribution(history) {
+  const counts = FLIP_BUCKETS.map(function zeroCB() {
+    return 0;
+  });
+  history.forEach(function countCB(entry) {
+    if (!entry.won) return;
+    function fitsCB(bucket) {
+      return (entry.flips || 0) <= bucket.most;
+    }
+    counts[FLIP_BUCKETS.findIndex(fitsCB)]++;
+  });
+  return FLIP_BUCKETS.map(function toRowCB(bucket, index) {
+    return { label: bucket.label, count: counts[index] };
+  });
 }
 
 // Picks a random PLAYABLE dish from our database list (see dishCacheSource.js)

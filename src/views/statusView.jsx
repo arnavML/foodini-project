@@ -10,6 +10,8 @@
 //   guesses      -> [{ text, correct }]
 //   note         -> extra line (e.g. free play info) or ""
 //   finished     -> true when the game is over
+//   corner       -> rendered element for the top right corner (the daily
+//                   pizza button), or null
 //   onShowResult()
 // -----------------------------------------------------------------------------
 export function StatusView(props) {
@@ -40,13 +42,16 @@ export function StatusView(props) {
           <p className="caps">{props.title}</p>
           <p className="text-5xl font-black leading-none tracking-tighter">{props.moneyText}</p>
         </div>
-        {props.finished ? (
-          <button className="btn-main" onClick={showResultClickedACB}>
-            Result →
-          </button>
-        ) : (
-          <p className="caps text-right text-ink/60">{props.summary}</p>
-        )}
+        <div className="flex items-end gap-3">
+          {props.finished ? (
+            <button className="btn-main" onClick={showResultClickedACB}>
+              Result →
+            </button>
+          ) : (
+            <p className="caps pb-5 text-right text-ink/60">{props.summary}</p>
+          )}
+          {props.corner}
+        </div>
       </div>
       <div className="flex gap-1">{props.blocks.map(renderBlockCB)}</div>
       {props.guesses.length > 0 && <ol className="flex flex-col gap-1">{props.guesses.map(renderGuessCB)}</ol>}

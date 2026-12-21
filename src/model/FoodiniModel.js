@@ -46,7 +46,12 @@ import {
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRules.js";
 import { getDailyDish } from "../services/dailyDishSource.js";
 import { getDishList, getSavedDish } from "../services/dishCacheSource.js";
-import { getDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
+import { watchDailyLeaderboard, findProfile } from "../services/leaderboardSource.js";
+
+// The live leaderboard listeners (Firestore onSnapshot) that are running, so
+// they can be stopped before new ones start. Not part of the observable state.
+let stopLeaderboard = null;
+let stopFriendScores = null;
 
 // A fresh, empty game. "mode" is "daily" or "free".
 // Ids of the daily-bonus draws of a game. (Games saved before draws became a
@@ -186,6 +191,7 @@ export const model = {
   // ===== Leaderboard & friends ===============================================
   leaderboardScope: "everyone", // "everyone" or "friends"
   leaderboardPromiseState: {},
+  friendScores: {}, // uid -> today's leaderboard entry of each friend who has played (live)
   friendPromiseState: {},
 
   // ===== Computed values (read-only, calculated from the state above) =======
@@ -637,13 +643,60 @@ export const model = {
     this.leaderboardScope = scope;
   },
 
+  // Starts LIVE listeners (see watchDailyLeaderboard): today's leaderboard
+  // for the chosen scope, and today's scores of all friends (for the friends
+  // list). The first answer fills leaderboardPromiseState like a normal
+  // promise (so SuspenseView shows the loading image until then); every later
+  // change in Firestore calls leaderboardChanged / friendScoresChanged.
   leaderboardEffect() {
+    if (stopLeaderboard) stopLeaderboard();
+    if (stopFriendScores) stopFriendScores();
+    stopLeaderboard = null;
+    stopFriendScores = null;
     if (!this.user) return;
+    const theModel = this;
     function uidCB(friend) {
       return friend.uid;
     }
-    const onlyUids = this.leaderboardScope === "friends" ? [this.user.uid, ...this.friends.map(uidCB)] : null;
-    resolvePromise(getDailyLeaderboard(this.today, onlyUids), this.leaderboardPromiseState);
+    const friendUids = this.friends.map(uidCB);
+    const onlyUids = this.leaderboardScope === "friends" ? [this.user.uid, ...friendUids] : null;
+    let firstAnswer = null;
+    let failed = null;
+    const promise = new Promise(function waitACB(resolve, reject) {
+      firstAnswer = resolve;
+      failed = reject;
+    });
+    function entriesACB(entries) {
+      if (firstAnswer) {
+        firstAnswer(entries); // the first answer resolves the promise
+        firstAnswer = null;
+      } else theModel.leaderboardChanged(promise, entries); // later ones arrive here
+    }
+    function errorACB(error) {
+      if (failed) failed(error);
+    }
+    resolvePromise(promise, this.leaderboardPromiseState);
+    stopLeaderboard = watchDailyLeaderboard(this.today, onlyUids, entriesACB, errorACB);
+
+    this.friendScores = {};
+    if (!friendUids.length) return;
+    function friendEntriesACB(entries) {
+      theModel.friendScoresChanged(entries);
+    }
+    function ignoreErrorACB() {} // the friends list then just shows no scores
+    stopFriendScores = watchDailyLeaderboard(this.today, friendUids, friendEntriesACB, ignoreErrorACB);
+  },
+  // A live update of the leaderboard (only if it belongs to the current listener).
+  leaderboardChanged(promise, entries) {
+    if (this.leaderboardPromiseState.promise === promise) this.leaderboardPromiseState.data = entries;
+  },
+  friendScoresChanged(entries) {
+    const scores = {};
+    function rememberCB(entry) {
+      scores[entry.uid] = entry;
+    }
+    entries.forEach(rememberCB);
+    this.friendScores = scores;
   },
 
   // ===== Friends ==============================================================
@@ -715,6 +768,8 @@ export const modelActions = {
   devClearHistory: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,
+  leaderboardChanged: action,
+  friendScoresChanged: action,
   addFriend: action,
   addFriendToList: action,
   removeFriend: action,

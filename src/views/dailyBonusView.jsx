@@ -2,8 +2,10 @@
 // -----------------------------------------------------------------------------
 // The pop-up for a daily-bonus show: the pizza wheel, or the mystery tile's
 // scratch card / fortune cookie. This view is the frame around the show:
-// header, the show itself (already rendered by the presenter), the result,
-// the big button, and the list of prizes.
+// header (with a ? button for the prize guide, the sound switch and close),
+// the show itself (already rendered by the presenter), the result, the big
+// button and today's prizes so far. With the guide open, the guide replaces
+// the show.
 // Props:
 //   kicker       -> small line above the title ("1 spin left", "That card hid a scratch card")
 //   title        -> "Pizza wheel" / "Mystery tile!"
@@ -13,12 +15,20 @@
 //   shake        -> the draw just went badly (the pop-up shakes)
 //   actionText   -> text of the big button, or "" for no button
 //   actionDisabled
-//   oddsText     -> "7 help · 4 hurt · 1 blank"
-//   rows         -> [{ id, title, text, mood }] every prize, for the list
-//   onAction(), onToggleSound(), onClose()
+//   guide        -> the rendered prize guide, or null when it is closed
+//   today        -> [{ source, title, note, mood }] today's prizes so far
+//   onAction(), onToggleGuide(), onToggleSound(), onClose()
 // -----------------------------------------------------------------------------
-const RESULT_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink" };
-const MARKER_LOOK = { help: "bg-hit", hurt: "bg-miss", blank: "bg-ink/30" };
+const RESULT_LOOK = {
+  help: "bg-hit text-white",
+  hurt: "bg-miss text-white",
+  blank: "bg-paper text-ink",
+};
+const EDGE = {
+  help: "border-l-hit",
+  hurt: "border-l-miss",
+  blank: "border-l-ink/30",
+};
 
 export function DailyBonusView(props) {
   function closeClickedACB() {
@@ -33,21 +43,35 @@ export function DailyBonusView(props) {
   function soundClickedACB() {
     props.onToggleSound();
   }
-  function renderRowCB(row) {
+  function guideClickedACB() {
+    props.onToggleGuide();
+  }
+  function renderTodayCB(entry, index) {
     return (
-      <li key={row.id} className="flex items-start gap-2 py-1">
-        <span className={"mt-1 h-2.5 w-2.5 shrink-0 border border-ink " + MARKER_LOOK[row.mood]} />
-        <span>
-          <b className="uppercase">{row.title}</b> <span className="text-ink/70">{row.text}</span>
-        </span>
+      <li
+        key={index}
+        className={
+          "border-3 border-l-[10px] border-ink bg-white px-2.5 py-1.5 text-xs leading-tight " +
+          EDGE[entry.mood]
+        }
+      >
+        <b className="uppercase">
+          {entry.source}: {entry.title}
+        </b>{" "}
+        <span className="text-ink/70">{entry.note}</span>
       </li>
     );
   }
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={backdropClickedACB}>
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
+      onClick={backdropClickedACB}
+    >
       <div
-        className={"panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " + (props.shake ? "animate-shake" : "")}
+        className={
+          "panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " +
+          (props.shake ? "animate-shake" : "")
+        }
         role="dialog"
         aria-modal="true"
         aria-labelledby="bonus-title"
@@ -59,43 +83,78 @@ export function DailyBonusView(props) {
               {props.title}
             </h2>
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             <button
-              className="border-3 border-ink px-2 py-0.5 text-[10px] font-bold uppercase hover:bg-mustard"
+              className={
+                "flex h-8 w-8 items-center justify-center border-3 border-ink text-lg font-black leading-none " +
+                (props.guide
+                  ? "bg-ink text-paper"
+                  : "bg-white hover:bg-mustard")
+              }
+              onClick={guideClickedACB}
+              aria-pressed={Boolean(props.guide)}
+              aria-label="What can I win?"
+              title="What can I win?"
+            >
+              ?
+            </button>
+            <button
+              className="h-8 border-3 border-ink px-2 text-[10px] font-bold uppercase hover:bg-mustard"
               onClick={soundClickedACB}
               aria-pressed={props.soundOn}
             >
               Sound {props.soundOn ? "on" : "off"}
             </button>
-            <button className="px-2 text-2xl font-black" onClick={closeClickedACB} aria-label="Close">
+            <button
+              className="px-2 text-2xl font-black"
+              onClick={closeClickedACB}
+              aria-label="Close"
+            >
               ×
             </button>
           </div>
         </div>
 
-        <div className="pt-8">{props.game}</div>
+        {props.guide}
+        {/* hidden, not removed, while the guide is open: a half-scratched card keeps its foil */}
+        <div className={props.guide ? "hidden" : "flex flex-col gap-4"}>
+          <div className="pt-8">{props.game}</div>
 
-        <div className="min-h-[5.25rem]" aria-live="polite">
-          {props.result ? (
-            <div className={"border-3 border-ink p-3 animate-pop " + RESULT_LOOK[props.result.mood]}>
-              <p className="text-2xl font-black uppercase leading-tight">{props.result.title}</p>
-              <p className="text-sm">{props.result.text}</p>
+          <div aria-live="polite">
+            {props.result && (
+              <div
+                className={
+                  "border-3 border-ink p-3 animate-pop " +
+                  RESULT_LOOK[props.result.mood]
+                }
+              >
+                <p className="text-2xl font-black uppercase leading-tight">
+                  {props.result.title}
+                </p>
+                <p className="text-sm">{props.result.text}</p>
+              </div>
+            )}
+          </div>
+
+          {props.actionText && (
+            <button
+              className="btn-main w-full"
+              onClick={actionClickedACB}
+              disabled={props.actionDisabled}
+            >
+              {props.actionText}
+            </button>
+          )}
+
+          {props.today.length > 0 && (
+            <div className="flex flex-col gap-1 border-t-3 border-ink pt-3">
+              <p className="caps text-ink/60">Today</p>
+              <ul className="flex flex-col gap-1">
+                {props.today.map(renderTodayCB)}
+              </ul>
             </div>
-          ) : (
-            <p className="caps pt-2 text-center text-ink/60">{props.oddsText}</p>
           )}
         </div>
-
-        {props.actionText && (
-          <button className="btn-main w-full" onClick={actionClickedACB} disabled={props.actionDisabled}>
-            {props.actionText}
-          </button>
-        )}
-
-        <details className="border-t-3 border-ink pt-2 text-xs">
-          <summary className="caps cursor-pointer select-none">All {props.rows.length} prizes · {props.oddsText}</summary>
-          <ul className="mt-1">{props.rows.map(renderRowCB)}</ul>
-        </details>
       </div>
     </div>
   );

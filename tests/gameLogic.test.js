@@ -6,6 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeBestStreak,
+  makeCalendarData,
+  makeFlipDistribution,
   buildCards,
   formatDay,
   moneyBlocks,
@@ -315,3 +318,21 @@ test("guessEffectsState: shields and curses queue up for the next wrong guesses"
   assert.deepEqual(guessEffectsState([wrong], [{ kind: "curse", after: 1 }]), { change: 0, used: [false], next: "curse" });
 });
 
+
+test("best streak, calendar and flip distribution for the Stats page", () => {
+  const history = [
+    { mode: "daily", dateKey: "2026-12-01", won: true, flips: 2 },
+    { mode: "daily", dateKey: "2026-12-02", won: true, flips: 5 },
+    { mode: "daily", dateKey: "2026-12-03", won: true, flips: 9 },
+    { mode: "daily", dateKey: "2026-12-05", won: false, flips: 4 },
+    { mode: "daily", dateKey: "2026-12-06", won: true, flips: 3 },
+    { mode: "free", dateKey: "2026-12-06", won: true, flips: 1 },
+  ];
+  assert.equal(computeBestStreak(history), 3);
+  assert.equal(computeBestStreak([]), 0);
+  const days = makeCalendarData(history, "2026-12-06", 7);
+  assert.equal(days.length, 7);
+  assert.deepEqual(days.map((d) => d.state), ["none", "won", "won", "won", "none", "lost", "won"]);
+  assert.equal(days[6].today, true);
+  assert.deepEqual(makeFlipDistribution(history).map((row) => row.count), [2, 1, 1, 1]);
+});

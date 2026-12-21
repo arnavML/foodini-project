@@ -223,10 +223,10 @@ export const Game = observer(function GameRender(props) {
           guesses={game.guesses}
           note={isDaily ? "" : "Free play: no streak, no leaderboard."}
           finished={finished}
+          corner={isDaily ? <DailyBonus model={model} onOpenChange={bonusOpenChangeACB} /> : null}
           onShowResult={showResultACB}
         />
       }
-      bonus={isDaily ? <DailyBonus model={model} onOpenChange={bonusOpenChangeACB} /> : null}
       guessBox={
         <GuessBoxView
           text={model.guessText}

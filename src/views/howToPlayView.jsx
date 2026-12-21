@@ -52,7 +52,7 @@ export function HowToPlayView(props) {
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>
         <p className="mt-2 text-sm">
-          <b>Daily bonus:</b> spin the pizza wheel once a day (twice with a 3-day streak), and one card on the board
+          <b>Daily bonus:</b> tap the pizza next to your money to spin it once a day. Win 3 days in a row to bake the whole pizza for a second spin. One card on the board
           hides a mystery tile: a scratch card or a fortune cookie. Win up to <b>{props.maxSpinBonusText}</b>, a cheaper card or a free wrong guess… or lose some.
         </p>
         <button className="btn-main mt-4 w-full" onClick={closeClickedACB}>

@@ -33,3 +33,10 @@ export function hashString(text) {
   }
   return hash;
 }
+
+// Milliseconds from `date` until the next local midnight, when a new day
+// (new dish, new daily bonus) starts.
+export function msUntilTomorrow(date) {
+  const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  return midnight.getTime() - date.getTime();
+}

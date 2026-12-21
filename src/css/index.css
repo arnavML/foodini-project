@@ -262,3 +262,21 @@ body {
     opacity: 0;
   }
 }
+
+/* the daily pizza button: a little nudge every few seconds while a spin is waiting */
+@keyframes pizza-nudge {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+  84% {
+    transform: rotate(-9deg);
+  }
+  90% {
+    transform: rotate(7deg);
+  }
+  95% {
+    transform: rotate(-3deg);
+  }
+}
