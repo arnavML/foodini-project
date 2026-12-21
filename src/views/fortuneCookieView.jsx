@@ -2,10 +2,14 @@
 // -----------------------------------------------------------------------------
 // Mystery tile show: the FORTUNE COOKIE. Tap it again and again: every tap
 // knocks it (it squashes and crumbs fly off) and a jagged crack spreads a bit
-// further, with small cracks branching off. The last tap breaks it: the two
-// halves fall apart along the crack and the paper slip with your fortune
-// slides out from between them.
-// Drawn as an SVG. Everything here is display only.
+// further over its face, with small cracks branching off. The last tap
+// breaks it: the two pieces fall apart along the crack and the paper slip
+// with your fortune comes out.
+// Drawn as an SVG, the way a real one looks from three-quarters: a big,
+// round front wing, the fold running diagonally down its right side, and
+// the back wing behind it, with a gap between the two at the bottom right.
+// Pale golden dough with little pores, a slightly darker baked rim.
+// Everything here is display only.
 // Props:
 //   taps        -> how many times it has been tapped
 //   tapsNeeded  -> taps that break it
@@ -20,30 +24,30 @@ const SAYING = {
   blank: "Silence is also an answer.",
 };
 
-// The cookie (viewBox 0 0 240 160): the classic folded crescent, seen
-// from the open side. A round, domed back; two ends curling in like horns;
-// and underneath, the dark hollow between the two folded lips, which meet
-// in the pinch in the middle, where the paper slip sticks out.
-const COOKIE =
-  "M 44 134 C 10 104, 26 30, 120 22 C 214 30, 230 104, 196 134 " +
-  "C 186 118, 168 106, 150 108 C 136 110, 126 120, 120 132 " +
-  "C 114 120, 104 110, 90 108 C 72 106, 54 118, 44 134 Z";
-// The hollow inside, seen between the lips.
-const HOLLOW =
-  "M 46 130 C 52 90, 100 74, 120 112 C 140 74, 188 90, 194 130 " +
-  "C 184 118, 166 108, 150 108 C 136 110, 126 120, 120 132 C 114 120, 104 110, 90 108 C 74 108, 56 118, 46 130 Z";
-// The rolled edges of the two lips.
-const LIP_EDGE = "M 46 130 C 52 90, 100 74, 120 112 M 194 130 C 188 90, 140 74, 120 112";
-// The main crack, from the top of the dome down to the pinch.
+// viewBox 0 0 240 240. The front wing: round on the left, the fold on the right.
+const FRONT =
+  "M 102 22 C 58 16, 18 50, 12 100 C 7 146, 30 186, 80 206 " +
+  "C 114 220, 150 225, 178 223 C 172 190, 152 130, 122 62 C 115 46, 109 33, 102 22 Z";
+// The fold: the front wing's right edge, from the top down to its tip.
+const FOLD = "M 102 22 C 109 33, 115 46, 122 62 C 152 130, 172 190, 178 223";
+// The back wing, behind: from the top of the fold out to the right tip and
+// back in along its lower edge, which meets the fold (the gap is below it).
+const BACK =
+  "M 102 22 C 150 16, 200 58, 222 108 C 233 134, 236 152, 231 160 " +
+  "C 210 168, 186 164, 166 156 C 150 122, 130 70, 102 22 Z";
+
+// The main crack, across the front wing from its top edge down to its bottom.
 const MAIN = [
-  [120, 22],
-  [114, 38],
-  [123, 53],
-  [116, 68],
-  [124, 83],
-  [117, 96],
-  [121, 104],
-  [120, 132],
+  [50, 8],
+  [57, 31],
+  [50, 55],
+  [64, 80],
+  [56, 104],
+  [73, 130],
+  [66, 154],
+  [86, 178],
+  [92, 200],
+  [108, 232],
 ];
 function points(list) {
   return list
@@ -54,31 +58,41 @@ function points(list) {
 }
 // Which cracks show after how many taps (1 = after the first tap...).
 const CRACKS = [
-  { from: 1, main: true, d: "M " + points(MAIN.slice(0, 3)) },
-  { from: 1, d: "M 114 38 L 106 34 L 98 38" },
-  { from: 2, main: true, d: "M " + points(MAIN.slice(2, 5)) },
-  { from: 2, d: "M 123 53 L 133 49 L 142 54 L 151 51" },
-  { from: 3, main: true, d: "M " + points(MAIN.slice(4, 7)) },
-  { from: 3, d: "M 116 68 L 105 73 L 95 70 L 86 77" },
-  { from: 3, d: "M 124 83 L 137 87 L 148 83" },
-  { from: 4, main: true, d: "M " + points(MAIN.slice(6)) },
-  { from: 4, d: "M 117 97 L 107 99" },
-  { from: 4, d: "M 148 83 L 156 89 L 165 86" },
-  { from: 4, d: "M 98 38 L 90 37" },
+  { from: 1, main: true, d: "M " + points(MAIN.slice(0, 4)) },
+  { from: 1, d: "M 57 31 L 70 36 L 78 33" },
+  { from: 2, main: true, d: "M " + points(MAIN.slice(3, 6)) },
+  { from: 2, d: "M 64 80 L 79 78 L 88 84 L 99 81" },
+  { from: 2, d: "M 50 55 L 39 60" },
+  { from: 3, main: true, d: "M " + points(MAIN.slice(5, 8)) },
+  { from: 3, d: "M 73 130 L 88 135 L 97 130 L 110 136" },
+  { from: 3, d: "M 56 104 L 43 110 L 35 106" },
+  { from: 4, main: true, d: "M " + points(MAIN.slice(7)) },
+  { from: 4, d: "M 86 178 L 101 176 L 110 182" },
+  { from: 4, d: "M 99 81 L 106 90" },
+  { from: 4, d: "M 66 154 L 52 160 L 46 156" },
 ];
-// The two halves: everything left / right of the main crack.
-const LEFT_HALF = "M 0 0 L 120 0 L " + points(MAIN) + " L 120 160 L 0 160 Z";
-const RIGHT_HALF = "M 240 0 L 120 0 L " + points(MAIN) + " L 120 160 L 240 160 Z";
+// The two pieces: everything left / right of the main crack.
+const LEFT_PIECE = "M -20 -20 L 50 -20 L " + points(MAIN) + " L 108 260 L -20 260 Z";
+const RIGHT_PIECE = "M 260 -20 L 50 -20 L " + points(MAIN) + " L 108 260 L 260 260 Z";
 
-// Toasted speckles, fixed (the same every time).
-const SPECKLES = [];
-for (let i = 0; i < 46; i++) {
-  const angle = i * 2.39996; // golden angle: spreads them evenly
-  const radius = 14 + ((i * 37) % 70);
-  const x = 120 + Math.cos(angle) * radius * 1.2;
-  const y = 64 + Math.sin(angle) * radius * 0.45;
-  if (y < 88 - Math.abs(x - 120) * 0.15) SPECKLES.push({ x, y, r: 0.7 + ((i * 13) % 10) / 12 });
+// Pores in the dough, fixed (the same every time). Spread with the golden
+// angle; the front wing's clip keeps only the ones on it.
+function makePores(count, centerX, centerY, spreadX, spreadY, seed) {
+  const list = [];
+  for (let i = 0; i < count; i++) {
+    const angle = i * 2.39996 + seed;
+    const radius = Math.sqrt((i + 0.5) / count);
+    list.push({
+      x: centerX + Math.cos(angle) * radius * spreadX + Math.sin(i * 12.7 + seed) * 5,
+      y: centerY + Math.sin(angle) * radius * spreadY + Math.cos(i * 7.3 + seed) * 5,
+      rx: 1.2 + ((i * 7 + seed * 10) % 10) / 6,
+      ry: 0.8 + ((i * 3) % 5) / 6,
+    });
+  }
+  return list;
 }
+const FRONT_PORES = makePores(46, 88, 122, 80, 100, 0.3);
+const BACK_PORES = makePores(16, 186, 100, 40, 55, 1.7);
 
 // Crumbs that fly off a tap: the same pattern per tap number, more on the break.
 function crumbsFor(tap, count) {
@@ -114,14 +128,14 @@ export function FortuneCookieView(props) {
     const draw = fresh ? { animation: "cookie-crack 0.22s ease-out both" } : undefined;
     return (
       <g key={index}>
-        {/* the light edge of the crack, then the dark gap */}
-        <path d={crack.d} pathLength="1" fill="none" stroke="#ffe3a6" strokeWidth="2.4" strokeLinejoin="round" transform="translate(0.9 0.9)" style={draw} />
+        {/* the lit lower edge of the crack, then the dark gap */}
+        <path d={crack.d} pathLength="1" fill="none" stroke="#fff4c8" strokeWidth="2.2" strokeLinejoin="round" transform="translate(0.8 1)" style={draw} />
         <path
           d={crack.d}
           pathLength="1"
           fill="none"
-          stroke="#4a2208"
-          strokeWidth={crack.main ? 2.6 : 1.7}
+          stroke="#8a5310"
+          strokeWidth={crack.main ? 2.4 : 1.5}
           strokeLinejoin="round"
           strokeLinecap="round"
           style={draw}
@@ -129,57 +143,72 @@ export function FortuneCookieView(props) {
       </g>
     );
   }
-  // The cookie itself (drawn once per half, so it can break in two).
-  function cookieBody() {
+  function renderPoreCB(pore, index) {
     return (
-      <>
-        <path d={COOKIE} fill="url(#cookie-bake)" />
-        {/* toasted, darker towards the ends */}
-        <path d={COOKIE} fill="url(#cookie-ends)" />
-        <g clipPath="url(#cookie-shape)">
-          {SPECKLES.map(function speckleCB(speck, index) {
-            return <circle key={index} cx={speck.x} cy={speck.y} r={speck.r} fill="#a8621f" opacity="0.3" />;
-          })}
-        </g>
-        {/* the hollow between the lips, and the lips' light rolled edges */}
-        <path d={HOLLOW} fill="url(#cookie-hollow)" />
-        <path d={LIP_EDGE} fill="none" stroke="#ffe0a0" strokeWidth="3" strokeLinecap="round" />
-        <path d={LIP_EDGE} fill="none" stroke="#9a5418" strokeWidth="1.2" opacity="0.7" transform="translate(0 -2.5)" />
-        {/* a soft fold over the back, and shine on the dome */}
-        <path d="M 120 26 C 116 52, 116 84, 120 112" fill="none" stroke="#c07a2c" strokeWidth="2.5" opacity="0.3" />
-        <ellipse cx="82" cy="52" rx="30" ry="11" fill="#fff6dc" opacity="0.55" transform="rotate(-35 82 52)" filter="url(#cookie-soft)" />
-        <ellipse cx="164" cy="46" rx="14" ry="6" fill="#fff6dc" opacity="0.3" transform="rotate(30 164 46)" filter="url(#cookie-soft)" />
-        <path d={COOKIE} fill="none" stroke="var(--color-ink)" strokeWidth="3" strokeLinejoin="round" />
-      </>
-    );
-  }
-  // The paper slip sticking out of the pinch (in front of the cookie).
-  function peekingSlip() {
-    if (broken) return null;
-    return (
-      <g transform="rotate(14 120 124)">
-        <rect x="116" y="119" width="54" height="13" fill="#fffdf6" stroke="var(--color-ink)" strokeWidth="2" />
-        <path d="M 124 125.5 H 162" stroke="#e8432e" strokeWidth="1.4" strokeDasharray="4 2.5" opacity="0.75" />
+      <g key={index}>
+        <ellipse cx={pore.x} cy={pore.y + 0.7} rx={pore.rx} ry={pore.ry} fill="#fff2b0" opacity="0.6" />
+        <ellipse cx={pore.x} cy={pore.y} rx={pore.rx} ry={pore.ry} fill="#d9a032" opacity="0.55" />
       </g>
     );
   }
-  function halfStyle(side) {
-    const shift = side === "left" ? "translate(-46px, 16px) rotate(-22deg)" : "translate(46px, 16px) rotate(22deg)";
+  // The whole cookie (drawn once per piece, so it can break in two).
+  function cookieBody() {
+    return (
+      <>
+        {/* the back wing: in the shade of the fold, lighter at its far edge */}
+        <path d={BACK} fill="url(#cookie-back)" />
+        <g clipPath="url(#cookie-back-shape)">
+          {BACK_PORES.map(renderPoreCB)}
+          <path d={BACK} fill="none" stroke="#d99a2c" strokeWidth="7" opacity="0.45" />
+        </g>
+        <path d={BACK} fill="none" stroke="#a56a14" strokeWidth="1.6" strokeLinejoin="round" />
+        {/* the paper slip, peeking out of the gap between the wings */}
+        {!broken && (
+          <g transform="rotate(24 178 170)">
+            <rect x="168" y="163" width="52" height="12" fill="#fffdf6" stroke="#8a7a60" strokeWidth="1.2" />
+            <path d="M 176 169 H 212" stroke="#e8432e" strokeWidth="1.3" strokeDasharray="4 2.5" opacity="0.7" />
+          </g>
+        )}
+        {/* the front wing: pale golden, lit from the top left */}
+        <path d={FRONT} fill="url(#cookie-front)" />
+        <g clipPath="url(#cookie-front-shape)">
+          {FRONT_PORES.map(renderPoreCB)}
+          {/* the baked rim, a little darker, inside the edge */}
+          <path d={FRONT} fill="none" stroke="#dca136" strokeWidth="9" opacity="0.45" />
+          {/* the fold bends away from the light */}
+          <path d={FOLD} fill="none" stroke="#e3a93a" strokeWidth="16" opacity="0.35" filter="url(#cookie-soft)" />
+          <ellipse cx="62" cy="78" rx="34" ry="46" fill="#fffbe0" opacity="0.4" filter="url(#cookie-soft)" />
+        </g>
+        <path d={FOLD} fill="none" stroke="#fff3c4" strokeWidth="1.6" transform="translate(-1.5 0)" />
+        <path d={FRONT} fill="none" stroke="#a56a14" strokeWidth="1.8" strokeLinejoin="round" />
+      </>
+    );
+  }
+  // The cracks stay on the front wing.
+  function cracks() {
+    return <g clipPath="url(#cookie-front-shape)">{CRACKS.map(renderCrackCB)}</g>;
+  }
+  function pieceStyle(side) {
+    const shift = side === "left" ? "translate(-34px, 14px) rotate(-16deg)" : "translate(30px, 8px) rotate(12deg)";
     return {
       transform: broken ? shift : "none",
-      transformOrigin: "120px 132px",
+      transformOrigin: "100px 220px",
       transition: "transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1)",
     };
   }
-  function renderHalf(side) {
+  function renderPiece(side) {
     return (
-      <g style={halfStyle(side)}>
+      <g style={pieceStyle(side)}>
         <g clipPath={"url(#cookie-" + side + ")"}>
           {cookieBody()}
-          {CRACKS.map(renderCrackCB)}
+          {cracks()}
         </g>
-        {/* the broken edge */}
-        {broken && <path d={"M " + points(MAIN)} fill="none" stroke="var(--color-ink)" strokeWidth="2.5" strokeLinejoin="round" />}
+        {/* the broken edge, inside the front wing */}
+        {broken && (
+          <g clipPath="url(#cookie-front-shape)">
+            <path d={"M " + points(MAIN)} fill="none" stroke="#a56a14" strokeWidth="2.2" strokeLinejoin="round" />
+          </g>
+        )}
       </g>
     );
   }
@@ -187,7 +216,7 @@ export function FortuneCookieView(props) {
     return (
       <span
         key={crumb.key}
-        className="pointer-events-none absolute left-1/2 top-[45%] rounded-[2px] border border-[#7a3f10]/50 bg-[#d48c3c]"
+        className="pointer-events-none absolute left-[40%] top-[45%] rounded-[2px] bg-[#f0c45a] shadow-[0.5px_0.5px_0_#b07a1c]"
         style={{
           width: crumb.size,
           height: crumb.size * 0.8,
@@ -203,15 +232,15 @@ export function FortuneCookieView(props) {
 
   const tilt = props.taps % 2 === 0 ? -1 : 1; // knocks alternate left and right
   return (
-    <div className="flex h-60 flex-col items-center justify-center gap-3">
+    <div className="flex h-60 flex-col items-center justify-center gap-2">
       <button
-        className={"relative h-40 w-60 select-none " + (props.canTap && !broken ? "cursor-pointer" : "")}
+        className={"relative h-48 w-52 select-none " + (props.canTap && !broken ? "cursor-pointer" : "")}
         onClick={tappedACB}
         disabled={!props.canTap || broken}
         aria-label="Tap the fortune cookie"
       >
         {/* its shadow on the table: it doesn't squash */}
-        <span className="absolute bottom-1 left-1/2 h-4 w-40 -translate-x-1/2 rounded-[50%] bg-ink/20 blur-[3px]" />
+        <span className="absolute bottom-0 left-1/2 h-5 w-44 -translate-x-1/2 rounded-[50%] bg-ink/20 blur-[4px]" />
         <span
           key={props.taps}
           className="absolute inset-0 block"
@@ -221,43 +250,47 @@ export function FortuneCookieView(props) {
               : undefined
           }
         >
-          <svg viewBox="0 0 240 160" className="h-full w-full overflow-visible" aria-hidden="true">
+          <svg viewBox="0 0 240 240" className="h-full w-full overflow-visible" aria-hidden="true">
             <defs>
-              <radialGradient id="cookie-bake" cx="45%" cy="30%" r="75%">
-                <stop offset="0" stopColor="#ffdc93" />
-                <stop offset="0.4" stopColor="#f3b860" />
-                <stop offset="0.75" stopColor="#e09a43" />
-                <stop offset="1" stopColor="#c27426" />
+              <radialGradient id="cookie-front" cx="35%" cy="32%" r="80%">
+                <stop offset="0" stopColor="#ffe48a" />
+                <stop offset="0.5" stopColor="#fbd162" />
+                <stop offset="0.85" stopColor="#f2bb45" />
+                <stop offset="1" stopColor="#e3a634" />
               </radialGradient>
-              <linearGradient id="cookie-ends" x1="0" x2="1" y1="0" y2="0">
-                <stop offset="0" stopColor="#9c5618" stopOpacity="0.55" />
-                <stop offset="0.22" stopColor="#9c5618" stopOpacity="0" />
-                <stop offset="0.78" stopColor="#9c5618" stopOpacity="0" />
-                <stop offset="1" stopColor="#9c5618" stopOpacity="0.55" />
-              </linearGradient>
-              <linearGradient id="cookie-hollow" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0" stopColor="#6b3410" />
-                <stop offset="1" stopColor="#a65c1e" />
+              <linearGradient id="cookie-back" x1="0" x2="1" y1="0.2" y2="0">
+                <stop offset="0" stopColor="#e9a83a" />
+                <stop offset="0.5" stopColor="#f7c552" />
+                <stop offset="1" stopColor="#fcd56c" />
               </linearGradient>
               <filter id="cookie-soft" x="-50%" y="-50%" width="200%" height="200%">
-                <feGaussianBlur stdDeviation="3" />
+                <feGaussianBlur stdDeviation="6" />
               </filter>
-              <clipPath id="cookie-shape">
-                <path d={COOKIE} />
+              <clipPath id="cookie-front-shape">
+                <path d={FRONT} />
+              </clipPath>
+              <clipPath id="cookie-back-shape">
+                <path d={BACK} />
               </clipPath>
               <clipPath id="cookie-left">
-                <path d={LEFT_HALF} />
+                <path d={LEFT_PIECE} />
               </clipPath>
               <clipPath id="cookie-right">
-                <path d={RIGHT_HALF} />
+                <path d={RIGHT_PIECE} />
               </clipPath>
             </defs>
-            {/* tipped a little, like one lying on a plate */}
-            <g transform="rotate(-7 120 90)">
-              {renderHalf("left")}
-              {renderHalf("right")}
-              {peekingSlip()}
-            </g>
+            {broken ? (
+              <>
+                {renderPiece("right")}
+                {renderPiece("left")}
+              </>
+            ) : (
+              <>
+                {/* whole: drawn once, so no seam shows along the crack */}
+                {cookieBody()}
+                {cracks()}
+              </>
+            )}
           </svg>
         </span>
         {/* crumbs from the latest knock (a new key replays them) */}
@@ -266,9 +299,9 @@ export function FortuneCookieView(props) {
             {crumbsFor(props.taps, broken ? 22 : 7).map(renderCrumbCB)}
           </span>
         )}
-        {/* the slip comes out from between the halves */}
+        {/* the slip comes out from between the pieces */}
         {props.cracked && props.fortune && (
-          <span className="absolute left-1/2 top-[46%] z-10 w-56 -translate-x-1/2 -translate-y-1/2 border-3 border-ink bg-white px-2 py-2 text-center shadow-[3px_3px_0_var(--color-ink)] animate-unroll">
+          <span className="absolute left-1/2 top-[48%] z-10 w-56 -translate-x-1/2 -translate-y-1/2 border-3 border-ink bg-white px-2 py-2 text-center shadow-[3px_3px_0_var(--color-ink)] animate-unroll">
             <span className={"block text-base font-black uppercase " + (props.fortune.mood === "hurt" ? "text-miss" : "text-ink")}>
               {props.fortune.title}
             </span>
