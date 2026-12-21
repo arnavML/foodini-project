@@ -21,7 +21,18 @@ import { PizzaWheelView, slicingMs } from "../views/pizzaWheelView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
 import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
-import { playTick, playSlice, playLiftSlice, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
+import {
+  playTick,
+  playSlice,
+  playLiftSlice,
+  playScratch,
+  playFoilReveal,
+  playCookieTap,
+  playCookieBreak,
+  playWin,
+  playLose,
+  playBlank,
+} from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
 // Like a real prize wheel: a pull back, a fast spin that loses speed, and at
@@ -56,7 +67,8 @@ const SLIP_DEGREES = Math.asin(Math.sin(MAX_BEND * RADIANS) / PEG_TO_SERVER) / R
 const SPRING = 900; // stiffness
 const DAMPING = 16;
 const SLICE_SOUND_GAP_MS = 240; // = CUT_STAGGER_S in pizzaWheelView.jsx
-const COOKIE_TAPS = 3;
+const COOKIE_TAPS = 5; // knocks that break the fortune cookie
+const COOKIE_SLIP_MS = 650; // the halves fall apart, then the slip comes out
 const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
 const SOUND_KEY = "foodiniSound";
 
@@ -388,22 +400,31 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setSpin({ from: angle, to, settled, index });
   }
   function tapCookieACB() {
-    if (!canDraw) return;
-    sound(playCrunch);
+    if (!canDraw || taps >= COOKIE_TAPS) return;
     const next = taps + 1;
     setTaps(next);
-    if (next < COOKIE_TAPS) return;
-    draw();
-    land();
+    if (next < COOKIE_TAPS) {
+      sound(function knockACB() {
+        playCookieTap((next - 1) / (COOKIE_TAPS - 2));
+      });
+      return;
+    }
+    sound(playCookieBreak);
+    draw(); // the model draws the prize now; it shows once the halves are apart
+    window.setTimeout(land, COOKIE_SLIP_MS);
   }
   function scratchStartACB() {
     draw();
   }
-  function scratchACB() {
-    sound(playScratch);
+  function scratchACB(speed) {
+    sound(function scrapeACB() {
+      playScratch(speed);
+    });
   }
   function scratchDoneACB() {
-    if (round === "running") land();
+    if (round !== "running") return;
+    sound(playFoilReveal);
+    land();
   }
   function actionACB() {
     if (round === "landed") {
@@ -505,6 +526,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         key={cardKey}
         prize={round === "idle" ? null : toPrize(latest)}
         canScratch={canDraw}
+        serial={game ? game.dateKey.replace(/-/g, "").slice(2) : ""}
         done={landed}
         onStart={scratchStartACB}
         onScratch={scratchACB}

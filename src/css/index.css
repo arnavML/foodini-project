@@ -208,3 +208,57 @@ body {
     transform: scale(1);
   }
 }
+
+/* The fortune cookie (fortuneCookieView.jsx): a knock squashes it and tips
+   it a little (--tilt), each new crack draws itself in, and crumbs fly up
+   (--dx, --up) and fall (--fall) while spinning (--turn). */
+@keyframes cookie-knock {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.07, 0.88) rotate(var(--tilt));
+  }
+  55% {
+    transform: scale(0.97, 1.04) rotate(calc(var(--tilt) * -0.4));
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes cookie-crack {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cookie-crumb {
+  0% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(calc(-50% + var(--dx) * 0.6), var(--up)) rotate(calc(var(--turn) * 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), var(--fall)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+
+/* Scratch card (scratchCardView.jsx): a flake of foil drops off and spins. */
+@keyframes foil-flake {
+  0% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), var(--fall)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
