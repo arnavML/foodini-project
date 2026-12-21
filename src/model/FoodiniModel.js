@@ -38,7 +38,7 @@ import {
   discountedPrice,
   pickSpinReward,
   findSpinReward,
-  spinPenaltyChange,
+  guessEffectsState,
   spinsPerDay,
   pickMysteryTile,
   isWrongCB,
@@ -68,21 +68,50 @@ function newGameProgress(mode, dateKey) {
     // Daily spin (only used in the daily game, see spinDailyWheel):
     spinRewardIds: [], // today's draws (ids from SPIN_REWARDS), oldest first
     bonusMoney: 0, // cents the spin added to the budget
-    // A price prize: { cardId, percent, n } = this card costs percent % less
-    // until it is flipped (negative = more). n counts price prizes, so the
-    // board's lottery animation knows a new one came in.
-    priceBonus: null,
+    // Price prizes on the board: [{ cardId, percent, n }] = this card costs
+    // percent % less until it is flipped (negative = more). Several can be on
+    // the board at once, each on its own card. n numbers them (1, 2, ...), so
+    // the board's lottery animation knows which ones it hasn't shown yet.
+    priceBonuses: [],
+    priceBonusCount: 0, // how many price prizes there have been today (the last n)
     paidPrices: {}, // cardId -> cents really paid for it (after a discount)
-    guessEffect: null, // { kind: "shield" | "curse", after: wrong guesses before the spin }
+    guessEffects: [], // shields and curses, oldest first: { kind, after } (see guessEffectsState)
     // Mystery tile (daily game only, see openMystery):
     mysteryRewardId: null, // what the mystery tile gave (an id from SPIN_REWARDS)
   };
 }
 
+// Games saved before several prizes could be active kept ONE price prize
+// (priceBonus) and ONE shield/curse (guessEffect). These read both kinds.
+function priceBonusesOf(game) {
+  if (game.priceBonuses) return game.priceBonuses;
+  return game.priceBonus ? [game.priceBonus] : [];
+}
+function priceBonusCountOf(game) {
+  if (game.priceBonusCount !== undefined) return game.priceBonusCount;
+  return game.priceBonus ? game.priceBonus.n : 0;
+}
+// A card was flipped: its price prizes are used up.
+function removePriceBonuses(game, cardId) {
+  function otherCardCB(bonus) {
+    return bonus.cardId !== cardId;
+  }
+  const left = priceBonusesOf(game).filter(otherCardCB);
+  if (left.length === priceBonusesOf(game).length) return;
+  game.priceBonusCount = priceBonusCountOf(game);
+  game.priceBonuses = left;
+  game.priceBonus = null; // (old saves)
+}
+function guessEffectsOf(game) {
+  if (game.guessEffects) return game.guessEffects;
+  return game.guessEffect ? [game.guessEffect] : [];
+}
+
 // Gives a daily-bonus prize (an entry of SPIN_REWARDS) to a game. Used by both
 // the pizza wheel and the mystery tile. "balance" is the money left right now,
 // "faceDownIds" the cards not flipped yet, and pickNumber (0 up to 1) picks
-// the card a price prize lands on.
+// the card a price prize lands on: a card that has no price prize yet if
+// there is one, so prizes don't cancel each other out.
 function applyBonusReward(game, reward, balance, faceDownIds, pickNumber) {
   if (reward.type === "money") {
     // a loss never takes you below MIN_AFTER_SPIN (a bonus can't end the game)
@@ -91,12 +120,25 @@ function applyBonusReward(game, reward, balance, faceDownIds, pickNumber) {
     game.bonusMoney = (game.bonusMoney || 0) + amount;
   }
   if (reward.type === "price" && faceDownIds.length) {
-    const index = Math.min(faceDownIds.length - 1, Math.floor(pickNumber * faceDownIds.length));
-    const n = ((game.priceBonus && game.priceBonus.n) || 0) + 1;
-    game.priceBonus = { cardId: faceDownIds[index], percent: reward.percent, n };
+    const bonuses = priceBonusesOf(game);
+    function freeCB(id) {
+      return !bonuses.some(function onCardCB(bonus) {
+        return bonus.cardId === id;
+      });
+    }
+    const free = faceDownIds.filter(freeCB);
+    const choices = free.length ? free : faceDownIds; // every card has one: it stacks
+    const index = Math.min(choices.length - 1, Math.floor(pickNumber * choices.length));
+    const n = priceBonusCountOf(game) + 1;
+    // new arrays/objects (not changes inside the old ones), so MobX and the save reaction see them
+    game.priceBonuses = [...bonuses, { cardId: choices[index], percent: reward.percent, n }];
+    game.priceBonusCount = n;
+    game.priceBonus = null; // (old saves)
   }
   if (reward.type === "shield" || reward.type === "curse") {
-    game.guessEffect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
+    const effect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
+    game.guessEffects = [...guessEffectsOf(game), effect];
+    game.guessEffect = null; // (old saves)
   }
 }
 
@@ -160,7 +202,7 @@ export const model = {
     if (!this.currentGame) return START_BUDGET;
     const game = this.currentGame;
     // (|| for games saved before the daily spin existed)
-    const bonus = (game.bonusMoney || 0) + spinPenaltyChange(game.guesses, game.guessEffect || null);
+    const bonus = (game.bonusMoney || 0) + guessEffectsState(game.guesses, guessEffectsOf(game)).change;
     return computeBalance(this.currentCards, game.flippedIds, game.guesses, bonus, game.paidPrices || {});
   },
   get currentStatus() {
@@ -187,13 +229,34 @@ export const model = {
   get spinsLeft() {
     return Math.max(0, this.spinsAllowed - spinIdsOf(this.dailyGame).length);
   },
-  // What the NEXT wrong guess costs ($0 with an unused shield, double with
-  // an unused curse). Shown next to the guess box.
+  // What the NEXT wrong guess costs ($0 if a shield is waiting for it,
+  // double if a curse is). Shown next to the guess box.
   get nextWrongGuessCost() {
     const game = this.currentGame;
-    const effect = game && game.guessEffect;
-    if (!effect || game.guesses.filter(isWrongCB).length > effect.after) return WRONG_GUESS_PENALTY;
-    return effect.kind === "shield" ? 0 : 2 * WRONG_GUESS_PENALTY;
+    if (!game) return WRONG_GUESS_PENALTY;
+    const next = guessEffectsState(game.guesses, guessEffectsOf(game)).next;
+    if (next === "shield") return 0;
+    if (next === "curse") return 2 * WRONG_GUESS_PENALTY;
+    return WRONG_GUESS_PENALTY;
+  },
+  // Today's shields and curses with whether each one was used yet:
+  // [{ kind, used }], oldest first.
+  get guessEffectList() {
+    const game = this.currentGame;
+    if (!game) return [];
+    const effects = guessEffectsOf(game);
+    const used = guessEffectsState(game.guesses, effects).used;
+    return effects.map(function withUseCB(effect, index) {
+      return { kind: effect.kind, used: used[index] };
+    });
+  },
+  // How many price prizes there have been today (the newest one's n).
+  get priceBonusCount() {
+    return this.currentGame ? priceBonusCountOf(this.currentGame) : 0;
+  },
+  // The price prizes still on the board: [{ cardId, percent, n }], oldest first.
+  get priceBonusList() {
+    return this.currentGame ? priceBonusesOf(this.currentGame) : [];
   },
   // Ids of the cards on the board that are still face down.
   get faceDownCardIds() {
@@ -367,8 +430,11 @@ export const model = {
     const game = this.currentGame;
     if (!game) return card.price;
     if (game.flippedIds.includes(card.id)) return (game.paidPrices || {})[card.id] ?? card.price;
-    const bonus = game.priceBonus;
-    return bonus && bonus.cardId === card.id ? discountedPrice(card.price, bonus.percent) : card.price;
+    // (two prizes on one card only happen when every card has one: both apply)
+    function applyCB(price, bonus) {
+      return bonus.cardId === card.id ? discountedPrice(price, bonus.percent) : price;
+    }
+    return priceBonusesOf(game).reduce(applyCB, card.price);
   },
   // Can the player pay for this card right now?
   canFlip(card) {
@@ -388,7 +454,7 @@ export const model = {
     // A new object (not a new key on the old one), so MobX and the save
     // reaction both see the change.
     game.paidPrices = { ...(game.paidPrices || {}), [cardId]: this.cardPrice(card) };
-    if (game.priceBonus && game.priceBonus.cardId === cardId) game.priceBonus = null; // used up
+    removePriceBonuses(game, cardId); // used up
     game.flippedIds.push(cardId);
   },
 
@@ -499,8 +565,11 @@ export const model = {
     game.spinRewardId = null; // (old saves)
     game.mysteryRewardId = null; // the mystery tile's prize can be opened again
     game.bonusMoney = 0;
-    game.priceBonus = null;
+    game.priceBonus = null; // (old saves)
+    game.priceBonuses = []; // (the count stays, so a new prize gets a new number)
+    game.priceBonusCount = priceBonusCountOf(game);
     game.guessEffect = null;
+    game.guessEffects = [];
   },
   // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
   devSetNextReward(rewardId) {
@@ -525,7 +594,7 @@ export const model = {
     const game = this.dailyGame;
     if (!tile || !game || game.flippedIds.includes(tile.cardId)) return;
     game.paidPrices = { ...(game.paidPrices || {}), [tile.cardId]: 0 };
-    if (game.priceBonus && game.priceBonus.cardId === tile.cardId) game.priceBonus = null;
+    removePriceBonuses(game, tile.cardId);
     game.flippedIds.push(tile.cardId);
   },
   // Extra money in the game on the board (added like a spin bonus).

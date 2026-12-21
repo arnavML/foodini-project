@@ -322,13 +322,30 @@ export function pickSpinReward(randomNumber) {
 }
 
 // How much a wheel "shield" or "curse" changes the wrong-guess penalties.
-// effect = { kind: "shield" | "curse", after: wrong guesses made before the
-// spin } or null. Only the FIRST wrong guess after the spin is affected:
-// a shield gives its penalty back (+), a curse charges it twice (-).
-export function spinPenaltyChange(guesses, effect) {
-  if (!effect) return 0;
-  if (guesses.filter(isWrongCB).length <= effect.after) return 0; // not used yet
-  return effect.kind === "shield" ? WRONG_GUESS_PENALTY : -WRONG_GUESS_PENALTY;
+// Shields and curses from the daily bonus. effects = [{ kind: "shield" |
+// "curse", after: wrong guesses made before it was drawn }], oldest first.
+// They queue up: each one takes the next wrong guess after it was drawn that
+// an earlier one hasn't taken. A shield gives that guess's penalty back (+),
+// a curse charges it twice (-). So shield + curse = the next wrong guess is
+// free and the one after costs double.
+// Returns { change: cents to add to the balance, used: [true/false per
+//           effect], next: the kind waiting for the next wrong guess or null }
+export function guessEffectsState(guesses, effects) {
+  const wrong = guesses.filter(isWrongCB).length;
+  let taken = 0; // the last wrong guess (1, 2, ...) an effect has taken
+  let change = 0;
+  let next = null;
+  const used = effects.map(function useCB(effect) {
+    const target = Math.max(effect.after, taken) + 1;
+    taken = target;
+    if (target <= wrong) {
+      change += effect.kind === "shield" ? WRONG_GUESS_PENALTY : -WRONG_GUESS_PENALTY;
+      return true;
+    }
+    if (!next && target === wrong + 1) next = effect.kind;
+    return false;
+  });
+  return { change, used, next };
 }
 
 // Today's mystery tile: { cardId, kind: "scratch" | "cookie" }, or null with

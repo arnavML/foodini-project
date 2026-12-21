@@ -111,7 +111,10 @@ export function CardGridView(props) {
           title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : ""}
         >
           {stampMark(card)}
-          {!card.tooExpensive && <span className="text-xl">{card.emoji}</span>}
+          {!card.tooExpensive && (
+            // smaller when the old price takes a line too, so a two-line label still fits
+            <span className={card.oldPriceText ? "text-sm leading-none" : "text-xl"}>{card.emoji}</span>
+          )}
           <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
           {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
           <span className={"text-lg font-black leading-none" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>

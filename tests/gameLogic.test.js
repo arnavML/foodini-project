@@ -30,6 +30,7 @@ import {
   pickSpinReward,
   pickMysteryTile,
   lotteryPath,
+  guessEffectsState,
   lotteryHopMs,
   LOTTERY_HOPS,
   findSpinReward,
@@ -299,3 +300,18 @@ test("lotteryHopMs: slows down towards the end", () => {
   assert.ok(lotteryHopMs(0, LOTTERY_HOPS) < lotteryHopMs(LOTTERY_HOPS - 1, LOTTERY_HOPS));
   assert.ok(lotteryHopMs(LOTTERY_HOPS - 1, LOTTERY_HOPS) >= 400);
 });
+
+test("guessEffectsState: shields and curses queue up for the next wrong guesses", () => {
+  const wrong = { text: "x", correct: false };
+  const shieldThenCurse = [
+    { kind: "shield", after: 0 },
+    { kind: "curse", after: 0 },
+  ];
+  assert.deepEqual(guessEffectsState([], shieldThenCurse), { change: 0, used: [false, false], next: "shield" });
+  assert.deepEqual(guessEffectsState([wrong], shieldThenCurse), { change: 1000, used: [true, false], next: "curse" });
+  const both = guessEffectsState([wrong, wrong], shieldThenCurse);
+  assert.deepEqual(both, { change: 0, used: [true, true], next: null }); // +$10 then -$10
+  // drawn after one wrong guess: only guesses after it count
+  assert.deepEqual(guessEffectsState([wrong], [{ kind: "curse", after: 1 }]), { change: 0, used: [false], next: "curse" });
+});
+

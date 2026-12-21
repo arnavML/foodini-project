@@ -106,7 +106,7 @@ test("daily spin: a free card makes ONE card (picked by lottery) free until it i
     const [first, second, third] = m.currentCards;
     m.spinDailyWheel(sliceStart("freeCard"), 0.999); // the last face-down card wins
     const winner = m.currentCards[m.currentCards.length - 1];
-    assert.equal(m.dailyGame.priceBonus.cardId, winner.id);
+    assert.equal(m.priceBonusList[0].cardId, winner.id);
     assert.equal(m.cardPrice(winner), 0);
     assert.equal(m.cardPrice(first), first.price, "other cards keep their price");
     m.flipCard(first.id);
@@ -114,10 +114,10 @@ test("daily spin: a free card makes ONE card (picked by lottery) free until it i
     m.flipCard(winner.id);
     assert.equal(m.currentBalance, START_BUDGET - first.price);
     assert.equal(m.cardPrice(winner), 0, "a flipped card shows what was paid");
-    assert.equal(m.dailyGame.priceBonus, null, "used up");
+    assert.deepEqual(m.priceBonusList, [], "used up");
     m.devResetSpin();
     m.spinDailyWheel(sliceStart("halfPrice"), 0); // only face-down cards can win
-    assert.equal(m.dailyGame.priceBonus.cardId, second.id);
+    assert.equal(m.priceBonusList[0].cardId, second.id);
     assert.equal(m.cardPrice(second), Math.round(second.price / 2));
     assert.equal(m.cardPrice(third), third.price);
   } finally {
@@ -278,11 +278,11 @@ test("developer menu: pick the next prize, run a card lottery, flip the mystery 
     m.spinDailyWheel(sliceStart("freeCard")); // the chosen prize wins over the slice
     assert.equal(m.spinRewards[0].id, "double");
     assert.equal(m.devNextRewardId, null, "only for one draw");
-    assert.equal(m.dailyGame.priceBonus.percent, -100);
-    const n = m.dailyGame.priceBonus.n;
+    assert.equal(m.priceBonusList[0].percent, -100);
+    const n = m.priceBonusCount;
     m.devGivePriceBonus(100);
-    assert.equal(m.dailyGame.priceBonus.percent, 100);
-    assert.equal(m.dailyGame.priceBonus.n, n + 1, "a new prize, so the board runs the lottery again");
+    assert.equal(m.priceBonusList[1].percent, 100);
+    assert.equal(m.priceBonusList[1].n, n + 1, "a new prize, so the board runs the lottery again");
     assert.equal(m.spinRewards.length, 1, "no draw used up");
     const tile = m.mysteryTile;
     if (tile) {
@@ -297,3 +297,22 @@ test("developer menu: pick the next prize, run a card lottery, flip the mystery 
   }
 });
 
+test("several bonus prizes can be active at once", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    m.devSetNextReward("halfPrice");
+    m.spinDailyWheel();
+    m.devGivePriceBonus(100); // e.g. the mystery tile gives a free card too
+    const [half, free] = m.priceBonusList;
+    assert.notEqual(half.cardId, free.cardId, "each prize gets its own card");
+    const cardOf = (id) => m.currentCards.find((c) => c.id === id);
+    assert.equal(m.cardPrice(cardOf(half.cardId)), Math.round(cardOf(half.cardId).price / 2), "the first one still works");
+    assert.equal(m.cardPrice(cardOf(free.cardId)), 0);
+    m.flipCard(free.cardId);
+    assert.equal(m.priceBonusList.length, 1, "only the flipped card's prize is used up");
+    assert.equal(m.priceBonusList[0].cardId, half.cardId);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});

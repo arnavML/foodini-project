@@ -22,7 +22,7 @@ import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRules.js";
-import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs } from "../model/gameLogic.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogic.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
 const LOTTERY_START_MS = 550; // time to scroll the board into view first
@@ -43,36 +43,44 @@ export const Game = observer(function GameRender(props) {
   // not in the model.
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
   // The card lottery (see the top of the file).
-  //   seenBonus: the price prize the board already shows ("n:cardId", "" = none,
-  //              null = page not loaded yet). A prize loaded from before is not replayed.
-  //   lottery:   null, or { path, step, landed, key, percent } while it runs
-  const [seenBonus, setSeenBonus] = useState(null);
+  //   seenCount: the board has shown the price prizes numbered up to this
+  //              (null = page not loaded yet). Prizes loaded from before are not replayed.
+  //   lottery:   null, or { path, step, landed, n, cardId, percent } while it runs
+  // Several prizes can come in at once (e.g. two spins): they get one lottery each, in order.
+  const [seenCount, setSeenCount] = useState(null);
   const [lottery, setLottery] = useState(null);
   const [bonusOpen, setBonusOpen] = useState(false); // is the daily bonus pop-up open?
-  const bonus = model.currentGame ? model.currentGame.priceBonus : null;
-  const bonusKey = bonus ? bonus.n + ":" + bonus.cardId : "";
+  const bonuses = model.priceBonusList;
+  const bonusCount = model.priceBonusCount;
   const loaded = Boolean(model.currentGame && model.currentDishPromiseState.data);
-
-  function rememberLoadedBonusACB() {
-    if (loaded && seenBonus === null) setSeenBonus(bonusKey);
+  function unseenCB(bonus) {
+    return seenCount !== null && bonus.n > seenCount;
   }
-  useEffect(rememberLoadedBonusACB, [loaded, seenBonus, bonusKey]);
+  const waiting = bonuses.filter(unseenCB); // oldest first
+  const nextBonus = waiting.length ? waiting[0] : null;
 
-  // A new price prize the board hasn't shown yet, and the pop-up is closed: run the lottery.
+  function rememberLoadedBonusesACB() {
+    if (loaded && seenCount === null) setSeenCount(bonusCount);
+    // a new day or "start over" numbers prizes from 1 again
+    if (seenCount !== null && bonusCount < seenCount) setSeenCount(bonusCount);
+  }
+  useEffect(rememberLoadedBonusesACB, [loaded, seenCount, bonusCount]);
+
+  // A price prize the board hasn't shown yet, and the pop-up is closed: run the lottery.
   function startLotteryACB() {
-    if (!bonus && seenBonus) setSeenBonus(""); // the prize was used up or taken back
-    if (!bonus || seenBonus === null || bonusKey === seenBonus || bonusOpen || lottery) return;
+    if (!nextBonus || bonusOpen || lottery) return;
     setLottery({
-      path: lotteryPath(model.faceDownCardIds, bonus.cardId),
+      path: lotteryPath(model.faceDownCardIds, nextBonus.cardId),
       step: -1, // nothing lit yet: first the board scrolls into view
       landed: false,
-      key: bonusKey,
-      percent: bonus.percent,
+      n: nextBonus.n,
+      cardId: nextBonus.cardId,
+      percent: nextBonus.percent,
     });
     const grid = document.getElementById("card-grid");
     if (grid) grid.scrollIntoView({ behavior: "smooth", block: "center" });
   }
-  useEffect(startLotteryACB, [bonusKey, seenBonus, bonusOpen, lottery]);
+  useEffect(startLotteryACB, [nextBonus && nextBonus.n, bonusOpen, lottery]);
 
   // One step of the lottery per timeout: next hop, then land, then hand back.
   function runLotteryACB() {
@@ -80,7 +88,7 @@ export const Game = observer(function GameRender(props) {
     const lastStep = lottery.path.length - 1;
     function nextACB() {
       if (lottery.landed) {
-        setSeenBonus(lottery.key);
+        setSeenCount(lottery.n);
         setLottery(null);
         return;
       }
@@ -116,8 +124,13 @@ export const Game = observer(function GameRender(props) {
   const finished = model.currentStatus !== "playing";
 
   const lotteryRunning = Boolean(lottery);
-  // a new price prize that the lottery hasn't shown yet (the pop-up is still open)
-  const bonusHidden = seenBonus !== null && bonusKey !== seenBonus && !(lottery && lottery.landed);
+  // A prize the board shows: the lottery already landed on it (or it is landing now).
+  // The others wait for their lottery, and their card shows its normal price until then.
+  function shownCB(bonus) {
+    if (lottery && lottery.landed && lottery.n === bonus.n) return true;
+    return seenCount !== null && bonus.n <= seenCount;
+  }
+  const shownBonuses = bonuses.filter(shownCB);
 
   // ----- Event handlers -------------------------------------------------------
   function flipCardACB(cardId) {
@@ -158,11 +171,17 @@ export const Game = observer(function GameRender(props) {
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
     const canFlip = model.canFlip(card) && !lotteryRunning;
-    const isBonusCard = Boolean(bonus) && bonus.cardId === card.id && !flipped;
-    // changed by today's bonus until that card is flipped; hidden until the lottery lands
-    const price = isBonusCard && bonusHidden ? card.price : model.cardPrice(card);
+    function onThisCardCB(bonus) {
+      return bonus.cardId === card.id;
+    }
+    const cardBonuses = flipped ? [] : shownBonuses.filter(onThisCardCB);
+    function applyCB(cents, bonus) {
+      return discountedPrice(cents, bonus.percent);
+    }
+    // what was paid once flipped; else changed by the prizes the board shows (until it is flipped)
+    const price = flipped ? model.cardPrice(card) : cardBonuses.reduce(applyCB, card.price);
     const lit = lotteryRunning && !lottery.landed && lottery.path[lottery.step] === card.id;
-    const landed = lotteryRunning && lottery.landed && isBonusCard;
+    const landed = lotteryRunning && lottery.landed && lottery.cardId === card.id;
     let priceChange = "";
     if (!flipped && price < card.price) priceChange = "down";
     if (!flipped && price > card.price) priceChange = "up";
@@ -182,7 +201,7 @@ export const Game = observer(function GameRender(props) {
       lit,
       landed,
       dim: lotteryRunning && !lit && !landed,
-      stamp: isBonusCard && !bonusHidden ? stampFor(bonus.percent) : null,
+      stamp: cardBonuses.length ? stampFor(landed ? lottery.percent : cardBonuses[cardBonuses.length - 1].percent) : null,
     };
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;

@@ -124,15 +124,27 @@ export const DevMenu = observer(function DevMenuRender(props) {
     if (model.mysteryReward) state = model.mysteryReward.title;
     return card.label + " for " + formatMoney(card.price) + ", " + tile.kind + ", " + state;
   }
-  // Which card today's price prize is on.
+  // Which cards today's price prizes are on, and the shields/curses waiting.
   function priceFact() {
-    const bonus = game && game.priceBonus;
-    if (!bonus) return "None";
-    const card = model.currentCards.find(function sameIdCB(c) {
-      return c.id === bonus.cardId;
-    });
-    const what = bonus.percent >= 100 ? "free" : bonus.percent > 0 ? "half price" : "double";
-    return (card ? card.label + " for " + formatMoney(card.price) : bonus.cardId) + ", " + what;
+    function describeCB(bonus) {
+      const card = model.currentCards.find(function sameIdCB(c) {
+        return c.id === bonus.cardId;
+      });
+      const what = bonus.percent >= 100 ? "free" : bonus.percent > 0 ? "half" : "double";
+      return (card ? card.label + " " + formatMoney(card.price) : bonus.cardId) + " " + what;
+    }
+    const list = model.priceBonusList.map(describeCB);
+    return list.length ? list.join("; ") : "None";
+  }
+  function effectFact() {
+    function waitingCB(effect) {
+      return !effect.used;
+    }
+    function kindCB(effect) {
+      return effect.kind;
+    }
+    const list = model.guessEffectList.filter(waitingCB).map(kindCB);
+    return list.length ? list.join(", ") : "None";
   }
   const canFlipMystery = Boolean(model.mysteryTile) && Boolean(game) && !game.flippedIds.includes(model.mysteryTile.cardId);
   return (
@@ -145,7 +157,8 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Status", model.currentStatus],
         ["Bonus", model.spinRewards.map(labelCB).join(", ") + " (" + model.spinsLeft + " left)"],
         ["Mystery", mysteryFact()],
-        ["Price prize", priceFact()],
+        ["Price prizes", priceFact()],
+        ["Shield/curse", effectFact()],
         ["Games saved", String(model.history.length)],
       ]}
       answerText={showAnswer ? (dish ? dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}

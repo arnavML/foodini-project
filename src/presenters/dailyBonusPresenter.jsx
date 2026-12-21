@@ -21,7 +21,6 @@ import { PizzaWheelView, slicingMs } from "../views/pizzaWheelView.jsx";
 import { FortuneCookieView } from "../views/fortuneCookieView.jsx";
 import { ScratchCardView } from "../views/scratchCardView.jsx";
 import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRules.js";
-import { spinPenaltyChange } from "../model/gameLogic.js";
 import { playTick, playSlice, playLiftSlice, playCrunch, playScratch, playWin, playLose, playBlank } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
@@ -421,26 +420,39 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     return { reward, source: "Spin" };
   });
   if (mysteryReward) all.push({ reward: mysteryReward, source: "Mystery tile" });
-  // Only the LATEST price prize can still be waiting for a card, and only the
-  // latest shield/curse can still be waiting for a wrong guess.
-  function lastOfType(types) {
-    let found = null;
-    all.forEach(function rememberCB(entry) {
-      if (types.includes(entry.reward.type)) found = entry;
-    });
-    return found;
-  }
-  const latestPrice = lastOfType(["price"]);
-  const latestEffect = lastOfType(["shield", "curse"]);
-  function toResultCB(entry) {
+  // Which prizes are still waiting and which were used. Several can be active
+  // at once: each price prize is on its own card until it is flipped, and
+  // shields/curses queue up for the next wrong guesses. Matched by kind,
+  // oldest first: the oldest ones are the first to be used.
+  const leftOnBoard = {}; // percent -> price prizes still on a card
+  model.priceBonusList.forEach(function countCB(bonus) {
+    leftOnBoard[bonus.percent] = (leftOnBoard[bonus.percent] || 0) + 1;
+  });
+  const priceSeen = {}; // percent -> price prizes of that kind met so far (newest first)
+  const effectUsed = {}; // "shield"/"curse" -> how many were used
+  model.guessEffectList.forEach(function countCB(effect) {
+    if (effect.used) effectUsed[effect.kind] = (effectUsed[effect.kind] || 0) + 1;
+  });
+  const effectSeen = {};
+  function noteFor(entry) {
     const reward = entry.reward;
-    let note = reward.text;
-    if (reward.type === "price" && (entry !== latestPrice || !game.priceBonus)) note = "Used on a card.";
-    if (reward.type === "shield" || reward.type === "curse") {
-      if (entry !== latestEffect) note = "Replaced by a later bonus.";
-      else if (spinPenaltyChange(game.guesses, game.guessEffect)) note = "Used on a wrong guess.";
+    if (reward.type === "price") {
+      // walking newest first: the newest of a kind are the ones still on the board
+      priceSeen[reward.percent] = (priceSeen[reward.percent] || 0) + 1;
+      return priceSeen[reward.percent] <= (leftOnBoard[reward.percent] || 0) ? reward.text : "Used on a card.";
     }
-    return { source: entry.source, title: reward.title, note, mood: moodOf(reward) };
+    if (reward.type === "shield" || reward.type === "curse") {
+      effectSeen[reward.type] = (effectSeen[reward.type] || 0) + 1; // oldest first
+      return effectSeen[reward.type] <= (effectUsed[reward.type] || 0) ? "Used on a wrong guess." : reward.text;
+    }
+    return reward.text;
+  }
+  const notes = [];
+  for (let i = all.length - 1; i >= 0; i--) if (all[i].reward.type === "price") notes[i] = noteFor(all[i]);
+  for (let i = 0; i < all.length; i++) if (all[i].reward.type !== "price") notes[i] = noteFor(all[i]);
+  function toResultCB(entry, index) {
+    const reward = entry.reward;
+    return { source: entry.source, title: reward.title, note: notes[index], mood: moodOf(reward) };
   }
   const extra = model.spinsAllowed > 1 ? " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus" : "";
   const spinsText = (model.spinsLeft === 1 ? "1 spin left" : model.spinsLeft + " spins left") + extra;
