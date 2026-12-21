@@ -30,6 +30,8 @@ import {
   findDishFamily,
   isSimpleDish,
   firstLetters,
+  dishAnswer,
+  dishGroup,
   editDistance,
   isWonCB,
   isWrongCB,
@@ -168,7 +170,13 @@ test("stats", () => {
     { won: true, score: 100 },
   ]);
   // average over ALL games: (300 + 0 + 100) / 3
-  assert.deepEqual(s, { played: 3, won: 2, winRate: 67, averageScore: 133, bestScore: 300 });
+  assert.deepEqual(s, {
+    played: 3,
+    won: 2,
+    winRate: 67,
+    averageScore: 133,
+    bestScore: 300,
+  });
 });
 
 test("share text", () => {
@@ -224,9 +232,21 @@ test("money blocks: one per tenth of the budget, rounded up", () => {
 test("pickDish only picks ready dishes that are not excluded and match the filters", () => {
   const list = [
     { id: 1, title: "Lasagna", cuisines: ["Italian"], diets: [], ready: true },
-    { id: 2, title: "Pad Thai", cuisines: ["Thai"], diets: ["lacto ovo vegetarian"], ready: true },
+    {
+      id: 2,
+      title: "Pad Thai",
+      cuisines: ["Thai"],
+      diets: ["lacto ovo vegetarian"],
+      ready: true,
+    },
     { id: 3, title: "Ramen", cuisines: ["Japanese"], diets: [], ready: true },
-    { id: 4, title: "Risotto", cuisines: ["Italian"], diets: ["vegetarian"], ready: false },
+    {
+      id: 4,
+      title: "Risotto",
+      cuisines: ["Italian"],
+      diets: ["vegetarian"],
+      ready: false,
+    },
   ];
   const any = { cuisine: "", diet: "" };
   assert.equal(pickDish(list, [1, 3], any, 0).id, 2);
@@ -314,14 +334,25 @@ test("guessEffectsState: shields and curses queue up for the next wrong guesses"
     { kind: "shield", after: 0 },
     { kind: "curse", after: 0 },
   ];
-  assert.deepEqual(guessEffectsState([], shieldThenCurse), { change: 0, used: [false, false], next: "shield" });
-  assert.deepEqual(guessEffectsState([wrong], shieldThenCurse), { change: 1000, used: [true, false], next: "curse" });
+  assert.deepEqual(guessEffectsState([], shieldThenCurse), {
+    change: 0,
+    used: [false, false],
+    next: "shield",
+  });
+  assert.deepEqual(guessEffectsState([wrong], shieldThenCurse), {
+    change: 1000,
+    used: [true, false],
+    next: "curse",
+  });
   const both = guessEffectsState([wrong, wrong], shieldThenCurse);
   assert.deepEqual(both, { change: 0, used: [true, true], next: null }); // +$10 then -$10
   // drawn after one wrong guess: only guesses after it count
-  assert.deepEqual(guessEffectsState([wrong], [{ kind: "curse", after: 1 }]), { change: 0, used: [false], next: "curse" });
+  assert.deepEqual(guessEffectsState([wrong], [{ kind: "curse", after: 1 }]), {
+    change: 0,
+    used: [false],
+    next: "curse",
+  });
 });
-
 
 test("best streak, calendar and flip distribution for the Stats page", () => {
   const history = [
@@ -336,9 +367,15 @@ test("best streak, calendar and flip distribution for the Stats page", () => {
   assert.equal(computeBestStreak([]), 0);
   const days = makeCalendarData(history, "2026-12-06", 7);
   assert.equal(days.length, 7);
-  assert.deepEqual(days.map((d) => d.state), ["none", "won", "won", "won", "none", "lost", "won"]);
+  assert.deepEqual(
+    days.map((d) => d.state),
+    ["none", "won", "won", "won", "none", "lost", "won"],
+  );
   assert.equal(days[6].today, true);
-  assert.deepEqual(makeFlipDistribution(history).map((row) => row.count), [2, 1, 1, 1]);
+  assert.deepEqual(
+    makeFlipDistribution(history).map((row) => row.count),
+    [2, 1, 1, 1],
+  );
 });
 
 test("everyday names: long recipe titles become names people can guess", () => {
@@ -348,7 +385,7 @@ test("everyday names: long recipe titles become names people can guess", () => {
   assert.equal(simpleDishName("Grandma's Shepherd's Pie"), "Shepherd Pie");
   assert.equal(simpleDishName("Jean's Seafood Gumbo"), "Seafood Gumbo");
   assert.equal(simpleDishName("Pasta With Tuna"), "Pasta with Tuna"); // "with" stays when one word would be left
-  assert.equal(findDishFamily(long).group, "Curry");
+  assert.equal(findDishFamily(simpleDishName(long)).group, "Curry");
   assert.equal(findDishFamily("Garlicky Kale"), null);
   assert.ok(isSimpleDish("Instant Pot Beef Stew"));
   assert.ok(!isSimpleDish(long)); // 4 words: too specific for the daily dish
@@ -357,7 +394,10 @@ test("everyday names: long recipe titles become names people can guess", () => {
 });
 
 test("naming the dish well enough counts as right", () => {
-  const curry = { id: 9, title: "Slow Cooker Thai Red Chicken Curry with Coconut Rice" };
+  const curry = {
+    id: 9,
+    title: "Slow Cooker Thai Red Chicken Curry with Coconut Rice",
+  };
   assert.ok(isCorrectGuess({ text: "chicken curry" }, curry));
   assert.ok(isCorrectGuess({ text: "thai red chicken curry" }, curry));
   assert.ok(!isCorrectGuess({ text: "curry" }, curry)); // too vague
@@ -368,8 +408,20 @@ test("naming the dish well enough counts as right", () => {
 
 test("the daily pick prefers easy-to-name dishes", () => {
   const list = [
-    { id: 1, title: "Cauliflower, Brown Rice, and Vegetable Fried Rice", cuisines: [], diets: [], ready: true },
-    { id: 2, title: "Instant Pot Beef Stew", cuisines: [], diets: [], ready: true },
+    {
+      id: 1,
+      title: "Cauliflower, Brown Rice, and Vegetable Fried Rice",
+      cuisines: [],
+      diets: [],
+      ready: true,
+    },
+    {
+      id: 2,
+      title: "Instant Pot Beef Stew",
+      cuisines: [],
+      diets: [],
+      ready: true,
+    },
   ];
   const any = { cuisine: "", diet: "" };
   assert.equal(pickDish(list, [], any, 0).id, 2);
@@ -382,4 +434,27 @@ test("suggestions show each everyday name once", () => {
     { id: 2, title: "Easy Beef Stew with Carrots" },
   ];
   assert.deepEqual(suggestDishNames(names, "stew", 6), [{ id: 1, title: "Beef Stew" }]);
+});
+
+test("hand-checked answers win over the automatic name", () => {
+  const soup = { id: 715392, title: "Easy Slow Cooker Chicken Tortilla Soup" };
+  assert.equal(dishAnswer(soup), "Chicken Tortilla Soup");
+  assert.ok(isCorrectGuess({ text: "chicken tortilla soup" }, soup));
+  assert.ok(isCorrectGuess({ text: "tortilla soup" }, soup));
+  assert.equal(dishGroup("Lemon Garlic Chicken"), "Chicken dish");
+  assert.equal(dishGroup("Chicken Tortilla Soup"), "Soup");
+  const list = [
+    { id: 1, title: "Beef Stew", cuisines: [], diets: [], ready: true },
+    { id: 715392, title: soup.title, cuisines: [], diets: [], ready: true },
+    {
+      id: 715596,
+      title: "Learning to live healthier",
+      cuisines: [],
+      diets: [],
+      ready: true,
+    }, // dropped
+  ];
+  const any = { cuisine: "", diet: "" };
+  assert.equal(pickDish(list, [], any, 0.99).id, 715392); // checked dishes first
+  assert.equal(pickDish(list, [715392], any, 0.99).id, 1); // never the dropped one
 });

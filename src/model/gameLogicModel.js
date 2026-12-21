@@ -21,7 +21,9 @@ import {
   DISH_FAMILIES,
   SIMPLE_NAME_MAX_WORDS,
   KEEP_BEFORE_APOSTROPHE,
+  MAIN_INGREDIENT_GROUPS,
 } from "./gameRulesModel.js";
+import { DISH_ANSWERS, DROPPED_DISHES } from "./dishAnswersModel.js";
 import { hashString, previousDateKey } from "./dateModel.js";
 
 const INGREDIENT_IMAGE_URL = "https://spoonacular.com/cdn/ingredients_100x100/";
@@ -145,11 +147,11 @@ export function ingredientCardPrice(ingredientCents, totalCents) {
 function clueText(kind, dish) {
   if (kind === "cuisine") return dish.cuisines.length ? dish.cuisines.join(", ") : "No specific origin";
   if (kind === "dishType") {
-    const family = findDishFamily(dish.title);
-    if (family) return family.group;
+    const group = dishGroup(dishAnswer(dish));
+    if (group) return group;
     return dish.dishTypes.length ? dish.dishTypes.slice(0, 2).join(", ") : "Unknown";
   }
-  if (kind === "letters") return firstLetters(simpleDishName(dish.title));
+  if (kind === "letters") return firstLetters(dishAnswer(dish));
   if (kind === "diet") return dish.diets.length ? dish.diets.join(", ") : "No special diet";
   if (kind === "time") return dish.readyInMinutes ? dish.readyInMinutes + " minutes" : "Unknown";
   if (kind === "photo") return ""; // the photo itself is the clue
@@ -196,10 +198,7 @@ export function buildCards(dish, seedText) {
       image: ingredient.image,
     };
   }
-  const ingredientCards = [...ingredients]
-    .sort(byPriceDescendingCB)
-    .slice(0, MAX_INGREDIENT_CARDS)
-    .map(toIngredientCardCB);
+  const ingredientCards = [...ingredients].sort(byPriceDescendingCB).slice(0, MAX_INGREDIENT_CARDS).map(toIngredientCardCB);
 
   function toClueCardCB(clue) {
     return {
@@ -259,10 +258,16 @@ export function simpleDishName(title) {
   return words.map(capitalCB).join(" ");
 }
 
-// The best-known kind of dish in a name: { group: "Curry", phrase: "tikka masala" }
+// The ANSWER for a dish ({ id, title }): the hand-checked name from
+// dishAnswersModel.js, or for newer dishes the automatic simpleDishName.
+export function dishAnswer(entry) {
+  return DISH_ANSWERS[entry.id] || simpleDishName(entry.title);
+}
+
+// The best-known kind of dish in an everyday name: { group: "Curry", phrase: "tikka masala" }
 // (the longest phrase wins, so "fried rice" beats "rice"). null if none.
-export function findDishFamily(title) {
-  const words = normalizeTitle(simpleDishName(title)).split(" ").map(singularCB);
+export function findDishFamily(name) {
+  const words = normalizeTitle(name).split(" ").map(singularCB);
   const joined = " " + words.join(" ") + " ";
   let best = null;
   Object.keys(DISH_FAMILIES).forEach(function groupCB(group) {
@@ -279,7 +284,21 @@ export function findDishFamily(title) {
 // A dish we can fairly ask for: a short everyday name of a well-known kind of dish.
 export function isSimpleDish(title) {
   const wordCount = simpleDishName(title).split(" ").length;
-  return wordCount <= SIMPLE_NAME_MAX_WORDS && findDishFamily(title) !== null;
+  return wordCount <= SIMPLE_NAME_MAX_WORDS && findDishFamily(simpleDishName(title)) !== null;
+}
+
+// What the "Dish type" clue shows for an everyday name: the kind of dish
+// ("Curry"), else the main ingredient ("Chicken dish"), else null.
+export function dishGroup(name) {
+  const family = findDishFamily(name);
+  if (family) return family.group;
+  const words = normalizeTitle(name).split(" ").map(singularCB);
+  function inNameCB(group) {
+    return MAIN_INGREDIENT_GROUPS[group].map(singularCB).some(function wordCB(word) {
+      return words.includes(word);
+    });
+  }
+  return Object.keys(MAIN_INGREDIENT_GROUPS).find(inNameCB) || null;
 }
 
 // The "First letters" clue: "Chicken Tikka Masala" -> "C•••••• T•••• M•••••"
@@ -312,7 +331,7 @@ export function suggestDishNames(names, typedText, max) {
   if (words.length === 0 || normalizeTitle(typedText).length < 2) return [];
   const seenTitles = {};
   function toEverydayCB(name) {
-    return { id: name.id, title: simpleDishName(name.title) };
+    return { id: name.id, title: dishAnswer(name) };
   }
   function matchesCB(name) {
     const title = normalizeTitle(name.title);
@@ -333,8 +352,28 @@ export function suggestDishNames(names, typedText, max) {
 // Words that don't change WHICH dish it is. "Easy Homemade Chicken Curry"
 // and "chicken curry" are the same answer.
 const FILLER_WORDS = [
-  "a", "an", "the", "and", "with", "in", "of", "on", "my", "best", "easy", "quick", "simple", "homemade",
-  "classic", "perfect", "delicious", "healthy", "authentic", "traditional", "recipe", "style",
+  "a",
+  "an",
+  "the",
+  "and",
+  "with",
+  "in",
+  "of",
+  "on",
+  "my",
+  "best",
+  "easy",
+  "quick",
+  "simple",
+  "homemade",
+  "classic",
+  "perfect",
+  "delicious",
+  "healthy",
+  "authentic",
+  "traditional",
+  "recipe",
+  "style",
 ];
 
 // The words that matter, in a fixed order, so that typos and word order can
@@ -393,10 +432,10 @@ export function isCorrectGuess(guess, dish) {
   if (guess.recipeId && guess.recipeId === dish.id) return true;
   if (normalizeTitle(guess.text) === normalizeTitle(dish.title)) return true;
   const guessCore = coreTitle(guess.text);
-  const simpleName = simpleDishName(dish.title);
+  const simpleName = dishAnswer(dish);
   if (closeEnough(guessCore, coreTitle(dish.title)) || closeEnough(guessCore, coreTitle(simpleName))) return true;
 
-  const family = findDishFamily(dish.title);
+  const family = findDishFamily(simpleName);
   const guessWords = guessCore.split(" ").filter(Boolean);
   const nameWords = coreTitle(simpleName).split(" ");
   if (!family || guessWords.length < Math.min(2, nameWords.length)) return false;
@@ -605,7 +644,12 @@ export function makeScoreChartData(history) {
     return a.dateKey < b.dateKey ? -1 : 1;
   }
   function toPointCB(entry) {
-    return { day: formatDay(entry.dateKey), score: entry.score / 100, title: entry.title, won: entry.won };
+    return {
+      day: formatDay(entry.dateKey),
+      score: entry.score / 100,
+      title: entry.title,
+      won: entry.won,
+    };
   }
   return history.filter(isDailyCB).sort(byDateCB).slice(-14).map(toPointCB);
 }
@@ -639,7 +683,12 @@ export function makeCalendarData(history, today, count) {
   const days = [];
   let day = today;
   for (let i = 0; i < count; i++) {
-    days.unshift({ dateKey: day, day: Number(day.slice(8)), state: stateOf[day] || "none", today: day === today });
+    days.unshift({
+      dateKey: day,
+      day: Number(day.slice(8)),
+      state: stateOf[day] || "none",
+      today: day === today,
+    });
     day = previousDateKey(day);
   }
   return days;
@@ -686,11 +735,21 @@ export function pickDish(list, excludeIds, filters, randomNumber) {
   }
   const candidates = list.filter(fitsCB);
   if (candidates.length === 0) return null;
-  // Easy-to-name dishes first; the rest only when no easy dish fits.
+  // Hand-checked dishes first (dishAnswersModel.js), then dishes whose
+  // automatic everyday name is easy, and the rest only when nothing else fits.
+  // Dropped dishes are never picked.
+  function keptCB(entry) {
+    return !DROPPED_DISHES.includes(entry.id);
+  }
+  function checkedCB(entry) {
+    return Boolean(DISH_ANSWERS[entry.id]);
+  }
   function simpleCB(entry) {
     return isSimpleDish(entry.title);
   }
-  const simple = candidates.filter(simpleCB);
-  const pool = simple.length ? simple : candidates;
+  const kept = candidates.filter(keptCB);
+  const checked = kept.filter(checkedCB);
+  const simple = kept.filter(simpleCB);
+  const pool = checked.length ? checked : simple.length ? simple : kept.length ? kept : candidates;
   return pool[Math.floor(randomNumber * pool.length)];
 }
