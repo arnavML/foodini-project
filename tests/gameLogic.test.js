@@ -29,6 +29,9 @@ import {
   discountedPrice,
   pickSpinReward,
   pickMysteryTile,
+  lotteryPath,
+  lotteryHopMs,
+  LOTTERY_HOPS,
   findSpinReward,
 } from "../src/model/gameLogic.js";
 import {
@@ -277,4 +280,22 @@ test("computeBalance adds the spin bonus and uses what was really paid for disco
   assert.equal(discountedPrice(333, 50), 167); // whole cents
   assert.equal(computeBalance(cards, ["a", "b"], [], 2000, { b: 0 }), START_BUDGET + 2000 - 1000);
   assert.equal(computeBalance(cards, ["a"], [], 0, {}), START_BUDGET - 1000); // old saves: no paidPrices
+});
+
+test("lotteryPath: ends on the target, never lights a card twice in a row, never the target just before", () => {
+  const ids = ["a", "b", "c", "d", "e"];
+  for (let run = 0; run < 50; run++) {
+    const path = lotteryPath(ids, "c");
+    assert.equal(path.length, LOTTERY_HOPS);
+    assert.equal(path[path.length - 1], "c");
+    assert.notEqual(path[path.length - 2], "c");
+    for (let i = 1; i < path.length; i++) assert.notEqual(path[i], path[i - 1]);
+    for (const id of path) assert.ok(ids.includes(id));
+  }
+  assert.deepEqual(lotteryPath(["x"], "x"), ["x", "x", "x"]); // only one card left
+});
+
+test("lotteryHopMs: slows down towards the end", () => {
+  assert.ok(lotteryHopMs(0, LOTTERY_HOPS) < lotteryHopMs(LOTTERY_HOPS - 1, LOTTERY_HOPS));
+  assert.ok(lotteryHopMs(LOTTERY_HOPS - 1, LOTTERY_HOPS) >= 400);
 });

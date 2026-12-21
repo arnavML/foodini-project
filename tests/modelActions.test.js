@@ -99,19 +99,27 @@ test("daily spin: a money reward raises the budget, and you only get one spin", 
   }
 });
 
-test("daily spin: a free card makes ONLY the next card free", () => {
+test("daily spin: a free card makes ONE card (picked by lottery) free until it is flipped", () => {
   configure({ enforceActions: "always" });
   try {
     const m = startedDailyModel();
-    m.spinDailyWheel(sliceStart("freeCard"));
-    const [first, second] = m.currentCards;
-    assert.equal(m.cardPrice(first), 0);
+    const [first, second, third] = m.currentCards;
+    m.spinDailyWheel(sliceStart("freeCard"), 0.999); // the last face-down card wins
+    const winner = m.currentCards[m.currentCards.length - 1];
+    assert.equal(m.dailyGame.priceBonus.cardId, winner.id);
+    assert.equal(m.cardPrice(winner), 0);
+    assert.equal(m.cardPrice(first), first.price, "other cards keep their price");
     m.flipCard(first.id);
-    assert.equal(m.currentBalance, START_BUDGET);
-    assert.equal(m.cardPrice(first), 0, "a flipped card shows what was paid");
-    assert.equal(m.cardPrice(second), second.price, "the discount is used up");
-    m.flipCard(second.id);
-    assert.equal(m.currentBalance, START_BUDGET - second.price);
+    assert.equal(m.cardPrice(winner), 0, "flipping another card doesn't use it up");
+    m.flipCard(winner.id);
+    assert.equal(m.currentBalance, START_BUDGET - first.price);
+    assert.equal(m.cardPrice(winner), 0, "a flipped card shows what was paid");
+    assert.equal(m.dailyGame.priceBonus, null, "used up");
+    m.devResetSpin();
+    m.spinDailyWheel(sliceStart("halfPrice"), 0); // only face-down cards can win
+    assert.equal(m.dailyGame.priceBonus.cardId, second.id);
+    assert.equal(m.cardPrice(second), Math.round(second.price / 2));
+    assert.equal(m.cardPrice(third), third.price);
   } finally {
     configure({ enforceActions: "observed" });
   }
@@ -169,7 +177,7 @@ test("the wheel can hurt: money taken (never below $1) and a pricier next card",
   assert.equal(poor.currentStatus, "playing");
 
   const pricey = startedDailyModel();
-  pricey.spinDailyWheel(sliceStart("double"));
+  pricey.spinDailyWheel(sliceStart("double"), 0);
   const card = pricey.currentCards[0];
   assert.equal(pricey.cardPrice(card), card.price * 2);
   pricey.flipCard(card.id);

@@ -47,7 +47,7 @@ export function DailyBonusView(props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={backdropClickedACB}>
       <div
-        className={"panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto " + (props.shake ? "animate-shake" : "")}
+        className={"panel relative flex max-h-[94vh] w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " + (props.shake ? "animate-shake" : "")}
         role="dialog"
         aria-modal="true"
         aria-labelledby="bonus-title"

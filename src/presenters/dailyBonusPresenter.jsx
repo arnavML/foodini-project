@@ -350,6 +350,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setSpin(null);
     setSlicing(false);
     setShow(null);
+    if (props.onClosed) props.onClosed(); // e.g. the board's card lottery can start now
   }
   function toggleSoundACB() {
     window.localStorage.setItem(SOUND_KEY, soundOn ? "off" : "on");
@@ -428,7 +429,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   function toResultCB(entry) {
     const reward = entry.reward;
     let note = reward.text;
-    if (reward.type === "price" && (entry !== latestPrice || !game.cardDiscount)) note = "Used on a card.";
+    if (reward.type === "price" && (entry !== latestPrice || !game.priceBonus)) note = "Used on a card.";
     if (reward.type === "shield" || reward.type === "curse") {
       if (entry !== latestEffect) note = "Replaced by a later bonus.";
       else if (spinPenaltyChange(game.guesses, game.guessEffect)) note = "Used on a wrong guess.";

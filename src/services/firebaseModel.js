@@ -113,7 +113,7 @@ export function connectToFirebase(model, watchFunction) {
       game && game.gaveUp,
       game && (game.spinRewardIds || []).length, // daily-bonus draws (their bonus changes with them)
       game && game.mysteryRewardId, // the mystery tile's prize
-      game && game.cardDiscount, // set by the spin, back to 0 after a flip
+      game && game.priceBonus && game.priceBonus.n + game.priceBonus.cardId, // a price prize (gone once its card is flipped)
       game && game.bonusMoney, // the spin, or the developer menu's "add money"
       game && game.guessEffect && game.guessEffect.kind, // the wheel's shield or curse
       model.seenHowToPlay,

@@ -94,8 +94,8 @@ export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogeni
 // is equally likely. Kinds ("type"):
 //   money   -> "amount" cents added to today's budget (negative = taken; the
 //              wheel never leaves you with less than MIN_AFTER_SPIN)
-//   price   -> the NEXT card you flip costs "percent" % less
-//              (100 = free, negative = more: -100 = double price)
+//   price   -> ONE face-down card, picked by a lottery on the board, costs
+//              "percent" % less (100 = free, negative = more: -100 = double)
 //   shield  -> your next wrong guess costs nothing
 //   curse   -> your next wrong guess costs double
 //   nothing -> nothing happens
@@ -109,13 +109,13 @@ export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogeni
 export const SPIN_REWARDS = [
   { id: "money5", type: "money", amount: 500, good: true, label: "+$5", title: "+$5", text: "Added to today's budget." },
   { id: "lose5", type: "money", amount: -500, good: false, label: "−$5", title: "−$5", text: "Taken from today's budget." },
-  { id: "freeCard", type: "price", percent: 100, good: true, label: "FREE", title: "Free card", text: "The next card you flip costs nothing." },
+  { id: "freeCard", type: "price", percent: 100, good: true, label: "FREE", title: "Free card", text: "One card on the board, picked by lottery, becomes free." },
   { id: "money10", type: "money", amount: 1000, good: true, label: "+$10", title: "+$10", text: "Added to today's budget." },
-  { id: "double", type: "price", percent: -100, good: false, label: "×2", title: "Double price", text: "The next card you flip costs twice as much." },
+  { id: "double", type: "price", percent: -100, good: false, label: "×2", title: "Double price", text: "One card on the board, picked by lottery, costs double." },
   { id: "shield", type: "shield", good: true, label: "SHIELD", title: "Shield", text: "Your next wrong guess costs nothing." },
   { id: "lose10", type: "money", amount: -1000, good: false, label: "−$10", title: "−$10", text: "Taken from today's budget." },
   { id: "jackpot", type: "money", amount: 2500, good: true, label: "+$25", title: "Jackpot: +$25", text: "Added to today's budget." },
-  { id: "halfPrice", type: "price", percent: 50, good: true, label: "50% OFF", title: "Half price", text: "The next card you flip costs half." },
+  { id: "halfPrice", type: "price", percent: 50, good: true, label: "50% OFF", title: "Half price", text: "One card on the board, picked by lottery, costs half." },
   { id: "blank", type: "nothing", good: null, label: "BLANK", title: "Blank", text: "Nothing happens. Better luck tomorrow." },
   { id: "curse", type: "curse", good: false, label: "CURSE", title: "Curse", text: "Your next wrong guess costs double." },
   { id: "money15", type: "money", amount: 1500, good: true, label: "+$15", title: "+$15", text: "Added to today's budget." },

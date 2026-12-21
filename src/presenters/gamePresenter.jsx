@@ -4,8 +4,15 @@
 //   dish still loading  -> SuspenseView
 //   otherwise           -> GameBoardView with StatusView, the daily bonus
 //                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
+//
+// The card lottery: when a daily bonus gives a price prize (free / half price /
+// double price) the model has already picked the card. Here we only SHOW it:
+// once the bonus pop-up closes, a light hops over the face-down cards, slows
+// down, nearly stops one card early, and lands on that card with a stamp.
+// Until then the chosen card shows its normal price. All of this is display
+// state (useState), the model is not touched.
 // -----------------------------------------------------------------------------
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { SuspenseView } from "../views/suspenseView.jsx";
 import { GameBoardView } from "../views/gameBoardView.jsx";
@@ -14,13 +21,73 @@ import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRules.js";
-import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB } from "../model/gameLogic.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs } from "../model/gameLogic.js";
+import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
+
+const LOTTERY_START_MS = 550; // time to scroll the board into view first
+const LOTTERY_HOLD_MS = 1900; // how long the result stays in the spotlight
+// What the stamp on the chosen card says, by the prize's percent.
+function stampFor(percent) {
+  if (percent >= 100) return { text: "FREE", good: true };
+  if (percent > 0) return { text: "½ PRICE", good: true };
+  return { text: "×2 PRICE", good: false };
+}
+function soundOn() {
+  return window.localStorage.getItem("foodiniSound") !== "off"; // same switch as the bonus pop-up
+}
 
 export const Game = observer(function GameRender(props) {
   const model = props.model;
   // Tiny UI-only state (is the "Sure?" question showing?), so it lives here,
   // not in the model.
   const [confirmGiveUp, setConfirmGiveUp] = useState(false);
+  // The card lottery (see the top of the file).
+  //   seenBonus: the price prize the board already shows ("n:cardId", "" = none,
+  //              null = page not loaded yet). A prize loaded from before is not replayed.
+  //   lottery:   null, or { path, step, landed, key, percent } while it runs
+  const [seenBonus, setSeenBonus] = useState(null);
+  const [lottery, setLottery] = useState(null);
+  const bonus = model.currentGame ? model.currentGame.priceBonus : null;
+  const bonusKey = bonus ? bonus.n + ":" + bonus.cardId : "";
+  const loaded = Boolean(model.currentGame && model.currentDishPromiseState.data);
+
+  function rememberLoadedBonusACB() {
+    if (loaded && seenBonus === null) setSeenBonus(bonusKey);
+  }
+  useEffect(rememberLoadedBonusACB, [loaded, seenBonus, bonusKey]);
+
+  // One step of the lottery per timeout: next hop, then land, then hand back.
+  function runLotteryACB() {
+    if (!lottery) return undefined;
+    const lastStep = lottery.path.length - 1;
+    function nextACB() {
+      if (lottery.landed) {
+        setSeenBonus(lottery.key);
+        setLottery(null);
+        return;
+      }
+      if (lottery.step === lastStep) {
+        if (soundOn()) {
+          playStamp();
+          if (lottery.percent > 0) playWin();
+          else playLose();
+        }
+        setLottery({ ...lottery, landed: true });
+        return;
+      }
+      if (soundOn()) playLotteryHop((lottery.step + 1) / lastStep);
+      setLottery({ ...lottery, step: lottery.step + 1 });
+    }
+    let wait = LOTTERY_START_MS;
+    if (lottery.landed) wait = LOTTERY_HOLD_MS;
+    else if (lottery.step >= 0) wait = lotteryHopMs(lottery.step, lottery.path.length);
+    const timer = setTimeout(nextACB, wait);
+    function stopACB() {
+      clearTimeout(timer);
+    }
+    return stopACB;
+  }
+  useEffect(runLotteryACB, [lottery]);
 
   const dishState = model.currentDishPromiseState;
   const game = model.currentGame;
@@ -30,9 +97,27 @@ export const Game = observer(function GameRender(props) {
 
   const finished = model.currentStatus !== "playing";
 
+  const lotteryRunning = Boolean(lottery);
+  // a new price prize that the lottery hasn't shown yet (the pop-up is still open)
+  const bonusHidden = seenBonus !== null && bonusKey !== seenBonus && !(lottery && lottery.landed);
+
   // ----- Event handlers -------------------------------------------------------
   function flipCardACB(cardId) {
+    if (lotteryRunning) return;
     model.flipCard(cardId);
+  }
+  // The bonus pop-up closed: if it gave a new price prize, run the lottery.
+  function bonusClosedACB() {
+    if (!bonus || bonusKey === seenBonus || lottery) return;
+    setLottery({
+      path: lotteryPath(model.faceDownCardIds, bonus.cardId),
+      step: -1, // nothing lit yet: first the board scrolls into view
+      landed: false,
+      key: bonusKey,
+      percent: bonus.percent,
+    });
+    const grid = document.getElementById("card-grid");
+    if (grid) grid.scrollIntoView({ behavior: "smooth", block: "center" });
   }
   function guessTextACB(text) {
     model.setGuessText(text);
@@ -64,8 +149,12 @@ export const Game = observer(function GameRender(props) {
   const mysteryTile = model.mysteryTile; // null in free play
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
-    const canFlip = model.canFlip(card);
-    const price = model.cardPrice(card); // changed by today's spin until the next flip
+    const canFlip = model.canFlip(card) && !lotteryRunning;
+    const isBonusCard = Boolean(bonus) && bonus.cardId === card.id && !flipped;
+    // changed by today's bonus until that card is flipped; hidden until the lottery lands
+    const price = isBonusCard && bonusHidden ? card.price : model.cardPrice(card);
+    const lit = lotteryRunning && !lottery.landed && lottery.path[lottery.step] === card.id;
+    const landed = lotteryRunning && lottery.landed && isBonusCard;
     let priceChange = "";
     if (!flipped && price < card.price) priceChange = "down";
     if (!flipped && price > card.price) priceChange = "up";
@@ -79,11 +168,22 @@ export const Game = observer(function GameRender(props) {
       // the daily mystery tile, once it is turned over (face down it looks like any card)
       mystery: flipped && Boolean(mysteryTile) && mysteryTile.cardId === card.id,
       // face down, but you can't pay for it: say why (on phones there is no hover)
-      tooExpensive: !flipped && !canFlip,
+      tooExpensive: !flipped && !model.canFlip(card),
+      // the card lottery: lit = the light is on it now; landed = it just stopped here;
+      // dim = the lottery is on and this card is not the one; stamp = what the prize did
+      lit,
+      landed,
+      dim: lotteryRunning && !lit && !landed,
+      stamp: isBonusCard && !bonusHidden ? stampFor(bonus.percent) : null,
     };
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;
   const isDaily = game.mode === "daily";
+  let lotteryText = "";
+  if (lottery) {
+    const prize = stampFor(lottery.percent).text.toLowerCase();
+    lotteryText = lottery.landed ? "This card is now " + prize + "." : "Card lottery: which card becomes " + prize + "?";
+  }
 
   return (
     <GameBoardView
@@ -99,7 +199,7 @@ export const Game = observer(function GameRender(props) {
           onShowResult={showResultACB}
         />
       }
-      bonus={isDaily ? <DailyBonus model={model} /> : null}
+      bonus={isDaily ? <DailyBonus model={model} onClosed={bonusClosedACB} /> : null}
       guessBox={
         <GuessBoxView
           text={model.guessText}
@@ -114,7 +214,14 @@ export const Game = observer(function GameRender(props) {
           onCancelGiveUp={cancelGiveUpACB}
         />
       }
-      cardGrid={<CardGridView cards={model.currentCards.map(prepareCardCB)} onFlipCard={flipCardACB} />}
+      cardGrid={
+        <CardGridView
+          cards={model.currentCards.map(prepareCardCB)}
+          lotteryText={lotteryText}
+          lotteryGood={Boolean(lottery) && lottery.percent > 0}
+          onFlipCard={flipCardACB}
+        />
+      }
     />
   );
 });

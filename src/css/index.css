@@ -177,3 +177,34 @@ body {
     @apply w-full border-3 border-ink bg-white px-3 py-2.5 outline-none placeholder:text-ink/40 focus:bg-mustard/20;
   }
 }
+
+/* The card lottery (cardGridView.jsx): the rubber stamp slams onto the chosen
+   card, and the card itself bumps once when the stamp hits. */
+@keyframes lottery-stamp {
+  0% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2.6);
+    opacity: 0;
+  }
+  55% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(0.92);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1.06);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+  }
+}
+@keyframes lottery-bump {
+  0%,
+  40% {
+    transform: scale(1.08);
+  }
+  55% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}

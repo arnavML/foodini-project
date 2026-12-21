@@ -335,6 +335,36 @@ export function spinPenaltyChange(guesses, effect) {
 // no cards. The same seed text (the day) always gives the same tile, so a
 // reload can't move it. The blurred photo is never the mystery tile (its back
 // is the photo, with no room for the bonus mark).
+// The card lottery for a price prize (free / half / double): a light hops over
+// the face-down cards and stops on the card the model already picked.
+// Returns the card ids it visits, in order; the last one is always targetId.
+// No card is lit twice in a row, and the hop just before the end is never the
+// target (so it "almost" stops one card early).
+export const LOTTERY_HOPS = 22;
+export function lotteryPath(cardIds, targetId, random = Math.random) {
+  if (cardIds.length < 2) return [targetId, targetId, targetId]; // nothing to choose: just blink it
+  const path = [];
+  let previous = null;
+  for (let hop = 0; hop < LOTTERY_HOPS - 1; hop++) {
+    const nearEnd = hop === LOTTERY_HOPS - 2;
+    function allowedCB(id) {
+      return id !== previous && !(nearEnd && id === targetId);
+    }
+    const choices = cardIds.filter(allowedCB);
+    const pick = choices.length ? choices[Math.floor(random() * choices.length)] : targetId;
+    path.push(pick);
+    previous = pick;
+  }
+  path.push(targetId);
+  return path;
+}
+// How long (ms) the light stays on hop number "hop" of "hops": fast at first,
+// then slowing down a lot towards the end, like a wheel running out of speed.
+export function lotteryHopMs(hop, hops) {
+  const progress = hops > 1 ? hop / (hops - 1) : 1;
+  return Math.round(45 + 470 * Math.pow(progress, 2.8));
+}
+
 export function pickMysteryTile(cards, seedText) {
   function notPhotoCB(card) {
     return card.kind !== "photo";

@@ -10,6 +10,11 @@
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
+//            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
+//            landed = the lottery just stopped here, dim = the lottery runs but not here,
+//            stamp = { text, good } on the card a price prize changed (else null)
+//   lotteryText -> the line shown over the board while the lottery runs ("" = none)
+//   lotteryGood -> true for a good prize (free / half), false for double
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
@@ -21,6 +26,10 @@ const ReactCardFlip = ReactCardFlipPackage.default || ReactCardFlipPackage;
 // Colour of a REVEALED tile: ingredients mustard, clues sky.
 const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
 const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink p-1 text-center";
+// Ink colour of a stamp: green for a good prize, red for a bad one.
+function stampColor(stamp) {
+  return stamp.good ? "border-hit text-hit" : "border-miss text-miss";
+}
 
 export function CardGridView(props) {
   // The mark on the mystery tile's back.
@@ -32,26 +41,76 @@ export function CardGridView(props) {
       </span>
     );
   }
+  // The stamp on a card a price prize changed: big and slammed on when the
+  // lottery lands, then a small tag in the corner for as long as it lasts.
+  function stampMark(card) {
+    if (!card.stamp) return null;
+    if (card.landed) {
+      return (
+        <span
+          className={
+            "pointer-events-none absolute left-1/2 top-1/2 z-20 whitespace-nowrap border-4 bg-white/85 px-1.5 py-0.5 text-sm font-black tracking-wider outline-2 outline-offset-2 outline-current " +
+            stampColor(card.stamp)
+          }
+          style={{ animation: "lottery-stamp 0.42s cubic-bezier(0.3, 0, 0.2, 1) both" }}
+        >
+          {card.stamp.text}
+        </span>
+      );
+    }
+    return (
+      <span
+        className={
+          "pointer-events-none absolute -left-1.5 -top-2 z-20 -rotate-12 whitespace-nowrap border-2 bg-white px-1 text-[9px] font-black leading-tight tracking-wider " +
+          stampColor(card.stamp)
+        }
+      >
+        {card.stamp.text}
+      </span>
+    );
+  }
+  // The front's colour: the lottery light first, then a changed price.
+  function frontColor(card) {
+    if (card.lit || card.landed) return props.lotteryGood ? " bg-mustard" : " bg-miss text-white";
+    if (card.priceChange === "down") return " bg-mustard/40";
+    if (card.priceChange === "up") return " bg-miss/25";
+    return " bg-white";
+  }
+  // Lifted when lit, pressed in when you click it, faded when you can't pay for it.
+  function frontMotion(card) {
+    if (card.lit) return " -translate-x-[2px] -translate-y-[2px] shadow-[6px_6px_0_var(--color-ink)]";
+    if (card.landed) return " shadow-[6px_6px_0_var(--color-ink)]";
+    if (card.dim) return " opacity-40 shadow-[3px_3px_0_var(--color-ink)]";
+    if (card.canFlip) {
+      return " shadow-[3px_3px_0_var(--color-ink)] hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none";
+    }
+    if (card.tooExpensive) return " shadow-[3px_3px_0_var(--color-ink)] cursor-not-allowed opacity-50";
+    return " shadow-[3px_3px_0_var(--color-ink)]";
+  }
   function renderCardCB(card) {
     function cardClickedACB() {
       props.onFlipCard(card.id);
     }
     return (
-      <ReactCardFlip key={card.id} isFlipped={card.flipped} containerClassName="card-holder aspect-square">
+      <ReactCardFlip
+        key={card.id}
+        isFlipped={card.flipped}
+        containerClassName={"card-holder relative aspect-square" + (card.lit || card.landed ? " z-10" : "")}
+        containerStyle={card.landed ? { animation: "lottery-bump 0.5s ease-out both" } : undefined}
+      >
         {/* FRONT: what kind of tile it is, and its price */}
         <button
           className={
             TILE +
-            (card.priceChange === "down" ? " bg-mustard/40" : card.priceChange === "up" ? " bg-miss/25" : " bg-white") +
-            " shadow-[3px_3px_0_var(--color-ink)] " +
-            (card.canFlip
-              ? "hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none"
-              : "cursor-not-allowed opacity-50")
+            " relative transition-[background-color,opacity,transform,box-shadow] duration-150" +
+            frontColor(card) +
+            frontMotion(card)
           }
           onClick={cardClickedACB}
           disabled={!card.canFlip}
-          title={card.canFlip ? "Flip for " + card.priceText : "Not enough money"}
+          title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : ""}
         >
+          {stampMark(card)}
           {!card.tooExpensive && <span className="text-xl">{card.emoji}</span>}
           <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
           {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
@@ -79,5 +138,20 @@ export function CardGridView(props) {
       </ReactCardFlip>
     );
   }
-  return <div className="grid grid-cols-4 gap-2">{props.cards.map(renderCardCB)}</div>;
+  return (
+    <div id="card-grid" className="relative">
+      {props.lotteryText && (
+        <p
+          className={
+            "absolute left-1/2 top-0 z-30 -translate-x-1/2 -translate-y-[calc(100%+6px)] whitespace-nowrap border-3 border-ink px-2 py-1 text-xs font-black uppercase shadow-[3px_3px_0_var(--color-ink)] animate-pop " +
+            (props.lotteryGood ? "bg-mustard" : "bg-miss text-white")
+          }
+          role="status"
+        >
+          {props.lotteryText}
+        </p>
+      )}
+      <div className="grid grid-cols-4 gap-2">{props.cards.map(renderCardCB)}</div>
+    </div>
+  );
 }

@@ -88,3 +88,15 @@ export function playLose() {
 export function playBlank() {
   tone(440, 160, "triangle", 0.04);
 }
+
+// One hop of the card lottery: a short click that gets lower as it slows down.
+export function playLotteryHop(progress) {
+  tone(1500 - 700 * progress, 30, "square", 0.03);
+  buzz(4);
+}
+// The lottery stops: a rubber stamp hits the card.
+export function playStamp() {
+  noise(70, 0.18);
+  tone(110, 140, "sine", 0.25);
+  buzz(30);
+}
