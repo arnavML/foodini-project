@@ -1,9 +1,11 @@
 // dailyPizzaView.jsx
 // -----------------------------------------------------------------------------
 // The daily bonus button: a small pizza in the corner of the daily board, next
-// to the money. It doubles as the STREAK PIZZA: it has one slice per day of
-// the streak needed for an extra spin (STREAK_FOR_EXTRA_SPIN), and each won
-// day in a row bakes one more slice. A full pizza = 2 spins a day.
+// to the money. It has one slice per day of the streak needed for an extra
+// spin (STREAK_FOR_EXTRA_SPIN, 3): each won day in a row bakes one slice, and
+// a full pizza = 2 spins a day. TODAY's slice is also a clock: it fills up
+// from its start edge as the day goes by, and is full at midnight, when the
+// next board (and the next pizza) comes. Won today? Then it fills baked.
 //   spins left  -> a mustard badge with the number; tap the pizza to spin
 //   none left   -> the pizza is greyed and says when the next one comes
 //                  (at midnight, when the next daily board starts)
@@ -12,7 +14,9 @@
 // Props:
 //   spinsLeft      -> 0, 1 or 2 (0 also when the game is over)
 //   slices         -> how many slices the pizza has (3)
-//   baked          -> how many of them are baked (the streak, at most slices)
+//   baked          -> slices baked before today (the streak up to yesterday)
+//   dayDone        -> how much of today has passed, 0 to 1 (the clock)
+//   wonToday       -> today's dish is solved (today's slice is baked too)
 //   nextText       -> "5h 12m" until the next pizza (used when spinsLeft is 0)
 //   helpText       -> the button's tooltip / screen-reader text
 //   mysteryWaiting -> the mystery tile's prize is waiting
@@ -20,10 +24,12 @@
 // -----------------------------------------------------------------------------
 const RADIUS = 26;
 
-// The SVG path of slice `index` of `count` (starting at the top, clockwise).
-function slicePath(index, count, radius) {
+// The SVG path of slice `index` of `count` (starting at the top, clockwise),
+// or only its first `part` (0 to 1) for today's clock.
+function slicePath(index, count, radius, part) {
+  const share = part === undefined ? 1 : part;
   const start = (index / count) * 2 * Math.PI - Math.PI / 2;
-  const end = ((index + 1) / count) * 2 * Math.PI - Math.PI / 2;
+  const end = ((index + share) / count) * 2 * Math.PI - Math.PI / 2;
   const x1 = Math.cos(start) * radius;
   const y1 = Math.sin(start) * radius;
   const x2 = Math.cos(end) * radius;
@@ -46,8 +52,32 @@ export function DailyPizzaView(props) {
   }
   const ready = props.spinsLeft > 0;
 
+  // Today's slice: which one, and how far round its clock is. With the whole
+  // pizza already baked, the clock runs on the slice of the day in the cycle.
+  const full = props.baked >= props.slices;
+  const todayIndex = full ? props.baked % props.slices : props.baked;
+  const handAngle = ((todayIndex + props.dayDone) / props.slices) * 2 * Math.PI - Math.PI / 2;
+
+  function renderTodayClock() {
+    const part = Math.max(0.02, props.dayDone);
+    return (
+      <g>
+        {!full && <path d={slicePath(todayIndex, props.slices, RADIUS - 1)} fill="#f3efe6" stroke="#111111" strokeWidth="1.4" strokeDasharray="3 2.5" />}
+        {!full && (
+          <>
+            <path d={slicePath(todayIndex, props.slices, RADIUS, part)} fill={props.wonToday ? "#d38f45" : "#e6ad62"} />
+            <path d={slicePath(todayIndex, props.slices, RADIUS - 4, part)} fill={props.wonToday ? "#f4c64e" : "#fadf86"} />
+          </>
+        )}
+        {/* the clock hand: where the day is now */}
+        <line x1="0" y1="0" x2={Math.cos(handAngle) * (RADIUS + 2)} y2={Math.sin(handAngle) * (RADIUS + 2)} stroke="#111111" strokeWidth="2.2" strokeLinecap="round" />
+        <circle r="2.6" fill="#111111" />
+      </g>
+    );
+  }
   function renderSliceCB(unused, index) {
-    const baked = index < props.baked;
+    if (index === todayIndex && !full) return null; // drawn by renderTodayClock
+    const baked = index < props.baked || full;
     const near = sliceSpot(index, props.slices, 9);
     const far = sliceSpot(index, props.slices, 18);
     if (!baked) {
@@ -85,10 +115,11 @@ export function DailyPizzaView(props) {
             (ready ? "animate-[pizza-nudge_2.4s_ease-in-out_infinite]" : "")
           }
         >
-          <svg viewBox="-30 -30 60 60" className={"h-full w-full overflow-visible " + (ready ? "" : "opacity-45 grayscale")} aria-hidden="true">
+          <svg viewBox="-30 -30 60 60" className={"h-full w-full overflow-visible " + (ready ? "" : "opacity-75")} aria-hidden="true">
             <circle cx="3" cy="3.5" r={RADIUS + 1} fill="#111111" />
             <circle r={RADIUS + 1} fill="#ffffff" stroke="#111111" strokeWidth="2.4" />
             {sliceList.map(renderSliceCB)}
+            {renderTodayClock()}
           </svg>
           {ready && (
             <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-3 border-ink bg-mustard text-xs font-black">

@@ -47,8 +47,16 @@ export function NavbarView(props) {
         <a className="mr-auto text-2xl font-black uppercase tracking-tighter" href="#/" onClick={dailyClickedACB}>
           Foodini
         </a>
-        <span className="border-3 border-ink px-2 py-0.5 text-sm font-bold" title="Days in a row solved">
-          🔥{props.streak}
+        <span className="flex items-center gap-1 border-3 border-ink px-2 py-0.5 text-sm font-bold" title="Days in a row solved">
+          {/* a pizza slice instead of a flame: Foodini's streak */}
+          <svg viewBox="0 0 20 20" className="h-4 w-4" aria-hidden="true">
+            <path d="M10 18 L2.5 4.2 Q10 0.8 17.5 4.2 Z" fill="#f4c64e" stroke="#111111" strokeWidth="1.6" strokeLinejoin="round" />
+            <path d="M2.5 4.2 Q10 0.8 17.5 4.2" fill="none" stroke="#d38f45" strokeWidth="2.6" />
+            <path d="M2.5 4.2 Q10 0.8 17.5 4.2" fill="none" stroke="#111111" strokeWidth="1.6" />
+            <circle cx="8.5" cy="8" r="1.6" fill="#b3362a" />
+            <circle cx="11.6" cy="12" r="1.3" fill="#b3362a" />
+          </svg>
+          {props.streak}
         </span>
         <button
           className="border-3 border-ink px-2 py-0.5 text-sm font-bold hover:bg-mustard"

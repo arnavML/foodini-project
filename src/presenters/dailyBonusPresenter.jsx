@@ -531,12 +531,19 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const extra = model.spinsAllowed > 1 ? " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus" : "";
   const spinsText = (model.spinsLeft === 1 ? "1 spin left" : model.spinsLeft + " spins left") + extra;
   const landed = round === "landed";
-  const baked = Math.min(model.streak, STREAK_FOR_EXTRA_SPIN);
+  // The streak up to yesterday (a win today is already in model.streak).
+  function wonTodayCB(entry) {
+    return entry.mode === "daily" && entry.dateKey === model.today && entry.won;
+  }
+  const wonToday = model.history.some(wonTodayCB);
+  const baked = Math.min(model.streak - (wonToday ? 1 : 0), STREAK_FOR_EXTRA_SPIN);
+  const dayDone = Math.min(1, Math.max(0, 1 - msUntilTomorrow(new Date(now)) / 86400000));
   let pizzaHelp = "Pizza wheel: " + (model.canSpin ? spinsText : "next pizza in " + countdownText(msUntilTomorrow(new Date(now)))) + ". ";
   pizzaHelp +=
     baked >= STREAK_FOR_EXTRA_SPIN
       ? "Your streak baked the whole pizza: 2 spins a day."
       : "Streak " + baked + "/" + STREAK_FOR_EXTRA_SPIN + ": win " + STREAK_FOR_EXTRA_SPIN + " days in a row for a 2nd spin.";
+  pizzaHelp += " Today's slice fills up like a clock until the next pizza at midnight.";
   const nextText = countdownText(msUntilTomorrow(new Date(now)));
   const today = all.map(toResultCB);
   const guide = guideOpen ? <PrizeGuideView intro={GUIDE_INTRO} groups={GUIDE_GROUPS} onBack={toggleGuideACB} /> : null;
@@ -641,7 +648,9 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
       <DailyPizzaView
         spinsLeft={model.canSpin ? model.spinsLeft : 0}
         slices={STREAK_FOR_EXTRA_SPIN}
-        baked={Math.min(model.streak, STREAK_FOR_EXTRA_SPIN)}
+        baked={baked}
+        dayDone={dayDone}
+        wonToday={wonToday}
         nextText={nextText}
         helpText={pizzaHelp}
         mysteryWaiting={mysteryWaiting}
