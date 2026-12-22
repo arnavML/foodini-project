@@ -35,7 +35,7 @@ export function buildDrinkCards(drink, seedText) {
       type: "ingredient",
       kind: "ingredient",
       label: "Ingredient",
-      emoji: "?",
+      emoji: "📝",
       price: DRINK_INGREDIENT_PRICES[index],
       text: ingredient.name,
       image: ingredient.image,
