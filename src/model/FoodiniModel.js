@@ -21,125 +21,17 @@
 // an observable COPY, and only the copy updates the screen.
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
-import { todayKey, previousDateKey } from "./dateModel.js";
-import {
-  buildCards,
-  computeBalance,
-  computeStatus,
-  isCorrectGuess,
-  makeShareText,
-  computeStreak,
-  computeStats,
-  suggestDishNames,
-  isReadyCB,
-  discountedPrice,
-  pickSpinReward,
-  findSpinReward,
-  guessEffectsState,
-  spinsPerDay,
-  pickMysteryTile,
-  isWrongCB,
-  dishAnswer,
-  historyAnswer,
-} from "./gameLogicModel.js";
+import { todayKey } from "./dateModel.js";
+import { buildCards, computeBalance, computeStatus, isReadyCB, makeShareText } from "./gameLogicModel.js";
+import { discountedPrice, findSpinReward, guessEffectsState, pickMysteryTile, pickSpinReward, spinsPerDay } from "./bonusLogicModel.js";
+import { dishAnswer, historyAnswer, isCorrectGuess, suggestDishNames } from "./dishNameModel.js";
+import { computeStats, computeStreak } from "./statsLogicModel.js";
 import { buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
-import { playerError } from "./loadErrorModel.js";
+import { newGameProgress, applyBonusReward, turnCard } from "./gameProgressModel.js";
 import { newFriendLink, allFriendLinks, applyFriendLinks } from "./friendLinksModel.js";
-import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
-
-// A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
-// Ids of the daily-bonus draws of a game. (Games saved before draws became a
-// list have a single spinRewardId.)
-function spinIdsOf(game) {
-  if (!game) return [];
-  if (game.spinRewardIds) return game.spinRewardIds;
-  return game.spinRewardId ? [game.spinRewardId] : [];
-}
-
-function newGameProgress(mode, dateKey) {
-  return {
-    mode,
-    dateKey,
-    startedAt: Date.now(), // also used as the card-shuffle seed in free play
-    flippedIds: [], // ids of the cards the player has paid for, in order
-    guesses: [], // { text, recipeId, correct }
-    gaveUp: false,
-    // Daily spin (only used in the daily game, see spinDailyWheel):
-    spinRewardIds: [], // today's draws (ids from SPIN_REWARDS), oldest first
-    bonusMoney: 0, // cents the spin added to the budget
-    // Price prizes on the board: [{ cardId, percent, n }] = this card costs
-    // percent % less until it is flipped (negative = more). Several can be on
-    // the board at once, each on its own card. n numbers them (1, 2, ...), so
-    // the board's lottery animation knows which ones it hasn't shown yet.
-    priceBonuses: [],
-    priceBonusCount: 0, // how many price prizes there have been today (the last n)
-    paidPrices: {}, // cardId -> cents really paid for it (after a discount)
-    guessEffects: [], // shields and curses, oldest first: { kind, after } (see guessEffectsState)
-    // Mystery tile (daily game only, see openMystery):
-    mysteryRewardId: null, // what the mystery tile gave (an id from SPIN_REWARDS)
-  };
-}
-
-// Games saved before several prizes could be active kept ONE price prize
-// (priceBonus) and ONE shield/curse (guessEffect). These read both kinds.
-function priceBonusesOf(game) {
-  if (game.priceBonuses) return game.priceBonuses;
-  return game.priceBonus ? [game.priceBonus] : [];
-}
-function priceBonusCountOf(game) {
-  if (game.priceBonusCount !== undefined) return game.priceBonusCount;
-  return game.priceBonus ? game.priceBonus.n : 0;
-}
-// A card was flipped: its price prizes are used up.
-function removePriceBonuses(game, cardId) {
-  function otherCardCB(bonus) {
-    return bonus.cardId !== cardId;
-  }
-  const left = priceBonusesOf(game).filter(otherCardCB);
-  if (left.length === priceBonusesOf(game).length) return;
-  game.priceBonusCount = priceBonusCountOf(game);
-  game.priceBonuses = left;
-  game.priceBonus = null; // (old saves)
-}
-function guessEffectsOf(game) {
-  if (game.guessEffects) return game.guessEffects;
-  return game.guessEffect ? [game.guessEffect] : [];
-}
-
-// Gives a daily-bonus prize (an entry of SPIN_REWARDS) to a game. Used by both
-// the pizza wheel and the mystery tile. "balance" is the money left right now,
-// "faceDownIds" the cards not flipped yet, and pickNumber (0 up to 1) picks
-// the card a price prize lands on: a card that has no price prize yet if
-// there is one, so prizes don't cancel each other out.
-function applyBonusReward(game, reward, balance, faceDownIds, pickNumber) {
-  if (reward.type === "money") {
-    // a loss never takes you below MIN_AFTER_SPIN (a bonus can't end the game)
-    const mostItMayTake = Math.min(0, MIN_AFTER_SPIN - balance);
-    const amount = reward.amount < 0 ? Math.max(reward.amount, mostItMayTake) : reward.amount;
-    game.bonusMoney = (game.bonusMoney || 0) + amount;
-  }
-  if (reward.type === "price" && faceDownIds.length) {
-    const bonuses = priceBonusesOf(game);
-    function freeCB(id) {
-      return !bonuses.some(function onCardCB(bonus) {
-        return bonus.cardId === id;
-      });
-    }
-    const free = faceDownIds.filter(freeCB);
-    const choices = free.length ? free : faceDownIds; // every card has one: it stacks
-    const index = Math.min(choices.length - 1, Math.floor(pickNumber * choices.length));
-    const n = priceBonusCountOf(game) + 1;
-    // new arrays/objects (not changes inside the old ones), so MobX and the save reaction see them
-    game.priceBonuses = [...bonuses, { cardId: choices[index], percent: reward.percent, n }];
-    game.priceBonusCount = n;
-    game.priceBonus = null; // (old saves)
-  }
-  if (reward.type === "shield" || reward.type === "curse") {
-    const effect = { kind: reward.type, after: game.guesses.filter(isWrongCB).length };
-    game.guessEffects = [...guessEffectsOf(game), effect];
-    game.guessEffect = null; // (old saves)
-  }
-}
+import { playerError } from "./loadErrorModel.js";
+import { devTools, devToolActions } from "./devToolsModel.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 
 export const model = {
   // ===== Who is playing (set by firebasePersistence.js) ===========================
@@ -153,7 +45,7 @@ export const model = {
   showHowToPlay: false, // is the pop-up open right now?
 
   // ===== Saved in Firestore per user ========================================
-  history: [], // finished games, see gameLogicModel.js "history entry"
+  history: [], // finished games, see statsLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
   friendLinks: {}, // my decisions about friends: { uid: { friend, at } }, see friendLinksModel.js
 
@@ -216,9 +108,8 @@ export const model = {
   get currentBalance() {
     if (!this.currentGame) return START_BUDGET;
     const game = this.currentGame;
-    // (|| for games saved before the daily spin existed)
-    const bonus = (game.bonusMoney || 0) + guessEffectsState(game.guesses, guessEffectsOf(game)).change;
-    return computeBalance(this.currentCards, game.flippedIds, game.guesses, bonus, game.paidPrices || {});
+    const bonus = game.bonusMoney + guessEffectsState(game.guesses, game.guessEffects).change;
+    return computeBalance(this.currentCards, game.flippedIds, game.guesses, bonus, game.paidPrices);
   },
   get currentStatus() {
     if (!this.currentGame) return "playing";
@@ -231,7 +122,7 @@ export const model = {
   // Today's daily-bonus results (entries of SPIN_REWARDS), oldest first,
   // and the latest one (or null).
   get spinRewards() {
-    return spinIdsOf(this.dailyGame).map(findSpinReward).filter(Boolean);
+    return this.dailyGame ? this.dailyGame.spinRewardIds.map(findSpinReward) : [];
   },
   get spinReward() {
     const rewards = this.spinRewards;
@@ -242,14 +133,14 @@ export const model = {
     return spinsPerDay(this.streak);
   },
   get spinsLeft() {
-    return Math.max(0, this.spinsAllowed - spinIdsOf(this.dailyGame).length);
+    return Math.max(0, this.spinsAllowed - this.spinRewards.length);
   },
   // What the NEXT wrong guess costs ($0 if a shield is waiting for it,
   // double if a curse is). Shown next to the guess box.
   get nextWrongGuessCost() {
     const game = this.currentGame;
     if (!game) return WRONG_GUESS_PENALTY;
-    const next = guessEffectsState(game.guesses, guessEffectsOf(game)).next;
+    const next = guessEffectsState(game.guesses, game.guessEffects).next;
     if (next === "shield") return 0;
     if (next === "curse") return 2 * WRONG_GUESS_PENALTY;
     return WRONG_GUESS_PENALTY;
@@ -259,19 +150,19 @@ export const model = {
   get guessEffectList() {
     const game = this.currentGame;
     if (!game) return [];
-    const effects = guessEffectsOf(game);
-    const used = guessEffectsState(game.guesses, effects).used;
-    return effects.map(function withUseCB(effect, index) {
+    const used = guessEffectsState(game.guesses, game.guessEffects).used;
+    function withUseCB(effect, index) {
       return { kind: effect.kind, used: used[index] };
-    });
+    }
+    return game.guessEffects.map(withUseCB);
   },
   // How many price prizes there have been today (the newest one's n).
   get priceBonusCount() {
-    return this.currentGame ? priceBonusCountOf(this.currentGame) : 0;
+    return this.currentGame ? this.currentGame.priceBonusCount : 0;
   },
   // The price prizes still on the board: [{ cardId, percent, n }], oldest first.
   get priceBonusList() {
-    return this.currentGame ? priceBonusesOf(this.currentGame) : [];
+    return this.currentGame ? this.currentGame.priceBonuses : [];
   },
   // Ids of the cards on the board that are still face down.
   get faceDownCardIds() {
@@ -296,7 +187,7 @@ export const model = {
   },
   // What the mystery tile gave (an entry of SPIN_REWARDS), or null.
   get mysteryReward() {
-    return findSpinReward((this.dailyGame && this.dailyGame.mysteryRewardId) || null);
+    return this.dailyGame ? findSpinReward(this.dailyGame.mysteryRewardId) : null;
   },
   // The mystery tile is flipped but its prize isn't opened yet (and the game
   // is still going, so the prize can still matter).
@@ -339,12 +230,10 @@ export const model = {
   // (If the list failed to load we show nothing: a list holding ONLY the
   // answer would give it away!)
   get guessSuggestions() {
-    if (this.activeMode === "drink") {
-      const chosen = this.pickedSuggestion && this.pickedSuggestion.title === this.guessText;
-      return chosen ? [] : suggestDrinks(this.guessText);
-    }
+    const picked = this.pickedSuggestion;
+    if (picked && picked.title === this.guessText) return []; // already chosen
+    if (this.activeMode === "drink") return suggestDrinks(this.guessText);
     if (!this.dishNamesPromiseState.data) return [];
-    if (this.pickedSuggestion && this.pickedSuggestion.title === this.guessText) return []; // already chosen
     const names = [...this.dishNamesPromiseState.data];
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
     return suggestDishNames(names, this.guessText);
@@ -496,12 +385,12 @@ export const model = {
   cardPrice(card) {
     const game = this.currentGame;
     if (!game) return card.price;
-    if (game.flippedIds.includes(card.id)) return (game.paidPrices || {})[card.id] ?? card.price;
+    if (game.flippedIds.includes(card.id)) return game.paidPrices[card.id];
     // (two prizes on one card only happen when every card has one: both apply)
     function applyCB(price, bonus) {
       return bonus.cardId === card.id ? discountedPrice(price, bonus.percent) : price;
     }
-    return priceBonusesOf(game).reduce(applyCB, card.price);
+    return game.priceBonuses.reduce(applyCB, card.price);
   },
   // Every card can be flipped, except the Origin card of a dish without a
   // known origin: nobody should pay for an empty card.
@@ -523,12 +412,7 @@ export const model = {
       return c.id === cardId;
     });
     if (!card || !this.canFlip(card)) return;
-    const game = this.currentGame;
-    // A new object (not a new key on the old one), so MobX and the save
-    // reaction both see the change.
-    game.paidPrices = { ...(game.paidPrices || {}), [cardId]: this.cardPrice(card) };
-    removePriceBonuses(game, cardId); // used up
-    game.flippedIds.push(cardId);
+    turnCard(this.currentGame, cardId, this.cardPrice(card));
   },
 
   // The daily spin ("The wheel"). randomNumber (0 up to 1) picks the slice; tests pass
@@ -538,7 +422,7 @@ export const model = {
     if (!this.canSpin) return;
     const game = this.dailyGame;
     const reward = this.takeDevReward() || pickSpinReward(randomNumber);
-    game.spinRewardIds = [...spinIdsOf(game), reward.id]; // a new array, so the save reaction sees it
+    game.spinRewardIds = [...game.spinRewardIds, reward.id];
     applyBonusReward(game, reward, this.currentBalance, this.faceDownCardIds, cardNumber);
   },
   // Opens the prize of the flipped mystery tile (once). Like the wheel, the
@@ -617,130 +501,8 @@ export const model = {
     if (game.mode === "daily") this.scoreToPost = entry;
   },
 
-  // ===== Developer tools (devMenuPresenter.jsx, for testing only) ==========
-  // Like every change, these are saved by the reactions in firebasePersistence.js.
-  // Today's daily game starts over: no flips, no guesses, spin unused, and
-  // today's entry leaves the history. (The leaderboard keeps the first score
-  // posted today: firestore.rules allow one post per player per day.)
-  devResetDailyGame() {
-    const today = todayKey();
-    function notTodayCB(entry) {
-      return !(entry.mode === "daily" && entry.dateKey === today);
-    }
-    this.today = today;
-    this.history = this.history.filter(notTodayCB);
-    this.dailyGame = newGameProgress("daily", today);
-    this.drinkGame = newGameProgress("drink", today); // the drink challenge too
-    this.scoreToPost = null;
-    this.activeMode = "daily";
-    this.clearGuessBox();
-  },
-  // Today's draws can be used again (their effects are taken back).
-  devResetSpin() {
-    const game = this.dailyGame;
-    if (!game) return;
-    game.spinRewardIds = [];
-    game.spinRewardId = null; // (old saves)
-    game.mysteryRewardId = null; // the mystery tile's prize can be opened again
-    game.bonusMoney = 0;
-    game.priceBonus = null; // (old saves)
-    game.priceBonuses = []; // (the count stays, so a new prize gets a new number)
-    game.priceBonusCount = priceBonusCountOf(game);
-    game.guessEffect = null;
-    game.guessEffects = [];
-  },
-  // Skip the drink challenge: today's spin is unlocked right away.
-  devSolveDrink() {
-    this.drinkGame = { ...newGameProgress("drink", this.today), result: "won" };
-    if (this.activeMode === "drink") this.activeMode = "daily";
-  },
-  // Today's drink can be played again from the start (the pizza is locked again).
-  // The drink only shows while the daily game is going and a spin is left, so
-  // a used spin is given back, and a finished daily game starts over too.
-  devResetDrink() {
-    const onDrinkBoard = this.activeMode === "drink";
-    this.activeMode = "daily";
-    if (this.currentStatus !== "playing") this.devResetDailyGame();
-    else if (this.spinsLeft === 0) this.devResetSpin();
-    this.drinkGame = newGameProgress("drink", this.today);
-    this.clearGuessBox();
-    if (onDrinkBoard) this.startDrinkGame();
-  },
-  // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
-  devSetNextReward(rewardId) {
-    this.devNextRewardId = rewardId;
-  },
-  // Used once by a draw: the prize the developer menu asked for, or null.
-  takeDevReward() {
-    const reward = findSpinReward(this.devNextRewardId);
-    this.devNextRewardId = null;
-    return reward;
-  },
-  // A price prize on a random face-down card right now (no draw used up), so
-  // the card lottery can be tested again and again. percent as in SPIN_REWARDS.
-  devGivePriceBonus(percent) {
-    const game = this.currentGame;
-    if (!game || !this.faceDownCardIds.length) return;
-    applyBonusReward(game, { type: "price", percent }, this.currentBalance, this.faceDownCardIds, Math.random());
-  },
-  // Turns over today's mystery tile for free (its prize then waits to be opened).
-  devFlipMystery() {
-    const tile = this.mysteryTile;
-    const game = this.dailyGame;
-    if (!tile || !game || game.flippedIds.includes(tile.cardId)) return;
-    game.paidPrices = { ...(game.paidPrices || {}), [tile.cardId]: 0 };
-    removePriceBonuses(game, tile.cardId);
-    game.flippedIds.push(tile.cardId);
-  },
-  // Opens the mystery tile as a scratch card or fortune cookie right now, as
-  // often as you like: flips the tile for free if needed and lets its prize
-  // be drawn again (a prize it gave before stays in effect).
-  devOpenMystery(kind) {
-    const game = this.dailyGame;
-    if (!this.mysteryTile || !game) return;
-    this.devMysteryKind = kind;
-    game.mysteryRewardId = null;
-    this.devFlipMystery();
-    this.devMysteryOpens = this.devMysteryOpens + 1;
-  },
-  // Extra money in the game on the board (added like a spin bonus).
-  devAddMoney(cents) {
-    const game = this.currentGame;
-    if (!game) return;
-    game.bonusMoney = (game.bonusMoney || 0) + cents;
-  },
-  // One more day on the streak: a won daily game is added on the day just
-  // before the streak starts (replacing a lost game there), so the streak
-  // grows by one. For testing the streak pizza and the extra spin.
-  devAddStreakDay() {
-    const history = this.history;
-    function wonOnCB(day) {
-      function sameDayWonCB(entry) {
-        return entry.mode === "daily" && entry.dateKey === day && entry.won;
-      }
-      return history.some(sameDayWonCB);
-    }
-    let day = wonOnCB(this.today) ? this.today : previousDateKey(this.today);
-    while (wonOnCB(day)) day = previousDateKey(day);
-    function otherDayCB(entry) {
-      return !(entry.mode === "daily" && entry.dateKey === day);
-    }
-    this.history = history.filter(otherDayCB).concat({
-      dateKey: day,
-      mode: "daily",
-      dishId: 0,
-      title: "Test day (developer menu)",
-      image: null,
-      score: 5000,
-      won: true,
-      flips: 3,
-      guesses: 1,
-    });
-  },
-  // Forget every finished game (stats, streak, chart start from zero).
-  devClearHistory() {
-    this.history = [];
-  },
+  // ===== Developer tools (devToolsModel.js, for testing only) ================
+  ...devTools,
 
   // firebasePersistence.js calls this once the score is on the leaderboard.
   scorePosted() {
@@ -752,9 +514,9 @@ export const model = {
     this.leaderboardScope = scope;
   },
 
-  // A live update of the leaderboard (only if it belongs to the current listener).
-  leaderboardChanged(promise, entries) {
-    if (this.leaderboardPromiseState.promise === promise) this.leaderboardPromiseState.data = entries;
+  // A live update of the leaderboard.
+  leaderboardChanged(entries) {
+    this.leaderboardPromiseState.data = entries;
   },
   friendScoresChanged(entries) {
     const scores = {};
@@ -814,6 +576,7 @@ export const model = {
 // and the views call it while rendering.)
 // =============================================================================
 export const modelActions = {
+  ...devToolActions,
   loginChanged: action,
   restoreSavedData: action,
   savedDataReady: action,
@@ -824,8 +587,6 @@ export const modelActions = {
   startDailyGame: action,
   startFreeGame: action,
   startDrinkGame: action,
-  devSolveDrink: action,
-  devResetDrink: action,
   setActiveMode: action,
   setFreePlayFilter: action,
   flipCard: action,
@@ -838,16 +599,6 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
-  devResetDailyGame: action,
-  devResetSpin: action,
-  devAddMoney: action,
-  devAddStreakDay: action,
-  devSetNextReward: action,
-  takeDevReward: action,
-  devGivePriceBonus: action,
-  devFlipMystery: action,
-  devOpenMystery: action,
-  devClearHistory: action,
   checkNewDay: action,
   syncSavedData: action,
   setLeaderboardScope: action,

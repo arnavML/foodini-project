@@ -17,7 +17,8 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { DevMenuView } from "../views/devMenuView.jsx";
-import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
+import { dishAnswer } from "../model/dishNameModel.js";
+import { formatMoney } from "../model/formatModel.js";
 import { SPIN_REWARDS } from "../model/gameRulesModel.js";
 
 const STORAGE_KEY = "foodiniDevMode";
@@ -171,6 +172,9 @@ export const DevMenu = observer(function DevMenuRender(props) {
     return list.length ? list.join(", ") : "None";
   }
   const canFlipMystery = Boolean(model.mysteryTile) && Boolean(game) && !game.flippedIds.includes(model.mysteryTile.cardId);
+  let answerText = "";
+  if (showAnswer) answerText = dish ? answer + " (#" + dish.id + ")" : "No dish loaded yet";
+
   return (
     <DevMenuView
       open={open}
@@ -185,7 +189,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Shield/curse", effectFact()],
         ["Games saved", String(model.history.length)],
       ]}
-      answerText={showAnswer ? (dish ? answer + " (#" + dish.id + ")" : "No dish loaded yet") : ""}
+      answerText={answerText}
       hasGame={Boolean(game)}
       prizeChoices={PRIZE_CHOICES}
       nextPrizeId={model.devNextRewardId || ""}

@@ -20,7 +20,7 @@
 // Saving works the same way, see firebasePersistence.js.
 // -----------------------------------------------------------------------------
 import { resolvePromise } from "../model/resolvePromiseModel.js";
-import { pickDish } from "../model/gameLogicModel.js";
+import { pickDish } from "../model/pickDishModel.js";
 import { playerError } from "../model/loadErrorModel.js";
 import { drinkOfDay } from "../model/drinkLogicModel.js";
 import { getDailyDish } from "./dailyDishService.js";
@@ -122,23 +122,16 @@ export function connectLoading(model, watchFunction, services = realServices) {
     }
     const friendUids = model.friends.map(uidCB);
     const onlyUids = model.leaderboardScope === "friends" ? [model.user.uid, ...friendUids] : null;
-    let firstAnswer = null;
-    let failed = null;
-    const promise = new Promise(function waitACB(resolve, reject) {
-      firstAnswer = resolve;
-      failed = reject;
-    });
-    function entriesACB(entries) {
-      if (firstAnswer) {
-        firstAnswer(entries); // the first answer resolves the promise
-        firstAnswer = null;
-      } else model.leaderboardChanged(promise, entries); // later ones arrive here
+    // The promise is only there for the first answer ("Loading…" until then).
+    // A promise can only be resolved once, so later answers go to the model.
+    function startListeningCB(resolve, reject) {
+      function entriesACB(entries) {
+        resolve(entries);
+        model.leaderboardChanged(entries);
+      }
+      stopLeaderboard = services.watchDailyLeaderboard(model.today, onlyUids, entriesACB, reject);
     }
-    function errorACB(error) {
-      failed(error);
-    }
-    resolvePromise(promise, model.leaderboardPromiseState);
-    stopLeaderboard = services.watchDailyLeaderboard(model.today, onlyUids, entriesACB, errorACB);
+    resolvePromise(new Promise(startListeningCB), model.leaderboardPromiseState);
 
     model.friendScoresChanged([]);
     if (!friendUids.length) return;

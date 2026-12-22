@@ -7,7 +7,8 @@
 import { observer } from "mobx-react-lite";
 import { HowToPlayView } from "../views/howToPlayView.jsx";
 import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_SPIN_BONUS } from "../model/gameRulesModel.js";
-import { formatMoney, priceLevel, priceScaleTexts } from "../model/gameLogicModel.js";
+import { formatMoney } from "../model/formatModel.js";
+import { priceLevel, priceScaleTexts } from "../model/gameLogicModel.js";
 
 export const HowToPlay = observer(function HowToPlayRender(props) {
   if (!props.model.showHowToPlay) return null;

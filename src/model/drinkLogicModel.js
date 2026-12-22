@@ -7,7 +7,8 @@
 // -----------------------------------------------------------------------------
 import { DRINKS } from "./drinkListModel.js";
 import { DRINK_CLUE_CARDS, DRINK_INGREDIENT_PRICES } from "./gameRulesModel.js";
-import { closeEnough, coreTitle, firstLetterClue, plainLetters, seededShuffle, suggestNames } from "./gameLogicModel.js";
+import { closeEnough, coreTitle, firstLetterClue, plainLetters, suggestNames } from "./dishNameModel.js";
+import { seededShuffle } from "./gameLogicModel.js";
 
 const DRINK_ORDER = seededShuffle(DRINKS, "foodini drinks");
 

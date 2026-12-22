@@ -24,25 +24,22 @@
 //   mysteryWaiting -> the mystery tile's prize is waiting
 //   onOpenWheel(), onOpenMystery()
 // -----------------------------------------------------------------------------
+import { polar } from "./pizzaDrawingView.jsx";
+
 const RADIUS = 26;
 
-// The SVG path of slice `index` of `count` (starting at the top, clockwise),
-// or only its first `part` (0 to 1) for today's clock.
-function slicePath(index, count, radius, part) {
-  const share = part === undefined ? 1 : part;
-  const start = (index / count) * 2 * Math.PI - Math.PI / 2;
-  const end = ((index + share) / count) * 2 * Math.PI - Math.PI / 2;
-  const x1 = Math.cos(start) * radius;
-  const y1 = Math.sin(start) * radius;
-  const x2 = Math.cos(end) * radius;
-  const y2 = Math.sin(end) * radius;
-  const large = end - start > Math.PI ? 1 : 0;
-  return "M 0 0 L " + x1 + " " + y1 + " A " + radius + " " + radius + " 0 " + large + " 1 " + x2 + " " + y2 + " Z";
+// The SVG path of slice number index out of count (from the top, clockwise), or
+// only its first part (0 to 1) for today's clock. polar(radius, degrees) gives a
+// point on a circle: M = start in the middle, L = a line to the crust, A = follow
+// the crust, Z = back to the middle.
+function slicePath(index, count, radius, part = 1) {
+  const from = polar(radius, (index / count) * 360);
+  const to = polar(radius, ((index + part) / count) * 360);
+  return "M 0 0 L " + from.x + " " + from.y + " A " + radius + " " + radius + " 0 0 1 " + to.x + " " + to.y + " Z";
 }
 // Where to put a slice's pepperoni: on the middle line of the slice.
 function sliceSpot(index, count, distance) {
-  const middle = ((index + 0.5) / count) * 2 * Math.PI - Math.PI / 2;
-  return { x: Math.cos(middle) * distance, y: Math.sin(middle) * distance };
+  return polar(distance, ((index + 0.5) / count) * 360);
 }
 
 export function DailyPizzaView(props) {
@@ -58,7 +55,9 @@ export function DailyPizzaView(props) {
   // pizza already baked, the clock runs on the slice of the day in the cycle.
   const full = props.baked >= props.slices;
   const todayIndex = full ? props.baked % props.slices : props.baked;
-  const handAngle = ((todayIndex + props.dayDone) / props.slices) * 2 * Math.PI - Math.PI / 2;
+  const hand = polar(RADIUS + 2, ((todayIndex + props.dayDone) / props.slices) * 360); // the end of the clock hand
+  let label = "New in " + props.nextText;
+  if (ready) label = props.locked ? "Unlock" : "Spin";
 
   function renderTodayClock() {
     const part = Math.max(0.02, props.dayDone);
@@ -72,7 +71,7 @@ export function DailyPizzaView(props) {
           </>
         )}
         {/* the clock hand: where the day is now */}
-        <line x1="0" y1="0" x2={Math.cos(handAngle) * (RADIUS + 2)} y2={Math.sin(handAngle) * (RADIUS + 2)} stroke="#111111" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="0" y1="0" x2={hand.x} y2={hand.y} stroke="#111111" strokeWidth="2.2" strokeLinecap="round" />
         <circle r="2.6" fill="#111111" />
       </g>
     );
@@ -129,7 +128,7 @@ export function DailyPizzaView(props) {
             </span>
           )}
         </span>
-        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/70")}>{props.locked ? "Unlock" : ready ? "Spin" : "New in " + props.nextText}</span>
+        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/70")}>{label}</span>
       </button>
     </div>
   );

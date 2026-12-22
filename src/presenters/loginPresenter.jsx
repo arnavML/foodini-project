@@ -9,7 +9,7 @@ import { observer } from "mobx-react-lite";
 import { LoginView } from "../views/loginView.jsx";
 import { loginWithGoogle } from "../services/firebasePersistence.js";
 import { START_BUDGET, WRONG_GUESS_PENALTY } from "../model/gameRulesModel.js";
-import { formatMoney } from "../model/gameLogicModel.js";
+import { formatMoney } from "../model/formatModel.js";
 
 export const Login = observer(function LoginRender(props) {
   const model = props.model;

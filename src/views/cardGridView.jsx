@@ -91,6 +91,11 @@ export function CardGridView(props) {
     if (card.tooExpensive || card.waitText) return " shadow-[3px_3px_0_var(--color-ink)] cursor-not-allowed opacity-50";
     return " shadow-[3px_3px_0_var(--color-ink)]";
   }
+  // The tooltip: what a click does, or why it can't.
+  function tooltip(card) {
+    if (card.canFlip) return "Flip for " + card.priceText;
+    return card.tooExpensive ? "Not enough money" : card.waitText;
+  }
   function renderCardCB(card) {
     function cardClickedACB() {
       props.onFlipCard(card.id);
@@ -112,7 +117,7 @@ export function CardGridView(props) {
           }
           onClick={cardClickedACB}
           disabled={!card.canFlip}
-          title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : card.waitText}
+          title={tooltip(card)}
         >
           {stampMark(card)}
           <span className="flex w-full min-h-0 grow flex-col items-center justify-center px-0.5">

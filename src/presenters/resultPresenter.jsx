@@ -7,7 +7,8 @@
 import { observer } from "mobx-react-lite";
 import { ResultView } from "../views/resultView.jsx";
 import { Loading } from "./loadingPresenter.jsx";
-import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
+import { dishAnswer } from "../model/dishNameModel.js";
+import { formatMoney } from "../model/formatModel.js";
 import { msUntilTomorrow } from "../model/dateModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 

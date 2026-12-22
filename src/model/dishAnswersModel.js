@@ -13,7 +13,7 @@
 // "Learning to live healthier", "Anchovy Sauce"...). They are never picked.
 //
 // Dishes priced AFTER this list was made are not in it. They use the
-// automatic rules in gameLogicModel.simpleDishName instead, and are only
+// automatic rules in dishNameModel.simpleDishName instead, and are only
 // picked when no checked dish is left (see pickDish).
 // -----------------------------------------------------------------------------
 

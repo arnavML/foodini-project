@@ -25,6 +25,10 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 
 
 const INK = "#111111";
 const DAY_LOOK = { won: "bg-hit text-white", lost: "bg-miss text-white", none: "bg-white text-ink/65" };
+const DAY_TEXT = { won: "solved", lost: "not solved", none: "not played" };
+const SELECTED_BAR = "#8ab4ff";
+const WON_BAR = "#ffcf33";
+const LOST_BAR = "#cf321f";
 
 function dollarsCB(value) {
   return "$" + value;
@@ -44,7 +48,7 @@ export function StatsView(props) {
       <div
         key={day.dateKey}
         className={"flex aspect-square items-center justify-center border-2 border-ink text-[11px] font-bold " + DAY_LOOK[day.state] + (day.today ? " outline-3 outline-offset-1 outline-ink" : "")}
-        title={day.dateKey + (day.state === "won" ? ": solved" : day.state === "lost" ? ": not solved" : ": not played")}
+        title={day.dateKey + ": " + DAY_TEXT[day.state]}
       >
         {day.day}
       </div>
@@ -55,7 +59,9 @@ export function StatsView(props) {
     props.onSelectBar(index);
   }
   function renderBarCB(point, index) {
-    return <Cell key={index} fill={index === props.selectedBar ? "#8ab4ff" : point.won ? "#ffcf33" : "#cf321f"} />;
+    let color = point.won ? WON_BAR : LOST_BAR;
+    if (index === props.selectedBar) color = SELECTED_BAR;
+    return <Cell key={index} fill={color} />;
   }
   const mostFlips = Math.max(1, ...props.flips.map(countCB));
   function countCB(row) {

@@ -9,16 +9,10 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { StatsView } from "../views/statsView.jsx";
-import {
-  makeScoreChartData,
-  makeCalendarData,
-  makeFlipDistribution,
-  computeBestStreak,
-  formatMoney,
-  formatDay,
-  isWonCB,
-  historyAnswer,
-} from "../model/gameLogicModel.js";
+import { historyAnswer } from "../model/dishNameModel.js";
+import { formatMoney, formatDay } from "../model/formatModel.js";
+import { isWonCB } from "../model/gameLogicModel.js";
+import { makeScoreChartData, makeCalendarData, makeFlipDistribution, computeBestStreak } from "../model/statsLogicModel.js";
 
 export const Stats = observer(function StatsRender(props) {
   const model = props.model;

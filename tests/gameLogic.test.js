@@ -6,25 +6,19 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  computeBestStreak,
-  makeCalendarData,
-  makeFlipDistribution,
-  buildCards,
-  formatDay,
-  moneyBlocks,
-  plural,
-  computeBalance,
-  computeStatus,
+  discountedPrice,
+  pickSpinReward,
+  pickMysteryTile,
+  lotteryPath,
+  guessEffectsState,
+  lotteryHopMs,
+  LOTTERY_HOPS,
+  findSpinReward,
+} from "../src/model/bonusLogicModel.js";
+import {
   isCorrectGuess,
-  ingredientCardPrice,
-  computeStreak,
-  computeStats,
-  makeShareText,
-  makeDish,
   normalizeTitle,
   suggestDishNames,
-  formatMoney,
-  pickDish,
   coreTitle,
   simpleDishName,
   findDishFamily,
@@ -33,19 +27,22 @@ import {
   dishAnswer,
   dishGroup,
   editDistance,
+} from "../src/model/dishNameModel.js";
+import { formatDay, moneyBlocks, plural, formatMoney } from "../src/model/formatModel.js";
+import {
+  buildCards,
+  computeBalance,
+  computeStatus,
+  ingredientCardPrice,
+  makeShareText,
+  makeDish,
   isWonCB,
   isWrongCB,
-  discountedPrice,
   priceLevel,
   priceScaleTexts,
-  pickSpinReward,
-  pickMysteryTile,
-  lotteryPath,
-  guessEffectsState,
-  lotteryHopMs,
-  LOTTERY_HOPS,
-  findSpinReward,
 } from "../src/model/gameLogicModel.js";
+import { pickDish } from "../src/model/pickDishModel.js";
+import { computeBestStreak, makeCalendarData, makeFlipDistribution, computeStreak, computeStats } from "../src/model/statsLogicModel.js";
 import {
   START_BUDGET,
   WRONG_GUESS_PENALTY,
