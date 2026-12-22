@@ -1,7 +1,7 @@
 // priceScaleView.jsx
 // -----------------------------------------------------------------------------
 // The price colours: five clearly different colours from cheap to expensive,
-// and the bar that explains them (over the board and in How to play).
+// and the bar that explains them in How to play.
 //
 //   PRICE_COLORS[level] -> the colour class of a price (level: see priceLevel)
 //
