@@ -430,8 +430,8 @@ export const DISH_FAMILIES = {
 export const PRICED_DISHES_PER_DAY = 100;
 export const INFO_PAGES_PER_DAY = 9;
 
-// Options shown on the Free play screen (Spoonacular accepts these values).
-export const CUISINE_OPTIONS = [
+// The cuisines we search for ("" = any). Spoonacular accepts these values.
+const CUISINES = [
   "",
   "African",
   "American",
@@ -465,11 +465,9 @@ function typeSearchCB(type) {
   return { type, cuisine: "", sortDirection: "desc" };
 }
 export const OTHER_DISH_TYPES = ["dessert", "soup", "salad", "breakfast", "appetizer", "side dish", "bread"];
-export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
+export const DISH_SEARCHES = CUISINES.map(cuisineSearchCB)
   .concat([{ type: "main course", cuisine: "", sortDirection: "asc" }])
   .concat(OTHER_DISH_TYPES.map(typeSearchCB));
-
-export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescatarian"]; // (spelled as Spoonacular spells them)
 
 // ----- The wheel (daily spin) ----------------------------------------------
 // Once a day, while the daily game is still going, the player MAY spin the

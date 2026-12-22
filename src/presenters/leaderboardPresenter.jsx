@@ -14,7 +14,7 @@ import { useSearchParams } from "react-router-dom";
 import { LeaderboardView } from "../views/leaderboardView.jsx";
 import { FriendsView } from "../views/friendsView.jsx";
 import { Loading } from "./loadingPresenter.jsx";
-import { loadErrorTexts } from "../model/loadErrorModel.js";
+import { loadErrorText } from "../model/loadErrorModel.js";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
 import { formatMoney, formatDay } from "../model/formatModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
@@ -74,7 +74,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
   let message = "";
   if (friendState.promise && friendState.error) {
     status = "error";
-    message = loadErrorTexts(friendState.error).text;
+    message = loadErrorText(friendState.error);
   } else if (friendState.promise && friendState.data) {
     status = "added";
     message = friendState.data.name + " is now your friend!";

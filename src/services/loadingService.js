@@ -80,20 +80,17 @@ export function connectLoading(model, watchFunction, services = realServices) {
   function loadFreeDishACB([game]) {
     if (!game || (game === loadedGame && !model.freeDishPromiseState.error)) return;
     loadedGame = game;
-    const { filters, excludeIds, playedAnswers } = model.freeDishWishes; // as they are NOW, not when the list arrives
+    const { dailyIds, playedIds, usedAnswers } = model.freeDishLimits; // as they are NOW, not when the list arrives
     function pickACB(list) {
       function pickCB(rejectedIds) {
-        return pickDish(list, [...excludeIds, ...rejectedIds], filters, Math.random(), playedAnswers);
+        const never = [...dailyIds, ...rejectedIds];
+        const newDish = pickDish(list, [...playedIds, ...never], Math.random(), usedAnswers);
+        return newDish || pickDish(list, never, Math.random()); // you played them all: repeats are allowed again
       }
       return findDishWithIngredients(pickCB, services.getSavedDish).then(foundACB);
     }
     function foundACB(dish) {
-      if (!dish) {
-        throw playerError(
-          "No dish in our database fits these filters yet (or you played them all). The database grows every day, so try other filters or come back tomorrow!",
-          false,
-        );
-      }
+      if (!dish) throw playerError("The dish database is empty. Try again in a minute!");
       return dish;
     }
     resolvePromise(services.getDishList().then(pickACB), model.freeDishPromiseState);
