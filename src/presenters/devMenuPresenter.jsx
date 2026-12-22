@@ -78,6 +78,11 @@ export const DevMenu = observer(function DevMenuRender(props) {
     model.devSolveDrink();
     done("The pizza spin is unlocked.");
   }
+  function resetDrinkACB() {
+    model.devResetDrink();
+    const canPlay = model.activeMode === "drink" || model.spinLocked;
+    done(canPlay ? "Today's drink starts over." : "The drink is reset. To play it, today's game must be on the board with a spin left.");
+  }
   function addMoneyACB() {
     model.devAddMoney(EXTRA_MONEY);
     done(formatMoney(EXTRA_MONEY) + " added to the game on the board.");
@@ -191,6 +196,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       onResetDaily={resetDailyACB}
       onResetSpin={resetSpinACB}
       onSolveDrink={solveDrinkACB}
+      onResetDrink={resetDrinkACB}
       onAddMoney={addMoneyACB}
       onAddStreakDay={addStreakDayACB}
       onNextPrize={nextPrizeACB}

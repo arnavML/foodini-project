@@ -153,3 +153,24 @@ test("losing the drink means no spin today, also after a reload", () => {
   });
   assert.equal(later.drinkResult, null, "a new day, a new drink");
 });
+
+test("the developer menu can start the drink over, without touching the dish", () => {
+  const m = dailyModel();
+  m.flipCard(m.currentCards[0].id);
+  m.startDrinkGame();
+  m.setGuessText("mojito");
+  m.submitGuess();
+  m.startDailyGame();
+  assert.equal(m.canSpin, true);
+  m.devResetDrink();
+  assert.equal(m.spinLocked, true, "locked again");
+  assert.equal(m.dailyGame.flippedIds.length, 1);
+
+  // on the drink board itself: a fresh board
+  m.startDrinkGame();
+  m.flipCard("ing-0");
+  m.devResetDrink();
+  assert.equal(m.activeMode, "drink");
+  assert.equal(m.currentGame.flippedIds.length, 0);
+  assert.equal(m.currentBalance, START_BUDGET);
+});

@@ -650,6 +650,11 @@ export const model = {
     this.drinkGame = { ...newGameProgress("drink", this.today), result: "won" };
     if (this.activeMode === "drink") this.activeMode = "daily";
   },
+  // Today's drink can be played again from the start (the pizza is locked again).
+  devResetDrink() {
+    this.drinkGame = this.activeMode === "drink" ? newGameProgress("drink", this.today) : null;
+    this.clearGuessBox();
+  },
   // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
   devSetNextReward(rewardId) {
     this.devNextRewardId = rewardId;
@@ -794,6 +799,7 @@ export const modelActions = {
   startFreeGame: action,
   startDrinkGame: action,
   devSolveDrink: action,
+  devResetDrink: action,
   setActiveMode: action,
   setFreePlayFilter: action,
   flipCard: action,

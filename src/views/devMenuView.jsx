@@ -17,7 +17,7 @@
 //   extraMoneyText  -> "$50"
 //   confirmClear    -> "Clear stats" was clicked once: ask to confirm
 //   lastAction      -> what the last button did, or ""
-//   onOpen(), onClose(), onResetDaily(), onResetSpin(), onSolveDrink(), onAddMoney(), onAddStreakDay(),
+//   onOpen(), onClose(), onResetDaily(), onResetSpin(), onSolveDrink(), onResetDrink(), onAddMoney(), onAddStreakDay(),
 //   onNextPrize(rewardId or ""), onLottery(percent), onFlipMystery(),
 //   onOpenMystery("scratch" | "cookie"),
 //   onToggleAnswer(), onHowToPlay(), onClearHistory(), onTurnOff()
@@ -42,6 +42,9 @@ export function DevMenuView(props) {
   }
   function solveDrinkClickedACB() {
     props.onSolveDrink();
+  }
+  function resetDrinkClickedACB() {
+    props.onResetDrink();
   }
   function addMoneyClickedACB() {
     props.onAddMoney();
@@ -145,6 +148,9 @@ export function DevMenuView(props) {
           </button>
           <button className={TOOL} onClick={solveDrinkClickedACB}>
             🍸 Unlock the spin (skip the drink)
+          </button>
+          <button className={TOOL} onClick={resetDrinkClickedACB}>
+            🍹 Reset today's drink
           </button>
           <label className="flex flex-col gap-1 text-xs font-bold">
             🎯 Next spin or mystery tile gives
