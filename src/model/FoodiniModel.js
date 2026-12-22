@@ -44,6 +44,7 @@ import {
 } from "./gameLogicModel.js";
 import { buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
 import { playerError } from "./loadErrorModel.js";
+import { newFriendLink, allFriendLinks, applyFriendLinks } from "./friendLinksModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 
 // A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
@@ -154,7 +155,7 @@ export const model = {
   // ===== Saved in Firestore per user ========================================
   history: [], // finished games, see gameLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
-  postResults: true, // post my finished daily games to our Discord channel? (a choice in "How to play")
+  friendLinks: {}, // my decisions about friends: { uid: { friend, at } }, see friendLinksModel.js
 
   // ===== The games ==========================================================
   today: todayKey(),
@@ -162,8 +163,6 @@ export const model = {
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
   scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
-  resultToShare: null, // { dateKey } of a saved daily score that must go to our Discord channel (loadingService.js posts it)
-  discordPromiseState: {},
   // The drink challenge: the same game with a drink. Solving it unlocks today's
   // pizza spin. Saved like the daily game. When it ends it gets a "result".
   drinkGame: null,
@@ -391,12 +390,11 @@ export const model = {
     const data = saved || {};
     this.history = data.history || [];
     this.friends = data.friends || [];
+    this.friendLinks = data.friendLinks || {};
     this.dailyGame = data.dailyGame || null;
     this.drinkGame = data.drinkGame || null;
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
-    this.postResults = data.postResults !== false; // (on, unless the player turned it off)
     this.scoreToPost = null;
-    this.resultToShare = null;
   },
   // The player's data changed somewhere else (Foodini is open in another tab
   // or on their phone): show the same here. Today's game stays if the new data
@@ -404,8 +402,8 @@ export const model = {
   syncSavedData(saved) {
     this.history = saved.history;
     this.friends = saved.friends;
+    this.friendLinks = saved.friendLinks || {};
     this.seenHowToPlay = saved.seenHowToPlay;
-    this.postResults = saved.postResults !== false;
     // Also when it is null (the drink was reset there). Keeping the old one here
     // would save it straight back, and undo the reset in both copies.
     this.drinkGame = saved.drinkGame || null;
@@ -435,10 +433,6 @@ export const model = {
     this.seenHowToPlay = true; // saved, so it doesn't pop up again next visit
   },
 
-  setPostResults(yes) {
-    this.postResults = yes;
-  },
-
   // "Try again" after a loading error: loadingService.js notices the new number
   // and repeats the requests that failed.
   retryLoading() {
@@ -454,7 +448,6 @@ export const model = {
     // Keep saved progress if it is from today, otherwise start fresh.
     if (!this.dailyGame || this.dailyGame.dateKey !== this.today) {
       this.dailyGame = newGameProgress("daily", this.today);
-      this.resultToShare = null; // (yesterday's post)
     }
     this.clearGuessBox();
   },
@@ -750,11 +743,8 @@ export const model = {
   },
 
   // firebasePersistence.js calls this once the score is on the leaderboard.
-  // Only then can it go to Discord, because our server reads it from there.
   scorePosted() {
-    const entry = this.scoreToPost;
     this.scoreToPost = null;
-    if (entry && this.postResults) this.resultToShare = { dateKey: entry.dateKey };
   },
 
   // ===== Leaderboard (its live updates come from loadingService.js) ==========
@@ -788,7 +778,11 @@ export const model = {
     function sameUidCB(f) {
       return f.uid === profile.uid;
     }
-    if (!this.friends.some(sameUidCB)) this.friends.push(profile);
+    if (!this.friends.some(sameUidCB)) {
+      const { uid, name, photoURL } = profile;
+      this.friends.push({ uid, name, photoURL });
+    }
+    this.friendLinks[profile.uid] = newFriendLink(true, this.friendLinks[profile.uid]);
     return profile;
   },
 
@@ -797,6 +791,19 @@ export const model = {
       return f.uid !== uid;
     }
     this.friends = this.friends.filter(otherUidCB);
+    this.friendLinks[uid] = newFriendLink(false, this.friendLinks[uid]);
+  },
+
+  // What my public profile says about my friends (firebasePersistence.js saves it).
+  get publicFriendLinks() {
+    return allFriendLinks(this.friends, this.friendLinks);
+  },
+  // Live: the players who added or removed ME (loadingService.js listens).
+  friendLinksChanged(profiles) {
+    const changed = applyFriendLinks(this.user.uid, this.friends, this.friendLinks, profiles);
+    if (!changed) return;
+    this.friends = changed.friends;
+    this.friendLinks = changed.friendLinks;
   },
 };
 
@@ -831,7 +838,6 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
-  setPostResults: action,
   devResetDailyGame: action,
   devResetSpin: action,
   devAddMoney: action,
@@ -850,4 +856,5 @@ export const modelActions = {
   addFriend: action,
   friendFound: action,
   removeFriend: action,
+  friendLinksChanged: action,
 };

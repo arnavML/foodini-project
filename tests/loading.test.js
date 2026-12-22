@@ -42,13 +42,18 @@ async function withConnectedModel(play, changes = {}) {
     ]),
     getSavedDish: fake("savedDish", soup),
     getDrink: fake("drink", { id: 1, title: "Mojito", ingredients: [] }),
-    postToDiscord: fake("discord", { posted: true }),
     findProfile: fake("profile", { uid: "friend", name: "Friend" }),
     watchDailyLeaderboard(dateKey, onlyUids, onEntries, onError) {
       const listener = { dateKey, onlyUids, onEntries, onError, stopped: false };
       listeners.push(listener);
       return function stopCB() {
         listener.stopped = true;
+      };
+    },
+    watchFriendLinks(uid, onProfiles) {
+      listeners.friendLinks = { uid, onProfiles, stopped: false };
+      return function stopCB() {
+        listeners.friendLinks.stopped = true;
       };
     },
     ...changes,
@@ -187,6 +192,31 @@ test("the leaderboard is live and follows the scope, the friends and the login",
     assert.ok(listeners.every((listener) => listener.stopped), "logged out: nothing listens any more");
   }));
 
+test("a player who adds you becomes your friend, and removing works both ways", () =>
+  withConnectedModel(async (m, calls, listeners) => {
+    const links = listeners.friendLinks;
+    assert.equal(links.uid, "me");
+    function annaSays(friend, at) {
+      links.onProfiles([{ uid: "anna", name: "Anna", photoURL: null, friendLinks: { me: { friend, at } } }]);
+    }
+    annaSays(true, 1000);
+    assert.deepEqual(m.friends.map((f) => f.name), ["Anna"]);
+    assert.deepEqual(m.publicFriendLinks.anna, { friend: true, at: 1000 }, "both profiles agree now");
+
+    m.removeFriend("anna");
+    annaSays(true, 1000); // her profile still has the old decision
+    assert.equal(m.friends.length, 0, "a removed friend doesn't come back by itself");
+    assert.equal(m.publicFriendLinks.anna.friend, false, "she can see that I removed her");
+
+    const later = m.publicFriendLinks.anna.at + 1;
+    annaSays(true, later); // she adds me again
+    assert.equal(m.friends.length, 1);
+    annaSays(false, later + 1); // and removes me
+    assert.equal(m.friends.length, 0);
+    m.loginChanged(null);
+    assert.equal(links.stopped, true);
+  }));
+
 test("a wrong friend code shows why", () =>
   withConnectedModel(
     async (m) => {
@@ -198,20 +228,6 @@ test("a wrong friend code shows why", () =>
     },
     { findProfile: () => Promise.resolve(null) },
   ));
-
-test("a saved daily score goes to Discord, also when the day is played again", () =>
-  withConnectedModel(async (m, calls) => {
-    m.giveUp();
-    m.scorePosted();
-    await settle();
-    assert.deepEqual(calls.at(-1), ["discord", m.today]);
-    assert.equal(m.discordPromiseState.data.posted, true);
-    m.devResetDailyGame();
-    m.giveUp();
-    m.scorePosted();
-    await settle();
-    assert.equal(namesOf(calls).filter((name) => name === "discord").length, 2);
-  }));
 
 test("dishes without ingredients are skipped", async () => {
   const empty = { ...soup, id: 8, title: "Empty Pie", ingredients: [] };

@@ -14,8 +14,8 @@
 //   the drink challenge is opened              today's drink (TheCocktailDB)
 //   freeGame (a new free-play game)            a random saved dish
 //   leaderboard scope, day, friends, login     the live leaderboard and friends' scores
+//   login                                      the players who added or removed you (live)
 //   friendRequest                              that player's profile
-//   resultToShare                              (posts the result to Discord)
 //
 // Saving works the same way, see firebasePersistence.js.
 // -----------------------------------------------------------------------------
@@ -26,10 +26,9 @@ import { drinkOfDay } from "../model/drinkLogicModel.js";
 import { getDailyDish } from "./dailyDishService.js";
 import { getDishList, getSavedDish, findDishWithIngredients } from "./dishCacheService.js";
 import { getDrink } from "./drinkService.js";
-import { postToDiscord } from "./discordService.js";
-import { watchDailyLeaderboard, findProfile } from "./leaderboardService.js";
+import { watchDailyLeaderboard, watchFriendLinks, findProfile } from "./leaderboardService.js";
 
-const realServices = { getDailyDish, getDishList, getSavedDish, getDrink, postToDiscord, watchDailyLeaderboard, findProfile };
+const realServices = { getDailyDish, getDishList, getSavedDish, getDrink, watchDailyLeaderboard, watchFriendLinks, findProfile };
 
 // Called ONCE from main.jsx. watchFunction is MobX's reaction(check, effect).
 // (The tests pass their own "services", so they need no network.)
@@ -151,6 +150,22 @@ export function connectLoading(model, watchFunction, services = realServices) {
   }
   watchFunction(leaderboardInputsCB, watchLeaderboardACB);
 
+  // ----- Who added or removed me (LIVE) ---------------------------------------
+  let stopFriendLinks = null;
+  function myUidCB() {
+    return model.ready && model.user ? model.user.uid : null;
+  }
+  function watchFriendLinksACB(uid) {
+    if (stopFriendLinks) stopFriendLinks();
+    stopFriendLinks = null;
+    if (!uid) return; // logged out: stop listening
+    function profilesACB(profiles) {
+      if (myUidCB() === uid) model.friendLinksChanged(profiles);
+    }
+    stopFriendLinks = services.watchFriendLinks(uid, profilesACB, console.error);
+  }
+  watchFunction(myUidCB, watchFriendLinksACB);
+
   // ----- Adding a friend by code ----------------------------------------------
   function friendRequestCB() {
     return model.friendRequest;
@@ -162,13 +177,4 @@ export function connectLoading(model, watchFunction, services = realServices) {
     resolvePromise(request ? services.findProfile(request.code).then(foundACB) : null, model.friendPromiseState);
   }
   watchFunction(friendRequestCB, findFriendACB);
-
-  // ----- Discord --------------------------------------------------------------
-  function resultToShareCB() {
-    return model.resultToShare;
-  }
-  function shareResultACB(result) {
-    resolvePromise(result ? services.postToDiscord(result.dateKey) : null, model.discordPromiseState);
-  }
-  watchFunction(resultToShareCB, shareResultACB);
 }

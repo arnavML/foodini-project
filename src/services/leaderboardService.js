@@ -4,7 +4,9 @@
 //
 // Firestore layout:
 //   leaderboards/{dateKey}/scores/{uid} -> { uid, name, photoURL, score, won, flips }
-//   profiles/{uid}                      -> { name, photoURL }   (public, so friends can find you)
+//   profiles/{uid}                      -> { name, photoURL, friendLinks, linkedUids }
+//       (public, so friends can find you and see that you added them; linkedUids
+//       = the keys of friendLinks as a list, because Firestore can search in lists)
 // -----------------------------------------------------------------------------
 import { collection, doc, getDoc, setDoc, query, orderBy, limit, where, onSnapshot } from "firebase/firestore";
 import { db } from "./firebaseService.js";
@@ -46,12 +48,26 @@ export function watchDailyLeaderboard(dateKey, onlyUids, onEntries, onError) {
   return onSnapshot(q, snapshotACB, onError);
 }
 
-// Keeps your public profile up to date (called at login).
-export function savePublicProfile(user) {
+// Keeps your public profile up to date (at login, and when your friends change).
+export function savePublicProfile(user, friendLinks) {
   return setDoc(doc(db, "profiles", user.uid), {
     name: user.displayName || "Anonymous chef",
     photoURL: user.photoURL || null,
+    friendLinks,
+    linkedUids: Object.keys(friendLinks),
   });
+}
+
+// LIVE: every player who added or removed this player. Returns a function that
+// stops listening.
+export function watchFriendLinks(uid, onProfiles, onError) {
+  function toProfileCB(docSnapshot) {
+    return { uid: docSnapshot.id, ...docSnapshot.data() };
+  }
+  function snapshotACB(snapshot) {
+    onProfiles(snapshot.docs.map(toProfileCB));
+  }
+  return onSnapshot(query(collection(db, "profiles"), where("linkedUids", "array-contains", uid)), snapshotACB, onError);
 }
 
 // Looks up a friend code (= the friend's uid). Resolves to null if unknown.

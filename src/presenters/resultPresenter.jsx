@@ -33,13 +33,6 @@ export const Result = observer(function ResultRender(props) {
   }
 
   const won = model.currentStatus === "won";
-  // Posting to Discord happens by itself (loadingService.js); here we only say how it went.
-  const discord = model.discordPromiseState;
-  let discordText = "";
-  if (discord.error) discordText = "We couldn't post this to our Discord. Your score is saved.";
-  else if (discord.data) discordText = discord.data.posted ? "Posted to our Discord ✓ (without the answer)" : "";
-  else if (discord.promise) discordText = "Posting to our Discord…";
-
   // Daily game: your streak, your place on today's (live) leaderboard and
   // when the next dish comes.
   let facts = [];
@@ -68,7 +61,6 @@ export const Result = observer(function ResultRender(props) {
       copied={copied}
       answer={dishAnswer(model.currentDish)}
       dish={model.currentDish}
-      discordText={model.currentGame.mode === "daily" ? discordText : ""}
       onCopyShare={copyShareACB}
       onBackToBoard={backToBoardACB}
       onPlayFree={playFreeACB}

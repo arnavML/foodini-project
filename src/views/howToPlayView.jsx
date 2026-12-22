@@ -7,8 +7,6 @@
 //   maxSpinBonusText        -> "$20" (the biggest daily-spin money prize)
 //   clues                   -> [{ emoji, label, priceText, priceLevel }]  (priceLevel: 0 cheap .. 4 expensive)
 //   priceScale              -> the texts of the price colours
-//   postResults             -> true if your results are posted to our Discord
-//   onPostResults(yes)      -> the player changed that
 //   onClose()
 // -----------------------------------------------------------------------------
 import { PRICE_COLORS, PriceScaleView } from "./priceScaleView.jsx";
@@ -16,9 +14,6 @@ import { PRICE_COLORS, PriceScaleView } from "./priceScaleView.jsx";
 export function HowToPlayView(props) {
   function closeClickedACB() {
     props.onClose();
-  }
-  function postResultsChangedACB(event) {
-    props.onPostResults(event.target.checked);
   }
   function backdropClickedACB(event) {
     if (event.target === event.currentTarget) props.onClose(); // only clicks OUTSIDE the box
@@ -73,10 +68,6 @@ export function HowToPlayView(props) {
             </ul>
             <ul className="mt-1">{props.clues.map(renderClueCB)}</ul>
           </details>
-          <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs">
-            <input className="h-5 w-5 shrink-0 accent-ink" type="checkbox" checked={props.postResults} onChange={postResultsChangedACB} />
-            <span>Post my first name, score and cards flipped to Foodini's Discord. Never the answer.</span>
-          </label>
         </div>
         {/* outside the scrolling part, so Play is always in sight */}
         <div className="border-t-3 border-ink p-3">

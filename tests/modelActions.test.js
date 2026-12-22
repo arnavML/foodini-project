@@ -345,26 +345,12 @@ test("the Origin card can't be flipped (or win a prize) when the dish has no kno
   assert.equal(m.faceDownCardIds.includes(card.id), false);
 });
 
-test("a saved score is marked for Discord, unless the player turned that off", () => {
+test("once the score is on the leaderboard, it isn't sent again", () => {
   const m = startedDailyModel();
-  m.setPostResults(false);
   m.giveUp();
+  assert.equal(m.scoreToPost.dateKey, m.today);
   m.scorePosted();
-  assert.equal(m.resultToShare, null);
-
-  const other = startedDailyModel();
-  other.giveUp();
-  other.scorePosted();
-  assert.equal(other.resultToShare.dateKey, other.today);
-  assert.equal(other.scoreToPost, null, "the score itself is saved anyway");
-});
-
-test("posting results is on for old accounts, and the choice is restored", () => {
-  const m = startedDailyModel();
-  m.syncSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
-  assert.equal(m.postResults, true);
-  m.restoreSavedData({ postResults: false });
-  assert.equal(m.postResults, false);
+  assert.equal(m.scoreToPost, null);
 });
 
 test("a change from another tab shows up here, and today's game is never lost", () => {
