@@ -130,7 +130,7 @@ body {
 
 /* The "blurred photo" clue: blurry enough to be a hint, not the answer. */
 .blurred-photo {
-  filter: blur(8px) grayscale(0.3);
+  filter: blur(4px) grayscale(0.3);
   transform: scale(1.2);
 }
 

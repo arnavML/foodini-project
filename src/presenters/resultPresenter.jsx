@@ -34,7 +34,7 @@ export const Result = observer(function ResultRender(props) {
   }
 
   const won = model.currentStatus === "won";
-  // Posting to Discord happens by itself (model.discordEffect); here we only say how it went.
+  // Posting to Discord happens by itself (loadingService.js); here we only say how it went.
   const discord = model.discordPromiseState;
   let discordText = "";
   if (discord.error) discordText = "We couldn't post this to our Discord. Your score is saved.";

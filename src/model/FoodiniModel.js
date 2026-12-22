@@ -10,11 +10,10 @@
 //   the bottom). main.jsx turns on enforceActions, so MobX warns if anything
 //   changes the state any other way. Even Firebase (services/firebasePersistence.js)
 //   goes through these methods.
-// - Methods called "...Effect" start network requests (side effects). They are
-//   triggered by MobX reactions in main.jsx, not by the views.
-// - The model never writes to Firestore itself. It only changes state
-//   (history, dailyGame, scoreToPost...). Reactions in firebasePersistence.js watch
-//   that state and save it (persistence as a side effect of the model).
+// - The model never loads or saves anything itself (it imports no service). It
+//   only changes state (dailyGame, freeGame, scoreToPost...). MobX reactions watch
+//   that state: services/loadingService.js loads what the game needs, and
+//   services/firebasePersistence.js saves it (side effects of the model).
 // - Getters ("get something()") become MobX "computed" values: calculated
 //   from the state and cached until the state they use changes.
 //
@@ -22,7 +21,6 @@
 // an observable COPY, and only the copy updates the screen.
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
-import { resolvePromise } from "./resolvePromiseModel.js";
 import { todayKey, previousDateKey } from "./dateModel.js";
 import {
   buildCards,
@@ -33,7 +31,6 @@ import {
   computeStreak,
   computeStats,
   suggestDishNames,
-  pickDish,
   isReadyCB,
   discountedPrice,
   pickSpinReward,
@@ -45,18 +42,8 @@ import {
   dishAnswer,
   historyAnswer,
 } from "./gameLogicModel.js";
-import { drinkOfDay, buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
+import { buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
-import { getDrink } from "../services/drinkService.js";
-import { getDailyDish } from "../services/dailyDishService.js";
-import { getDishList, getSavedDish } from "../services/dishCacheService.js";
-import { postToDiscord } from "../services/discordService.js";
-import { watchDailyLeaderboard, findProfile } from "../services/leaderboardService.js";
-
-// The live leaderboard listeners (Firestore onSnapshot) that are running, so
-// they can be stopped before new ones start. Not part of the observable state.
-let stopLeaderboard = null;
-let stopFriendScores = null;
 
 // A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
 // Ids of the daily-bonus draws of a game. (Games saved before draws became a
@@ -174,7 +161,8 @@ export const model = {
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
   scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
-  discordPromiseState: { promise: null, data: null, error: null }, // posting today's result, see discordEffect
+  resultToShare: null, // { dateKey } of a saved daily score that must go to our Discord channel (loadingService.js posts it)
+  discordPromiseState: {},
   // The drink challenge: the same game with a drink. Solving it unlocks today's
   // pizza spin. Saved like the daily game. When it ends it gets a "result".
   drinkGame: null,
@@ -203,6 +191,7 @@ export const model = {
   leaderboardScope: "everyone", // "everyone" or "friends"
   leaderboardPromiseState: {},
   friendScores: {}, // uid -> today's leaderboard entry of each friend who has played (live)
+  friendRequest: null, // { code } of the friend we are adding (loadingService.js looks it up)
   friendPromiseState: {},
 
   // ===== Computed values (read-only, calculated from the state above) =======
@@ -363,6 +352,21 @@ export const model = {
   get readyDishCount() {
     return (this.dishNamesPromiseState.data || []).filter(isReadyCB).length;
   },
+  // What the next free-play dish must be like: it matches the filters, you
+  // haven't played it, and it isn't today's daily dish.
+  get freeDishWishes() {
+    function playedIdCB(entry) {
+      return entry.dishId;
+    }
+    const excludeIds = this.history.map(playedIdCB);
+    const playedAnswers = this.history.map(historyAnswer);
+    const dailyDish = this.dailyDishPromiseState.data;
+    if (dailyDish) {
+      excludeIds.push(dailyDish.id);
+      playedAnswers.push(dishAnswer(dailyDish));
+    }
+    return { filters: { ...this.freePlayFilters }, excludeIds, playedAnswers };
+  },
   get streak() {
     return computeStreak(this.history, this.today);
   },
@@ -390,7 +394,7 @@ export const model = {
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
     this.postResults = data.postResults !== false; // (on, unless the player turned it off)
     this.scoreToPost = null;
-    resolvePromise(null, this.discordPromiseState);
+    this.resultToShare = null;
   },
   // The player's data changed somewhere else (Foodini is open in another tab
   // or on their phone): show the same here. Today's game stays if the new data
@@ -412,7 +416,6 @@ export const model = {
     this.ready = true;
     if (!this.seenHowToPlay) this.openHowToPlay(); // first visit: explain the game
     this.startDailyGame(); // now we know if today's game was already started
-    this.loadDishNames(); // names for the guess box (from Firestore, no API cost)
   },
 
   // ===== Small UI actions ====================================================
@@ -432,18 +435,15 @@ export const model = {
   },
 
   // ===== Starting games ======================================================
+  // (The dish or drink itself is loaded by loadingService.js, which notices the
+  // new game.)
   startDailyGame() {
     this.today = todayKey();
     this.activeMode = "daily";
     // Keep saved progress if it is from today, otherwise start fresh.
     if (!this.dailyGame || this.dailyGame.dateKey !== this.today) {
       this.dailyGame = newGameProgress("daily", this.today);
-      resolvePromise(null, this.discordPromiseState); // (yesterday's post)
-    }
-    // Only fetch if we don't already have (or are fetching) today's dish.
-    if (this.dailyDishPromiseState.dateKey !== this.today) {
-      this.dailyDishPromiseState.dateKey = this.today;
-      resolvePromise(getDailyDish(this.today), this.dailyDishPromiseState);
+      this.resultToShare = null; // (yesterday's post)
     }
     this.clearGuessBox();
   },
@@ -453,49 +453,14 @@ export const model = {
   startDrinkGame() {
     if (!this.spinLocked) return;
     if (!this.drinkGame || this.drinkGame.dateKey !== this.today) this.drinkGame = newGameProgress("drink", this.today);
-    const state = this.drinkPromiseState;
-    if (state.dateKey !== this.today || state.error) {
-      state.dateKey = this.today;
-      resolvePromise(getDrink(drinkOfDay(this.today)), state);
-    }
     this.activeMode = "drink";
     this.clearGuessBox();
   },
 
-  // Loads the guess-box names once per visit (from Firestore, see dishCacheService.js).
-  loadDishNames() {
-    if (this.dishNamesPromiseState.promise) return;
-    resolvePromise(getDishList(), this.dishNamesPromiseState);
-  },
-
-  // Free play never uses the recipe API: it picks a random dish from our own database
-  // that you haven't played (and that isn't today's daily dish) and that
-  // matches the filters. The database grows every day (dishCacheService.js).
+  // A random dish that matches the filters (see freeDishWishes).
   startFreeGame() {
-    const filters = { ...this.freePlayFilters };
-    function playedIdCB(entry) {
-      return entry.dishId;
-    }
-    const excludeIds = this.history.map(playedIdCB);
-    const playedAnswers = this.history.map(historyAnswer);
-    if (this.dailyDishPromiseState.data) {
-      excludeIds.push(this.dailyDishPromiseState.data.id);
-      playedAnswers.push(dishAnswer(this.dailyDishPromiseState.data));
-    }
-
-    function pickACB(list) {
-      const choice = pickDish(list, excludeIds, filters, Math.random(), playedAnswers);
-      if (!choice) {
-        throw new Error(
-          "No dish in our database fits these filters yet (or you played them all). The database grows every day, so try other filters or come back tomorrow!",
-        );
-      }
-      return getSavedDish(choice.id);
-    }
-
     this.activeMode = "free";
     this.freeGame = newGameProgress("free", todayKey());
-    resolvePromise(getDishList().then(pickACB), this.freeDishPromiseState);
     this.clearGuessBox();
   },
 
@@ -762,66 +727,18 @@ export const model = {
   },
 
   // firebasePersistence.js calls this once the score is on the leaderboard.
+  // Only then can it go to Discord, because our server reads it from there.
   scorePosted() {
     const entry = this.scoreToPost;
     this.scoreToPost = null;
-    this.leaderboardEffect(); // show the new score
-    if (entry && this.postResults) this.discordEffect(entry.dateKey);
-  },
-  // Tells our Discord channel about it. Only after the score is saved, because
-  // the server reads it from the leaderboard.
-  discordEffect(dateKey) {
-    resolvePromise(postToDiscord(dateKey), this.discordPromiseState);
+    if (entry && this.postResults) this.resultToShare = { dateKey: entry.dateKey };
   },
 
-  // ===== Side effects (called from reactions in main.jsx) ===================
+  // ===== Leaderboard (its live updates come from loadingService.js) ==========
   setLeaderboardScope(scope) {
     this.leaderboardScope = scope;
   },
 
-  // Starts LIVE listeners (see watchDailyLeaderboard): today's leaderboard
-  // for the chosen scope, and today's scores of all friends (for the friends
-  // list). The first answer fills leaderboardPromiseState like a normal
-  // promise (so SuspenseView shows the loading image until then); every later
-  // change in Firestore calls leaderboardChanged / friendScoresChanged.
-  leaderboardEffect() {
-    if (stopLeaderboard) stopLeaderboard();
-    if (stopFriendScores) stopFriendScores();
-    stopLeaderboard = null;
-    stopFriendScores = null;
-    if (!this.user) return;
-    const theModel = this;
-    function uidCB(friend) {
-      return friend.uid;
-    }
-    const friendUids = this.friends.map(uidCB);
-    const onlyUids = this.leaderboardScope === "friends" ? [this.user.uid, ...friendUids] : null;
-    let firstAnswer = null;
-    let failed = null;
-    const promise = new Promise(function waitACB(resolve, reject) {
-      firstAnswer = resolve;
-      failed = reject;
-    });
-    function entriesACB(entries) {
-      if (firstAnswer) {
-        firstAnswer(entries); // the first answer resolves the promise
-        firstAnswer = null;
-      } else theModel.leaderboardChanged(promise, entries); // later ones arrive here
-    }
-    function errorACB(error) {
-      if (failed) failed(error);
-    }
-    resolvePromise(promise, this.leaderboardPromiseState);
-    stopLeaderboard = watchDailyLeaderboard(this.today, onlyUids, entriesACB, errorACB);
-
-    this.friendScores = {};
-    if (!friendUids.length) return;
-    function friendEntriesACB(entries) {
-      theModel.friendScoresChanged(entries);
-    }
-    function ignoreErrorACB() {} // the friends list then just shows no scores
-    stopFriendScores = watchDailyLeaderboard(this.today, friendUids, friendEntriesACB, ignoreErrorACB);
-  },
   // A live update of the leaderboard (only if it belongs to the current listener).
   leaderboardChanged(promise, entries) {
     if (this.leaderboardPromiseState.promise === promise) this.leaderboardPromiseState.data = entries;
@@ -837,24 +754,19 @@ export const model = {
 
   // ===== Friends ==============================================================
   addFriend(code) {
-    const theModel = this;
     const cleanCode = (code || "").trim();
-    function checkProfileACB(profile) {
-      if (!profile) throw new Error("No player has that friend code.");
-      if (profile.uid === theModel.user.uid) throw new Error("That is your own code!");
-      function sameUidCB(f) {
-        return f.uid === profile.uid;
-      }
-      if (!theModel.friends.some(sameUidCB)) theModel.addFriendToList(profile);
-      return profile;
-    }
-    resolvePromise(cleanCode ? findProfile(cleanCode).then(checkProfileACB) : null, this.friendPromiseState);
+    this.friendRequest = cleanCode ? { code: cleanCode } : null;
   },
-
-  // (a separate action, because checkProfileACB above runs later, when
-  // Firestore answers, which is outside the addFriend action)
-  addFriendToList(profile) {
-    this.friends.push(profile);
+  // loadingService.js calls this with the profile that has the code (or null).
+  // An error thrown here is shown under the friend-code box.
+  friendFound(profile) {
+    if (!profile) throw new Error("No player has that friend code.");
+    if (profile.uid === this.user.uid) throw new Error("That is your own code!");
+    function sameUidCB(f) {
+      return f.uid === profile.uid;
+    }
+    if (!this.friends.some(sameUidCB)) this.friends.push(profile);
+    return profile;
   },
 
   removeFriend(uid) {
@@ -879,7 +791,6 @@ export const modelActions = {
   openHowToPlay: action,
   closeHowToPlay: action,
   startDailyGame: action,
-  loadDishNames: action,
   startFreeGame: action,
   startDrinkGame: action,
   devSolveDrink: action,
@@ -895,7 +806,6 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
-  discordEffect: action,
   setPostResults: action,
   devResetDailyGame: action,
   devResetSpin: action,
@@ -910,10 +820,9 @@ export const modelActions = {
   checkNewDay: action,
   syncSavedData: action,
   setLeaderboardScope: action,
-  leaderboardEffect: action,
   leaderboardChanged: action,
   friendScoresChanged: action,
   addFriend: action,
-  addFriendToList: action,
+  friendFound: action,
   removeFriend: action,
 };

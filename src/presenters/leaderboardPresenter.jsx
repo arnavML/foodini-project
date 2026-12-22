@@ -2,9 +2,9 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the leaderboard page: LeaderboardView + FriendsView, placed
 // side by side by LeaderboardPageView.
-// The leaderboard and the friends' scores are LIVE: model.leaderboardEffect()
-// (called by a reaction in main.jsx when the scope / friends / date change)
-// listens to Firestore, and the model updates them when a score comes in.
+// The leaderboard and the friends' scores are LIVE: a reaction in
+// loadingService.js listens to Firestore (again when the scope / friends / date
+// change), and the model updates them when a score comes in.
 // An invite link (#/leaderboard?add=<friend code>) adds that friend when it
 // is opened, then the link's ?add= is removed.
 // -----------------------------------------------------------------------------

@@ -345,25 +345,18 @@ test("the Origin card can't be flipped (or win a prize) when the dish has no kno
   assert.equal(m.faceDownCardIds.includes(card.id), false);
 });
 
-test("a saved score is posted to Discord, unless the player turned that off", async () => {
-  configure({ enforceActions: "always" });
-  try {
-    const m = startedDailyModel();
-    m.setPostResults(false);
-    m.giveUp();
-    m.scorePosted();
-    assert.equal(m.discordPromiseState.promise, null);
+test("a saved score is marked for Discord, unless the player turned that off", () => {
+  const m = startedDailyModel();
+  m.setPostResults(false);
+  m.giveUp();
+  m.scorePosted();
+  assert.equal(m.resultToShare, null);
 
-    const other = startedDailyModel();
-    other.giveUp();
-    other.scorePosted();
-    assert.ok(other.discordPromiseState.promise);
-    await other.discordPromiseState.promise.catch(() => {});
-    assert.match(other.discordPromiseState.error.message, /Not logged in/); // (no Firebase login in tests)
-    assert.equal(other.scoreToPost, null, "the score itself is saved anyway");
-  } finally {
-    configure({ enforceActions: "observed" });
-  }
+  const other = startedDailyModel();
+  other.giveUp();
+  other.scorePosted();
+  assert.equal(other.resultToShare.dateKey, other.today);
+  assert.equal(other.scoreToPost, null, "the score itself is saved anyway");
 });
 
 test("posting results is on for old accounts, and the choice is restored", () => {

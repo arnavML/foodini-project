@@ -1,16 +1,18 @@
 // main.jsx
 // -----------------------------------------------------------------------------
 // The STARTING POINT of the app (index.html loads this file).
-// It wires the three MVP parts together:
+// It wires the parts together:
 //   1. make the model reactive (MobX observable)
 //   2. connect it to Firebase (login + saving)
-//   3. set up the side effects (reactions)
-//   4. show the React app on the page
+//   3. connect it to the APIs (loading)
+//   4. start today's game when a new day begins
+//   5. show the React app on the page
 // -----------------------------------------------------------------------------
 import { createRoot } from "react-dom/client";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "./model/FoodiniModel.js";
 import { connectToFirebase } from "./services/firebasePersistence.js";
+import { connectLoading } from "./services/loadingService.js";
 import { msUntilTomorrow } from "./model/dateModel.js";
 import { ReactRoot } from "./presenters/ReactRootPresenter.jsx";
 
@@ -26,20 +28,10 @@ const reactiveModel = observable(model, modelActions);
 // 2. Login + saving to Firestore (persistence runs in reactions, see firebasePersistence.js).
 connectToFirebase(reactiveModel, reaction);
 
-// 3. Side effects. reaction(check, effect) runs "effect" when "check" changes.
-//    (Guess-box suggestions need no side effect: they are computed from a name
-//     list loaded once, see model.guessSuggestions. That saves API points.)
-//    Leaderboard: reload when the scope, the day, the friends list or the
-//       login state changes.
-function leaderboardInputsCB() {
-  return [reactiveModel.leaderboardScope, reactiveModel.today, reactiveModel.friends.length, reactiveModel.ready];
-}
-function leaderboardACB() {
-  if (reactiveModel.ready) reactiveModel.leaderboardEffect();
-}
-reaction(leaderboardInputsCB, leaderboardACB);
+// 3. Loading: the dishes, the drink, the leaderboard... (also reactions, see loadingService.js).
+connectLoading(reactiveModel, reaction);
 
-//    A new day: at midnight, and when the player comes back to an old tab.
+// 4. A new day: at midnight, and when the player comes back to an old tab.
 function midnightACB() {
   reactiveModel.checkNewDay(false);
   waitForMidnight();
@@ -53,7 +45,7 @@ function tabShownACB() {
 waitForMidnight();
 document.addEventListener("visibilitychange", tabShownACB);
 
-// 4. Show the app.
+// 5. Show the app.
 createRoot(document.getElementById("root")).render(<ReactRoot model={reactiveModel} />);
 
 // Handy for debugging: type  myModel  in the browser console.
