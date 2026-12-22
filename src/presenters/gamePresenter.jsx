@@ -21,9 +21,10 @@ import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
+import { DrinkBannerView } from "../views/drinkBannerView.jsx";
 import { DrinkResultView } from "../views/drinkResultView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
-import { START_BUDGET } from "../model/gameRulesModel.js";
+import { START_BUDGET, MAX_SPIN_BONUS } from "../model/gameRulesModel.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice, priceLevel } from "../model/gameLogicModel.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
@@ -167,6 +168,10 @@ const GameBoard = observer(function GameBoardRender(props) {
     setBonusOpen(isOpen);
     if (isOpen) props.onWheelOpened();
   }
+  function playDrinkACB() {
+    model.startDrinkGame();
+    window.scrollTo(0, 0);
+  }
   function guessTextACB(text) {
     model.setGuessText(text);
   }
@@ -278,6 +283,11 @@ const GameBoard = observer(function GameBoardRender(props) {
           corner={corner}
           onShowResult={showResultACB}
         />
+      }
+      banner={
+        model.spinLocked ? (
+          <DrinkBannerView started={Boolean(model.drinkGame) && model.drinkGame.dateKey === model.today} maxBonusText={formatMoney(MAX_SPIN_BONUS)} onPlay={playDrinkACB} />
+        ) : null
       }
       guessBox={
         <GuessBoxView
