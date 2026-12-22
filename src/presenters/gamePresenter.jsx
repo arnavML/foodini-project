@@ -4,6 +4,9 @@
 //   dish still loading  -> SuspenseView
 //   otherwise           -> GameBoardView with StatusView, the daily bonus
 //                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
+// The Wikipedia card is different: its page loads from Wikipedia while you
+// already play. Until then only that card says "Loading". Its text is too long
+// for a tile, so once flipped it is shown in ArticleClueView above the cards.
 //
 // The card lottery: when a daily bonus gives a price prize (free / half price /
 // double price) the model has already picked the card. Here we only SHOW it:
@@ -20,6 +23,7 @@ import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
+import { ArticleClueView } from "../views/articleClueView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogicModel.js";
@@ -195,7 +199,9 @@ export const Game = observer(function GameRender(props) {
       // the daily mystery tile, once it is turned over (face down it looks like any card)
       mystery: flipped && Boolean(mysteryTile) && mysteryTile.cardId === card.id,
       // face down, but you can't pay for it: say why (on phones there is no hover)
-      tooExpensive: !flipped && !model.canFlip(card),
+      tooExpensive: !flipped && !model.canFlip(card) && model.cardAvailable(card),
+      // the Wikipedia card can't be flipped yet (or at all): say why
+      waitText: flipped || model.cardAvailable(card) ? "" : model.articlePromiseState.error ? "Not available" : "Loading…",
       // the card lottery: lit = the light is on it now; landed = it just stopped here;
       // dim = the lottery is on and this card is not the one; stamp = what the prize did
       lit,
@@ -210,6 +216,17 @@ export const Game = observer(function GameRender(props) {
   if (lottery) {
     const prize = stampFor(lottery.percent).text.toLowerCase();
     lotteryText = lottery.landed ? "This card is now " + prize + "." : "Card lottery: which card becomes " + prize + "?";
+  }
+
+  // The Wikipedia card's text, once it is flipped (after a reload the page has to load again first).
+  let articleClue = null;
+  if (game.flippedIds.includes("clue-wiki")) {
+    const articleState = model.articlePromiseState;
+    articleClue = model.currentArticle ? (
+      <ArticleClueView text={model.currentArticleClue} />
+    ) : (
+      <SuspenseView promise={articleState.promise} error={articleState.error} />
+    );
   }
 
   return (
@@ -241,6 +258,7 @@ export const Game = observer(function GameRender(props) {
           onCancelGiveUp={cancelGiveUpACB}
         />
       }
+      articleClue={articleClue}
       cardGrid={
         <CardGridView
           cards={model.currentCards.map(prepareCardCB)}

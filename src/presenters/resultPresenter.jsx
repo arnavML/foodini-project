@@ -7,7 +7,8 @@
 import { observer } from "mobx-react-lite";
 import { ResultView } from "../views/resultView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
-import { formatMoney } from "../model/gameLogicModel.js";
+import { ArticleView } from "../views/articleView.jsx";
+import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
 import { msUntilTomorrow } from "../model/dateModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
@@ -32,6 +33,13 @@ export const Result = observer(function ResultRender(props) {
   function leaderboardACB() {
     window.location.hash = "#/leaderboard";
   }
+
+  // The Wikipedia box waits for its own request (the rest of the page is
+  // already there), and is left out if Wikipedia has no page.
+  const articleState = model.articlePromiseState;
+  let about = null;
+  if (model.currentArticle) about = <ArticleView article={model.currentArticle} />;
+  else if (!articleState.error) about = <SuspenseView promise={articleState.promise} />;
 
   const won = model.currentStatus === "won";
   // Daily game: your streak, your place on today's (live) leaderboard and
@@ -60,7 +68,9 @@ export const Result = observer(function ResultRender(props) {
       facts={facts}
       shareText={model.currentShareText}
       copied={copied}
+      answer={dishAnswer(model.currentDish)}
       dish={model.currentDish}
+      about={about}
       onCopyShare={copyShareACB}
       onBackToBoard={backToBoardACB}
       onPlayFree={playFreeACB}

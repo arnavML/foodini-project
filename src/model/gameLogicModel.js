@@ -154,6 +154,7 @@ function clueText(kind, dish) {
   if (kind === "letters") return firstLetters(dishAnswer(dish));
   if (kind === "diet") return dish.diets.length ? dish.diets.join(", ") : "No special diet";
   if (kind === "time") return dish.readyInMinutes ? dish.readyInMinutes + " minutes" : "Unknown";
+  if (kind === "wiki") return "See the text above the cards"; // too long for a tile (articleClueView.jsx)
   if (kind === "photo") return ""; // the photo itself is the clue
   return "";
 }
@@ -262,6 +263,11 @@ export function simpleDishName(title) {
 // dishAnswersModel.js, or for newer dishes the automatic simpleDishName.
 export function dishAnswer(entry) {
   return DISH_ANSWERS[entry.id] || simpleDishName(entry.title);
+}
+
+// The answer of a finished game (a history entry has dishId + the recipe title).
+export function historyAnswer(entry) {
+  return dishAnswer({ id: entry.dishId, title: entry.title });
 }
 
 // The best-known kind of dish in an everyday name: { group: "Curry", phrase: "tikka masala" }
@@ -497,10 +503,6 @@ export function guessEffectsState(guesses, effects) {
   return { change, used, next };
 }
 
-// Today's mystery tile: { cardId, kind: "scratch" | "cookie" }, or null with
-// no cards. The same seed text (the day) always gives the same tile, so a
-// reload can't move it. The blurred photo is never the mystery tile (its back
-// is the photo, with no room for the bonus mark).
 // The card lottery for a price prize (free / half / double): a light hops over
 // the face-down cards and stops on the card the model already picked.
 // Returns the card ids it visits, in order; the last one is always targetId.
@@ -531,11 +533,15 @@ export function lotteryHopMs(hop, hops) {
   return Math.round(45 + 470 * Math.pow(progress, 2.8));
 }
 
+// Today's mystery tile: { cardId, kind: "scratch" | "cookie" }, or null with
+// no cards. The same seed text (the day) always gives the same tile, so a
+// reload can't move it. Never the blurred photo (its back is the photo, with
+// no room for the bonus mark) or the Wikipedia card (it can be unavailable).
 export function pickMysteryTile(cards, seedText) {
-  function notPhotoCB(card) {
-    return card.kind !== "photo";
+  function allowedCB(card) {
+    return card.kind !== "photo" && card.kind !== "wiki";
   }
-  const candidates = cards.filter(notPhotoCB);
+  const candidates = cards.filter(allowedCB);
   if (!candidates.length) return null;
   const card = seededShuffle(candidates, seedText + "/mystery")[0];
   const kind = MYSTERY_KINDS[hashString(seedText + "/mystery-kind") % MYSTERY_KINDS.length];
@@ -647,7 +653,7 @@ export function makeScoreChartData(history) {
     return {
       day: formatDay(entry.dateKey),
       score: entry.score / 100,
-      title: entry.title,
+      title: historyAnswer(entry),
       won: entry.won,
     };
   }
@@ -723,7 +729,10 @@ export function makeFlipDistribution(history) {
 // means any). Used for the daily dish (excludeIds = old daily dishes) and free
 // play (excludeIds = dishes you played). randomNumber is Math.random(), passed
 // in so tests can choose it. Returns null when nothing fits.
-export function pickDish(list, excludeIds, filters, randomNumber) {
+// usedAnswers: answers that were already played. Two different recipes can
+// both be "Roast Chicken", so leaving out only the ids would let the same
+// answer come back. (Ignored when nothing else is left.)
+export function pickDish(list, excludeIds, filters, randomNumber, usedAnswers = []) {
   function matchesDietCB(diet) {
     return diet.includes(filters.diet); // "lacto ovo vegetarian" matches "vegetarian"
   }
@@ -747,7 +756,12 @@ export function pickDish(list, excludeIds, filters, randomNumber) {
   function simpleCB(entry) {
     return isSimpleDish(entry.title);
   }
-  const kept = candidates.filter(keptCB);
+  function newAnswerCB(entry) {
+    return !usedAnswers.includes(dishAnswer(entry));
+  }
+  const allKept = candidates.filter(keptCB);
+  const fresh = allKept.filter(newAnswerCB);
+  const kept = fresh.length ? fresh : allKept;
   const checked = kept.filter(checkedCB);
   const simple = kept.filter(simpleCB);
   const pool = checked.length ? checked : simple.length ? simple : kept.length ? kept : candidates;

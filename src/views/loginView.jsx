@@ -29,6 +29,7 @@ export function LoginView(props) {
       <div className="w-full max-w-sm">
         <h1 className="text-6xl font-black uppercase tracking-tighter">Foodini</h1>
         <p className="caps mt-1">One hidden dish. Every day.</p>
+        <p className="mt-3 text-sm">A daily puzzle of a few minutes for people who love food. Find the dish, keep your streak, beat your friends.</p>
         <ol className="panel mt-6 p-0">{rules.map(renderRuleCB)}</ol>
         <button className="btn-main mt-6 w-full py-3 text-lg" onClick={loginClickedACB}>
           Sign in with Google

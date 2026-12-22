@@ -7,6 +7,8 @@
 //   facts      -> [{ label, value }] daily game: streak, today's rank, next dish (else [])
 //   shareText  -> emoji summary to paste to friends
 //   copied     -> true right after "Copy" was clicked
+//   answer     -> the dish's everyday name, "Goulash" (what you had to guess)
+//   about      -> the Wikipedia box (or a loading image, or null)
 //   dish       -> { title, image, summary, sourceUrl }
 //   onCopyShare(), onBackToBoard(), onPlayFree(), onLeaderboard()
 // -----------------------------------------------------------------------------
@@ -35,7 +37,7 @@ export function ResultView(props) {
   if (!props.finished) {
     return (
       <div className="page">
-        <p className="panel">Your game isn't finished yet.</p>
+        <p className="panel">This dish isn't solved yet.</p>
         <button className="btn-main mt-4 w-full" onClick={backClickedACB}>
           Back to the game
         </button>
@@ -58,7 +60,8 @@ export function ResultView(props) {
 
       <section className="panel">
         <p className="caps">The dish was</p>
-        <h1 className="title mt-1">{props.dish.title}</h1>
+        <h1 className="title mt-1">{props.answer}</h1>
+        {props.dish.title !== props.answer && <p className="text-sm text-ink/70">Recipe: {props.dish.title}</p>}
         {props.dish.image && (
           <img className="mt-3 aspect-video w-full border-3 border-ink object-cover" src={props.dish.image} alt="" />
         )}
@@ -69,6 +72,8 @@ export function ResultView(props) {
           </a>
         )}
       </section>
+
+      {props.about}
 
       <section>
         <pre className="border-3 border-ink bg-white p-3 font-mono whitespace-pre-wrap">{props.shareText}</pre>

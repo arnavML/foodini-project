@@ -5,8 +5,9 @@
 // exactly two children: the FRONT (face down) and the BACK (revealed).
 //
 // Props:
-//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive }]
+//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive, waitText }]
 //            tooExpensive: face down but you can't afford it -> the tile says so
+//            waitText: "Loading…" / "Not available" on the Wikipedia card while it can't be flipped (else "")
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
@@ -84,7 +85,7 @@ export function CardGridView(props) {
     if (card.canFlip) {
       return " shadow-[3px_3px_0_var(--color-ink)] hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none";
     }
-    if (card.tooExpensive) return " shadow-[3px_3px_0_var(--color-ink)] cursor-not-allowed opacity-50";
+    if (card.tooExpensive || card.waitText) return " shadow-[3px_3px_0_var(--color-ink)] cursor-not-allowed opacity-50";
     return " shadow-[3px_3px_0_var(--color-ink)]";
   }
   function renderCardCB(card) {
@@ -108,7 +109,7 @@ export function CardGridView(props) {
           }
           onClick={cardClickedACB}
           disabled={!card.canFlip}
-          title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : ""}
+          title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : card.waitText}
         >
           {stampMark(card)}
           {!card.tooExpensive && (
@@ -119,6 +120,7 @@ export function CardGridView(props) {
           {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
           <span className={"text-lg font-black leading-none" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>
           {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
+          {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight">{card.waitText}</span>}
         </button>
 
         {/* BACK: the revealed ingredient or clue */}

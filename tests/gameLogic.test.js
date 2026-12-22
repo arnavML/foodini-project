@@ -458,3 +458,15 @@ test("hand-checked answers win over the automatic name", () => {
   assert.equal(pickDish(list, [], any, 0.99).id, 715392); // checked dishes first
   assert.equal(pickDish(list, [715392], any, 0.99).id, 1); // never the dropped one
 });
+
+test("the daily pick never repeats an ANSWER while others are left", () => {
+  const list = [
+    { id: 1, title: "Roast Chicken", ready: true },
+    { id: 2, title: "Easy Roast Chicken", ready: true },
+    { id: 3, title: "Beef Stew", ready: true },
+  ];
+  const any = { cuisine: "", diet: "" };
+  for (const number of [0, 0.5, 0.99]) assert.equal(pickDish(list, [1], any, number, ["Roast Chicken"]).id, 3);
+  // nothing new left: a repeat is better than no game
+  assert.equal(pickDish(list, [1, 3], any, 0, ["Roast Chicken", "Beef Stew"]).id, 2);
+});

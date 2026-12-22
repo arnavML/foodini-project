@@ -42,10 +42,14 @@ import {
   spinsPerDay,
   pickMysteryTile,
   isWrongCB,
+  dishAnswer,
+  historyAnswer,
 } from "./gameLogicModel.js";
+import { articleTitlesFor, articleClue } from "./wikiLogicModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 import { getDailyDish } from "../services/dailyDishService.js";
 import { getDishList, getSavedDish } from "../services/dishCacheService.js";
+import { getArticle } from "../services/wikipediaService.js";
 import { watchDailyLeaderboard, findProfile } from "../services/leaderboardService.js";
 
 // The live leaderboard listeners (Firestore onSnapshot) that are running, so
@@ -171,6 +175,9 @@ export const model = {
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
+  // The Wikipedia page about the dish on the board (see articleEffect), with
+  // dishId = the dish it belongs to. It loads while you already play.
+  articlePromiseState: { dishId: null, promise: null, data: null, error: null },
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
   // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
   devNextRewardId: null,
@@ -208,6 +215,15 @@ export const model = {
     if (!this.currentDish || !this.currentGame) return [];
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
+  },
+  // The dish's Wikipedia page, or null while it loads or when there is none.
+  get currentArticle() {
+    const state = this.articlePromiseState;
+    return this.currentDish && state.dishId === this.currentDish.id && state.data ? state.data : null;
+  },
+  // The text on the Wikipedia card (the answer's words are hidden), or "".
+  get currentArticleClue() {
+    return this.currentArticle ? articleClue(this.currentDish, this.currentArticle) : "";
   },
   get currentBalance() {
     if (!this.currentGame) return START_BUDGET;
@@ -279,7 +295,8 @@ export const model = {
     function idCB(card) {
       return card.id;
     }
-    return this.currentCards.filter(faceDownCB).map(idCB);
+    // (a Wikipedia card that can't be flipped must not win a price prize)
+    return this.currentCards.filter(faceDownCB).filter(this.cardAvailable, this).map(idCB);
   },
   // Today's mystery tile { cardId, kind } on the daily board (null elsewhere).
   get mysteryTile() {
@@ -357,6 +374,18 @@ export const model = {
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
     this.scoreToPost = null;
   },
+  // The player's data changed somewhere else (Foodini is open in another tab
+  // or on their phone): show the same here. Today's game stays if the new data
+  // has none for today.
+  syncSavedData(saved) {
+    this.history = saved.history;
+    this.friends = saved.friends;
+    this.seenHowToPlay = saved.seenHowToPlay;
+    if (saved.dailyGame) {
+      this.dailyGame = saved.dailyGame;
+      this.checkNewDay(true); // the other copy may already be playing a new day's dish
+    }
+  },
   // The saved data is in the model: from now on changes may be saved, and the
   // game can start.
   savedDataReady() {
@@ -409,10 +438,14 @@ export const model = {
       return entry.dishId;
     }
     const excludeIds = this.history.map(playedIdCB);
-    if (this.dailyDishPromiseState.data) excludeIds.push(this.dailyDishPromiseState.data.id);
+    const playedAnswers = this.history.map(historyAnswer);
+    if (this.dailyDishPromiseState.data) {
+      excludeIds.push(this.dailyDishPromiseState.data.id);
+      playedAnswers.push(dishAnswer(this.dailyDishPromiseState.data));
+    }
 
     function pickACB(list) {
-      const choice = pickDish(list, excludeIds, filters, Math.random());
+      const choice = pickDish(list, excludeIds, filters, Math.random(), playedAnswers);
       if (!choice) {
         throw new Error(
           "No dish in our database fits these filters yet (or you played them all). The database grows every day, so try other filters or come back tomorrow!",
@@ -425,6 +458,19 @@ export const model = {
     this.freeGame = newGameProgress("free", todayKey());
     resolvePromise(getDishList().then(pickACB), this.freeDishPromiseState);
     this.clearGuessBox();
+  },
+
+  // Called at midnight and every time the player comes back to the tab
+  // (main.jsx), so a tab that stays open doesn't show yesterday's dish.
+  // At midnight itself a game you are in the middle of is left alone: it
+  // still counts for its own day.
+  checkNewDay(cameBack) {
+    if (!this.ready || this.today === todayKey()) return;
+    const game = this.dailyGame;
+    const busy = Boolean(game) && this.activeMode === "daily" && this.currentStatus === "playing" && game.flippedIds.length + game.guesses.length > 0;
+    if (busy && !cameBack) return;
+    if (this.activeMode === "daily") this.startDailyGame();
+    else this.today = todayKey(); // free play goes on; the Daily tab starts the new game
   },
 
   setActiveMode(mode) {
@@ -449,9 +495,16 @@ export const model = {
     }
     return priceBonusesOf(game).reduce(applyCB, card.price);
   },
+  // Every card can be flipped, except the Wikipedia card while its page is
+  // still loading, or when Wikipedia didn't answer or has no page. Nobody
+  // should pay for an empty card.
+  cardAvailable(card) {
+    return card.kind !== "wiki" || Boolean(this.currentArticle);
+  },
   // Can the player pay for this card right now?
   canFlip(card) {
     return (
+      this.cardAvailable(card) &&
       this.currentStatus === "playing" &&
       !this.currentGame.flippedIds.includes(card.id) &&
       this.cardPrice(card) < this.currentBalance // you must keep some money left to guess
@@ -667,6 +720,15 @@ export const model = {
   },
 
   // ===== Side effects (called from reactions in main.jsx) ===================
+  // A new dish is on the board: get the Wikipedia page about it. The board
+  // doesn't wait for this, only the Wikipedia card does.
+  articleEffect() {
+    const dish = this.currentDish;
+    const state = this.articlePromiseState;
+    if (!dish || (state.dishId === dish.id && !state.error)) return; // have it (or asked for it) already
+    this.articlePromiseState.dishId = dish.id;
+    resolvePromise(getArticle(articleTitlesFor(dish)), this.articlePromiseState);
+  },
   setLeaderboardScope(scope) {
     this.leaderboardScope = scope;
   },
@@ -795,6 +857,9 @@ export const modelActions = {
   devFlipMystery: action,
   devOpenMystery: action,
   devClearHistory: action,
+  checkNewDay: action,
+  articleEffect: action,
+  syncSavedData: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,
   leaderboardChanged: action,

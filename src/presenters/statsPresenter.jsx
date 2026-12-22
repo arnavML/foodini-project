@@ -17,6 +17,7 @@ import {
   formatMoney,
   formatDay,
   isWonCB,
+  historyAnswer,
 } from "../model/gameLogicModel.js";
 
 export const Stats = observer(function StatsRender(props) {
@@ -27,7 +28,7 @@ export const Stats = observer(function StatsRender(props) {
   function toSolvedDishCB(entry, index) {
     return {
       key: entry.mode + entry.dateKey + entry.dishId + index,
-      title: entry.title,
+      title: historyAnswer(entry),
       image: entry.image,
       meta: (entry.mode === "daily" ? formatDay(entry.dateKey) : "Free play") + " · " + formatMoney(entry.score),
     };

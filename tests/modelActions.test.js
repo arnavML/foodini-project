@@ -329,3 +329,65 @@ test("the developer menu's 'add a day to the streak' grows the streak by one eac
   assert.equal(m.streak, 3);
   assert.equal(m.spinsAllowed, 2);
 });
+
+const article = { title: "Carbonara", lookedUp: ["Carbonara"], description: "pasta dish", text: "Carbonara is a pasta dish from Rome.", image: null, url: "x" };
+
+test("the Wikipedia card can't be flipped (or win a prize) before its page is there", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    const card = m.currentCards.find((c) => c.kind === "wiki");
+    assert.equal(m.canFlip(card), false);
+    assert.equal(m.faceDownCardIds.includes(card.id), false);
+    m.flipCard(card.id);
+    assert.equal(m.currentBalance, START_BUDGET, "nothing was paid");
+    runInAction(() => {
+      m.articlePromiseState = { dishId: dish.id, promise: Promise.resolve(article), data: article, error: null };
+    });
+    m.flipCard(card.id);
+    assert.equal(m.currentBalance, START_BUDGET - card.price);
+    assert.equal(m.currentArticleClue, "••• is a pasta dish from Rome.");
+    runInAction(() => {
+      m.articlePromiseState = { dishId: 7, promise: Promise.resolve(article), data: article, error: null };
+    });
+    assert.equal(m.currentArticle, null, "the page of another dish is never shown");
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("a change from another tab shows up here, and today's game is never lost", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    m.syncSavedData({ history: [], friends: [{ uid: "a" }], dailyGame: { ...m.dailyGame, flippedIds: ["ing-0"] }, seenHowToPlay: true });
+    assert.deepEqual([...m.currentGame.flippedIds], ["ing-0"]);
+    assert.equal(m.friends.length, 1);
+    m.syncSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
+    assert.deepEqual([...m.currentGame.flippedIds], ["ing-0"]);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("a new day: an old game in progress is left alone at midnight, but not when you come back", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = startedDailyModel();
+    const today = m.today;
+    m.flipCard(m.currentCards[0].id);
+    runInAction(() => {
+      m.ready = true;
+      m.today = "2026-01-01";
+      m.dailyGame.dateKey = "2026-01-01";
+    });
+    m.checkNewDay(false);
+    assert.equal(m.today, "2026-01-01");
+    m.checkNewDay(true);
+    assert.equal(m.today, today);
+    assert.equal(m.dailyGame.dateKey, today);
+    assert.equal(m.dailyGame.flippedIds.length, 0);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});

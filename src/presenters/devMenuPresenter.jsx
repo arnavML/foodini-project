@@ -17,7 +17,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { DevMenuView } from "../views/devMenuView.jsx";
-import { formatMoney } from "../model/gameLogicModel.js";
+import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
 import { SPIN_REWARDS } from "../model/gameRulesModel.js";
 
 const STORAGE_KEY = "foodiniDevMode";
@@ -170,7 +170,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Shield/curse", effectFact()],
         ["Games saved", String(model.history.length)],
       ]}
-      answerText={showAnswer ? (dish ? dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}
+      answerText={showAnswer ? (dish ? dishAnswer(dish) + " · " + dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}
       hasGame={Boolean(game)}
       prizeChoices={PRIZE_CHOICES}
       nextPrizeId={model.devNextRewardId || ""}

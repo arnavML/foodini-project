@@ -20,27 +20,31 @@ import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } fro
 import { db } from "./firebaseService.js";
 import { fetchDishById } from "./foodService.js";
 import { rememberDish, getDishList, getSavedDish, buildDishDatabase } from "./dishCacheService.js";
-import { pickDish } from "../model/gameLogicModel.js";
+import { pickDish, dishAnswer } from "../model/gameLogicModel.js";
 
-// Ids of every dish that has already been a daily dish.
-function getUsedDishIds() {
-  function toIdCB(docSnapshot) {
-    return docSnapshot.data().dish.id;
+// Every dish that has already been a daily dish.
+function getUsedDishes() {
+  function toDishCB(docSnapshot) {
+    return docSnapshot.data().dish;
   }
-  function toIdsACB(snapshot) {
-    return snapshot.docs.map(toIdCB);
+  function toDishesACB(snapshot) {
+    return snapshot.docs.map(toDishCB);
   }
-  return getDocs(collection(db, "dailyDishes")).then(toIdsACB);
+  return getDocs(collection(db, "dailyDishes")).then(toDishesACB);
+}
+function idCB(dish) {
+  return dish.id;
 }
 
-// A dish that has never been a daily dish before.
+// A dish that has never been a daily dish before, and whose answer hasn't either.
 function chooseNewDailyDish() {
   const anyDish = { cuisine: "", diet: "" };
   function pickACB(results) {
     const list = results[0];
-    const usedIds = results[1];
+    const usedIds = results[1].map(idCB);
+    const usedAnswers = results[1].map(dishAnswer);
     // if every dish has been used, repeats are allowed again
-    const choice = pickDish(list, usedIds, anyDish, Math.random()) || pickDish(list, [], anyDish, Math.random());
+    const choice = pickDish(list, usedIds, anyDish, Math.random(), usedAnswers) || pickDish(list, [], anyDish, Math.random());
     if (choice) return getSavedDish(choice.id);
     // Brand-new database: nothing is ready yet, so fetch one dish (2 requests).
     if (list.length === 0) throw new Error("The dish database is empty. Try again in a minute!");
@@ -50,7 +54,7 @@ function chooseNewDailyDish() {
       return dish;
     });
   }
-  return Promise.all([getDishList(), getUsedDishIds()]).then(pickACB);
+  return Promise.all([getDishList(), getUsedDishes()]).then(pickACB);
 }
 
 export function getDailyDish(dateKey) {

@@ -62,7 +62,7 @@ service cloud.firestore {
     //   score: whole cents from 0 to 17500 ($0 to the $100 budget + three $25 jackpots:
     //          two wheel spins with a streak + the mystery tile)
     //   won:   true/false, and a lost game always scores 0
-    //   flips: 0 to 13 cards (8 ingredient + 5 clue tiles)
+    //   flips: 0 to 15 cards (8 ingredient + 7 clue tiles)
     function validScore(data, uid) {
       return data.keys().hasOnly(['uid', 'name', 'photoURL', 'score', 'won', 'flips'])
         && data.uid == uid
@@ -71,7 +71,7 @@ service cloud.firestore {
         && data.score is int && data.score >= 0 && data.score <= 17500
         && data.won is bool
         && (data.won || data.score == 0)
-        && data.flips is int && data.flips >= 0 && data.flips <= 13;
+        && data.flips is int && data.flips >= 0 && data.flips <= 15;
     }
   }
 }

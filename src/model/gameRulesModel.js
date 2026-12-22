@@ -34,6 +34,7 @@ export const CLUE_CARDS = [
   { kind: "letters", label: "First letters", emoji: "🔤", price: 2000 },
   { kind: "diet", label: "Diet", emoji: "🥦", price: 600 },
   { kind: "time", label: "Cooking time", emoji: "⏱️", price: 400 },
+  { kind: "wiki", label: "Wikipedia", emoji: "📖", price: 2500 }, // the text comes from the Wikipedia API (wikiLogicModel.js)
   { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
 ];
 

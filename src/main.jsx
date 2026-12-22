@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "./model/FoodiniModel.js";
 import { connectToFirebase } from "./services/firebasePersistence.js";
+import { msUntilTomorrow } from "./model/dateModel.js";
 import { ReactRoot } from "./presenters/ReactRootPresenter.jsx";
 
 // The model's state may ONLY change inside MobX actions (the model methods
@@ -37,6 +38,29 @@ function leaderboardACB() {
   if (reactiveModel.ready) reactiveModel.leaderboardEffect();
 }
 reaction(leaderboardInputsCB, leaderboardACB);
+
+//    Wikipedia: another dish on the board -> get the page about it.
+function dishIdCB() {
+  return reactiveModel.currentDish ? reactiveModel.currentDish.id : null;
+}
+function articleACB() {
+  reactiveModel.articleEffect();
+}
+reaction(dishIdCB, articleACB);
+
+//    A new day: at midnight, and when the player comes back to an old tab.
+function midnightACB() {
+  reactiveModel.checkNewDay(false);
+  waitForMidnight();
+}
+function waitForMidnight() {
+  setTimeout(midnightACB, msUntilTomorrow(new Date()) + 1000);
+}
+function tabShownACB() {
+  if (document.visibilityState === "visible") reactiveModel.checkNewDay(true);
+}
+waitForMidnight();
+document.addEventListener("visibilitychange", tabShownACB);
 
 // 4. Show the app.
 createRoot(document.getElementById("root")).render(<ReactRoot model={reactiveModel} />);
