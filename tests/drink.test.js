@@ -12,6 +12,7 @@ import { START_BUDGET, WRONG_GUESS_PENALTY } from "../src/model/gameRulesModel.j
 import { DRINKS } from "../src/model/drinkListModel.js";
 import { drinkOfDay, buildDrinkCards, isCorrectDrink, suggestDrinks } from "../src/model/drinkLogicModel.js";
 import { getDrink, toDrink } from "../src/services/drinkService.js";
+import { modelToPersistence, persistenceToModel } from "../src/services/firebasePersistence.js";
 
 const MOJITO = {
   strDrink: "Mojito",
@@ -192,4 +193,52 @@ test("resetting the drink brings it back after the spin was used, or the day was
   assert.equal(m.currentStatus, "playing");
   assert.equal(m.history.length, 0);
   assert.equal(m.spinLocked, true);
+});
+
+// Two open copies of the app (tabs, or phone and laptop) with a fake Firestore
+// between them, wired like firebasePersistence.js: a change in one copy is
+// saved, and arrives in the other one, which may save again.
+function twoCopies() {
+  let server = {};
+  const copies = [dailyModel(), dailyModel()];
+  const known = copies.map(() => ({}));
+  function saveCB(copy, i) {
+    const data = modelToPersistence(copy);
+    const changed = Object.keys(data).filter((name) => JSON.stringify(data[name]) !== JSON.stringify(known[i][name]));
+    if (!changed.length) return;
+    known[i] = data;
+    for (const name of changed) server = { ...server, [name]: data[name] };
+    copies.forEach((other, j) => {
+      if (j === i) return;
+      known[j] = structuredClone(server);
+      persistenceToModel(structuredClone(server), other);
+      saveCB(other, j);
+    });
+  }
+  copies.forEach((copy) => runInAction(() => (copy.ready = true)));
+  saveCB(copies[0], 0);
+  return {
+    copies,
+    act(i, change) {
+      change(copies[i]);
+      saveCB(copies[i], i);
+    },
+  };
+}
+
+test("a drink reset in one open copy isn't undone by another copy", () => {
+  const { copies, act } = twoCopies();
+  const [a, b] = copies;
+  for (const reset of ["devResetDrink", "devResetDailyGame"]) {
+    act(0, (m) => m.devSolveDrink());
+    assert.equal(b.drinkResult, "won", "the unlock arrives in the other copy");
+    act(1, (m) => m[reset]());
+    assert.equal(b.spinLocked, true, reset);
+    assert.equal(a.spinLocked, true, reset);
+  }
+  // a copy that had the drink open goes back to the daily board
+  act(0, (m) => m.startDrinkGame());
+  a.syncSavedData({ ...modelToPersistence(a), drinkGame: null });
+  assert.equal(a.activeMode, "daily");
+  assert.equal(a.drinkGame, null);
 });
