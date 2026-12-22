@@ -178,10 +178,12 @@ export function connectToFirebase(model, watchFunction) {
   // The public profile: my name, and who I added or removed, so it shows on
   // their side too. Only once the saved friends are known.
   function profileCB() {
-    return model.ready && model.user ? JSON.stringify([model.user, model.publicFriendLinks]) : null;
+    return model.ready && model.user ? JSON.stringify({ user: model.user, friendLinks: model.publicFriendLinks }) : null;
   }
   function saveProfileACB(profile) {
-    if (profile) savePublicProfile(...JSON.parse(profile)).catch(console.error);
+    if (!profile) return;
+    const { user, friendLinks } = JSON.parse(profile);
+    savePublicProfile(user, friendLinks).catch(console.error);
   }
   watchFunction(profileCB, saveProfileACB);
 

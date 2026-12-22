@@ -6,7 +6,7 @@
 // MONEY IS ALWAYS STORED IN CENTS (whole numbers), e.g. 10000 = $100.
 // Computers can't store 0.1 exactly as a decimal number (0.1 + 0.2 is
 // 0.30000000000000004 in JavaScript), so we count cents and only turn them
-// into "$x.xx" when we show them (formatMoney in gameLogicModel.js).
+// into "$x.xx" when we show them (formatMoney in formatModel.js).
 // -----------------------------------------------------------------------------
 
 // Money every player starts a game with: $100 (a round, easy-to-think-in number)
@@ -56,7 +56,7 @@ export const DRINK_CLUE_CARDS = [
 // ----- Easy names ----------------------------------------------------------
 // Spoonacular's titles are long and very specific ("Slow Cooker Thai Red
 // Chicken Curry with Coconut Rice"). Nobody can guess that. So the game works
-// with the EVERYDAY NAME of a dish (gameLogicModel.simpleDishName):
+// with the EVERYDAY NAME of a dish (dishNameModel.simpleDishName):
 //   1. cut off everything after "with", ":", "(" ... -> "Slow Cooker Thai Red Chicken Curry"
 //   2. drop cooking-method and describing words     -> "Thai Red Chicken Curry"
 // A guess is right if it names the dish well enough ("chicken curry"), the
@@ -469,7 +469,7 @@ export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
   .concat([{ type: "main course", cuisine: "", sortDirection: "asc" }])
   .concat(OTHER_DISH_TYPES.map(typeSearchCB));
 
-export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
+export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescatarian"]; // (spelled as Spoonacular spells them)
 
 // ----- The wheel (daily spin) ----------------------------------------------
 // Once a day, while the daily game is still going, the player MAY spin the

@@ -14,9 +14,7 @@
 // Props:
 //   taps        -> how many times it has been tapped
 //   tapsNeeded  -> taps that break it
-//   cracked     -> the result is in (the slip shows)
-//   fortune     -> { title, mood } once cracked, else null
-//   canTap      -> a draw is left
+//   fortune     -> { title, mood } on the paper slip once the result is in, else null
 //   onTap()
 // -----------------------------------------------------------------------------
 const SAYING = {
@@ -52,11 +50,10 @@ const MAIN = [
   [108, 125],
 ];
 function points(list) {
-  return list
-    .map(function pairCB(point) {
-      return point[0] + " " + point[1];
-    })
-    .join(" L ");
+  function pairCB(point) {
+    return point[0] + " " + point[1];
+  }
+  return list.map(pairCB).join(" L ");
 }
 // Which cracks show after how many taps (1 = after the first tap...).
 const CRACKS = [
@@ -77,26 +74,22 @@ const SPLIT = points(MAIN) + " L 112 140 L 118 165 L 125 200 L 130 260";
 const LEFT_PIECE = "M -20 -20 L 116 -20 L " + SPLIT + " L -20 260 Z";
 const RIGHT_PIECE = "M 260 -20 L 116 -20 L " + SPLIT + " L 260 260 Z";
 
-// Crumbs that fly off a tap: the same pattern per tap number, more on the break.
-function crumbsFor(tap, count) {
-  const list = [];
-  for (let i = 0; i < count; i++) {
-    const seed = Math.sin(tap * 91.7 + i * 12.9) * 43758.5;
-    const random = seed - Math.floor(seed);
-    const angle = -Math.PI * (0.1 + 0.8 * ((i + random) / count)); // mostly upwards
-    const distance = 30 + random * 55;
-    list.push({
-      key: tap + "-" + i,
-      dx: Math.cos(angle) * distance,
-      up: Math.sin(angle) * distance * 0.8,
-      fall: 40 + random * 50,
-      size: 3 + random * 4,
-      turn: (random - 0.5) * 540,
-      delay: random * 40,
-    });
-  }
-  return list;
-}
+// Crumbs that fly off with every tap: how far to the side, up and down again,
+// and how far they turn. All of them fly when the cookie breaks, else the first 6.
+const CRUMBS = [
+  { side: "-62px", up: "-18px", fall: "60px", turn: "-200deg", size: 5 },
+  { side: "-38px", up: "-46px", fall: "72px", turn: "160deg", size: 4 },
+  { side: "-14px", up: "-58px", fall: "48px", turn: "-120deg", size: 6 },
+  { side: "16px", up: "-52px", fall: "80px", turn: "220deg", size: 4 },
+  { side: "44px", up: "-40px", fall: "56px", turn: "-180deg", size: 5 },
+  { side: "68px", up: "-14px", fall: "66px", turn: "140deg", size: 3 },
+  { side: "-80px", up: "-34px", fall: "84px", turn: "240deg", size: 6 },
+  { side: "-52px", up: "-64px", fall: "44px", turn: "-160deg", size: 5 },
+  { side: "-26px", up: "-30px", fall: "90px", turn: "180deg", size: 7 },
+  { side: "28px", up: "-68px", fall: "50px", turn: "-240deg", size: 6 },
+  { side: "56px", up: "-56px", fall: "88px", turn: "200deg", size: 5 },
+  { side: "84px", up: "-30px", fall: "62px", turn: "-140deg", size: 6 },
+];
 
 export function FortuneCookieView(props) {
   function tappedACB() {
@@ -139,7 +132,7 @@ export function FortuneCookieView(props) {
           <ellipse cx="174" cy="166" rx="24" ry="9" transform="rotate(36 174 166)" fill={DEEP} />
           {/* the baked rim, a little darker, inside the edge */}
           <path d={OUTLINE} fill="none" stroke={SHADE} strokeWidth="9" opacity="0.7" />
-          {cracks()}
+          {CRACKS.map(renderCrackCB)}
         </g>
         {/* shine on the dome */}
         <path d="M50 70 Q70 46 104 40" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" fill="none" opacity="0.85" />
@@ -148,9 +141,6 @@ export function FortuneCookieView(props) {
         <path d={OUTLINE} fill="none" stroke={INK} strokeWidth="2.6" strokeLinejoin="round" />
       </>
     );
-  }
-  function cracks() {
-    return CRACKS.map(renderCrackCB);
   }
   function pieceStyle(side) {
     const shift = side === "left" ? "translate(-20px, 10px) rotate(-12deg)" : "translate(20px, 8px) rotate(10deg)";
@@ -176,17 +166,9 @@ export function FortuneCookieView(props) {
   function renderCrumbCB(crumb) {
     return (
       <span
-        key={crumb.key}
-        className="pointer-events-none absolute left-[40%] top-[45%] rounded-[2px] border border-ink bg-[#f4c64e]"
-        style={{
-          width: crumb.size,
-          height: crumb.size * 0.8,
-          "--dx": crumb.dx + "px",
-          "--up": crumb.up + "px",
-          "--fall": crumb.fall + "px",
-          "--turn": crumb.turn + "deg",
-          animation: "cookie-crumb 0.75s " + crumb.delay + "ms cubic-bezier(0.2, 0.6, 0.4, 1) both",
-        }}
+        key={crumb.side}
+        className="cookie-crumb pointer-events-none absolute left-[40%] top-[45%] rounded-[2px] border border-ink bg-[#f4c64e]"
+        style={{ width: crumb.size, height: crumb.size, "--side": crumb.side, "--up": crumb.up, "--fall": crumb.fall, "--turn": crumb.turn }}
       />
     );
   }
@@ -195,9 +177,9 @@ export function FortuneCookieView(props) {
   return (
     <div className="mystery-zoom flex h-60 flex-col items-center justify-center gap-2">
       <button
-        className={"relative h-48 w-52 select-none " + (props.canTap && !broken ? "cursor-pointer" : "")}
+        className={"relative h-48 w-52 select-none " + (broken ? "" : "cursor-pointer")}
         onClick={tappedACB}
-        disabled={!props.canTap || broken}
+        disabled={broken}
         aria-label="Tap the fortune cookie"
       >
         <span
@@ -227,21 +209,18 @@ export function FortuneCookieView(props) {
                 {renderPiece("left")}
               </>
             ) : (
-              <>
-                {/* whole: drawn once, so no seam shows along the crack */}
-                {cookieBody()}
-              </>
+              cookieBody() /* whole: drawn once, so no seam shows along the crack */
             )}
           </svg>
         </span>
         {/* crumbs from the latest knock (a new key replays them) */}
         {props.taps > 0 && (
           <span key={"crumbs" + props.taps} className="pointer-events-none absolute inset-0">
-            {crumbsFor(props.taps, broken ? 22 : 7).map(renderCrumbCB)}
+            {CRUMBS.slice(0, broken ? 12 : 6).map(renderCrumbCB)}
           </span>
         )}
         {/* the slip comes out from between the pieces */}
-        {props.cracked && props.fortune && (
+        {props.fortune && (
           <span className="absolute left-1/2 top-[48%] z-10 w-56 -translate-x-1/2 -translate-y-1/2 border-3 border-ink bg-white px-2 py-2 text-center shadow-[3px_3px_0_var(--color-ink)] animate-unroll">
             <span className={"block text-base font-black uppercase " + (props.fortune.mood === "hurt" ? "text-miss" : "text-ink")}>
               {props.fortune.title}
@@ -251,7 +230,7 @@ export function FortuneCookieView(props) {
         )}
       </button>
       <p className={"caps text-ink/70 transition-opacity duration-300 " + (props.taps > 0 ? "opacity-0" : "")}>
-        {props.canTap ? "Tap it until it cracks" : "No draws left today"}
+        Tap it until it cracks
       </p>
     </div>
   );

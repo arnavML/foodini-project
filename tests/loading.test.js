@@ -255,3 +255,22 @@ test("dishes without ingredients are skipped", async () => {
     { getDishList, getSavedDish },
   );
 });
+
+test("free play: the dish count follows the filters, and only an unfinished game can be resumed", () =>
+  withConnectedModel(async (m) => {
+    await settle();
+    const all = m.matchingDishCount;
+    assert.ok(all > 0);
+    m.setFreePlayFilter("cuisine", "Italian"); // nothing in the list is Italian
+    assert.equal(m.matchingDishCount, 0);
+    m.setFreePlayFilter("cuisine", "");
+    assert.equal(m.matchingDishCount, all);
+
+    m.startFreeGame();
+    await settle();
+    assert.equal(m.freeGameOver, false);
+    m.giveUp();
+    assert.equal(m.freeGameOver, true);
+    m.startFreeGame();
+    assert.equal(m.freeGameOver, false);
+  }));

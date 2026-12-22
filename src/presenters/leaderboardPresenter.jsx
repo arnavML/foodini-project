@@ -16,7 +16,7 @@ import { FriendsView } from "../views/friendsView.jsx";
 import { Loading } from "./loadingPresenter.jsx";
 import { loadErrorTexts } from "../model/loadErrorModel.js";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
-import { formatMoney, formatDay } from "../model/gameLogicModel.js";
+import { formatMoney, formatDay } from "../model/formatModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
 // "Arnav Kumar" -> "A" (for the little avatar squares)
