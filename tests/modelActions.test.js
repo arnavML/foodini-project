@@ -330,36 +330,45 @@ test("the developer menu's 'add a day to the streak' grows the streak by one eac
   assert.equal(m.spinsAllowed, 2);
 });
 
-const COUNTRIES = {
-  IT: { code: "IT", name: "Italy", flag: "it.svg", lat: 42.8, lng: 12.8 },
-  HU: { code: "HU", name: "Hungary", flag: "hu.svg", lat: 47, lng: 20 },
-};
+test("the Origin card can't be flipped (or win a prize) when the dish has no known origin", () => {
+  const m = startedDailyModel();
+  const card = m.currentCards.find((c) => c.kind === "cuisine");
+  assert.equal(m.canFlip(card), true);
+  runInAction(() => {
+    m.dailyDishPromiseState.data = { ...m.dailyDishPromiseState.data, cuisines: [] };
+  });
+  m.flipCard(card.id);
+  assert.equal(m.currentBalance, START_BUDGET, "nothing was paid");
+  assert.equal(m.faceDownCardIds.includes(card.id), false);
+});
 
-test("the Country card can't be flipped (or win a prize) before the flags are there", () => {
+test("a saved score is posted to Discord, unless the player turned that off", async () => {
   configure({ enforceActions: "always" });
   try {
-    const m = startedDailyModel(); // Spaghetti Carbonara
-    const card = m.currentCards.find((c) => c.kind === "cuisine");
-    assert.equal(m.currentCountryCode, "IT");
-    assert.equal(m.canFlip(card), false);
-    assert.equal(m.faceDownCardIds.includes(card.id), false);
-    m.flipCard(card.id);
-    assert.equal(m.currentBalance, START_BUDGET, "nothing was paid");
-    runInAction(() => {
-      m.countriesPromiseState = { promise: Promise.resolve(COUNTRIES), data: COUNTRIES, error: null };
-    });
-    m.flipCard(card.id);
-    assert.equal(m.currentBalance, START_BUDGET - card.price);
-    assert.equal(m.currentCountry.name, "Italy");
-    m.setGuessText("goulash");
-    m.submitGuess();
-    assert.equal(m.currentGame.guesses[0].country, "HU", "a wrong guess remembers its country, for the distance hint");
-    m.setGuessText("spaghetti carbonara");
-    m.submitGuess();
-    assert.equal(m.history[0].country, "IT", "the finished game remembers its country, for the flag collection");
+    const m = startedDailyModel();
+    m.setPostResults(false);
+    m.giveUp();
+    m.scorePosted();
+    assert.equal(m.discordPromiseState.promise, null);
+
+    const other = startedDailyModel();
+    other.giveUp();
+    other.scorePosted();
+    assert.ok(other.discordPromiseState.promise);
+    await other.discordPromiseState.promise.catch(() => {});
+    assert.match(other.discordPromiseState.error.message, /Not logged in/); // (no Firebase login in tests)
+    assert.equal(other.scoreToPost, null, "the score itself is saved anyway");
   } finally {
     configure({ enforceActions: "observed" });
   }
+});
+
+test("posting results is on for old accounts, and the choice is restored", () => {
+  const m = startedDailyModel();
+  m.syncSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
+  assert.equal(m.postResults, true);
+  m.restoreSavedData({ postResults: false });
+  assert.equal(m.postResults, false);
 });
 
 test("a change from another tab shows up here, and today's game is never lost", () => {

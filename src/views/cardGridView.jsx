@@ -7,8 +7,7 @@
 // Props:
 //   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive, waitText }]
 //            tooExpensive: face down but you can't afford it -> the tile says so
-//            waitText: "Loading…" / "Not available" / "No home country" on the Country card while it can't be flipped (else "")
-//            flag: the Country card's flag picture (other cards have none)
+//            waitText: "No set origin" on an Origin card that can't be flipped (else "")
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
@@ -137,7 +136,6 @@ export function CardGridView(props) {
           <div className={TILE + " relative " + BACK_COLOR[card.type]}>
             {mysteryMark(card)}
             {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-60">{card.label}</span>}
-            {card.flag && <img className="my-1 h-8 border-2 border-ink" src={card.flag} alt="" />}
             {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
             <span className="text-xs font-bold uppercase leading-tight break-words">{card.text}</span>
           </div>

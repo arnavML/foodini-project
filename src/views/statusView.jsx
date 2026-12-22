@@ -7,9 +7,7 @@
 //   blocks       -> [true, true, false, ...] one per $10 of the budget;
 //                   true = still yours, false = spent
 //   summary      -> "3 cards · 2 wrong"
-//   guesses      -> [{ text, correct, hint }], hint = what a wrong guess teaches:
-//                   { flag, country, text: "1,340 km ↗", same } or null
-//   hintHelp     -> one line that explains the distance, or ""
+//   guesses      -> [{ text, correct }]
 //   note         -> extra line (e.g. free play info) or ""
 //   finished     -> true when the game is over
 //   corner       -> rendered element for the top right corner (the daily
@@ -28,19 +26,11 @@ export function StatusView(props) {
       <li
         key={index}
         className={
-          "flex items-stretch justify-between border-3 border-ink font-bold uppercase text-white " + (guess.correct ? "bg-hit" : "bg-miss")
+          "border-3 border-ink px-3 py-2 font-bold uppercase text-white " + (guess.correct ? "bg-hit" : "bg-miss")
         }
       >
-        <span className="min-w-0 px-3 py-2 break-words">
-          {guess.correct ? "✓ " : "✗ "}
-          {guess.text}
-        </span>
-        {guess.hint && (
-          <span className={"flex shrink-0 items-center gap-2 border-l-3 border-ink px-2 text-xs text-ink " + (guess.hint.same ? "bg-mustard" : "bg-white")}>
-            {guess.hint.flag && <img className="h-4 border border-ink" src={guess.hint.flag} alt={guess.hint.country} title={guess.hint.country} />}
-            {guess.hint.text}
-          </span>
-        )}
+        {guess.correct ? "✓ " : "✗ "}
+        {guess.text}
       </li>
     );
   }
@@ -65,7 +55,6 @@ export function StatusView(props) {
       </div>
       <div className="flex gap-1">{props.blocks.map(renderBlockCB)}</div>
       {props.guesses.length > 0 && <ol className="flex flex-col gap-1">{props.guesses.map(renderGuessCB)}</ol>}
-      {props.hintHelp && <p className="text-xs text-ink/60">{props.hintHelp}</p>}
       {props.note && <p className="text-xs text-ink/60">{props.note}</p>}
     </section>
   );

@@ -40,13 +40,6 @@ export function formatMoney(cents) {
   return sign + "$" + (Number.isInteger(dollars) ? String(dollars) : dollars.toFixed(2));
 }
 
-// 9749763 -> "9.7 million", 382345 -> "382,000"
-export function formatPeople(count) {
-  if (count >= 1e9) return (count / 1e9).toFixed(1) + " billion";
-  if (count >= 1e6) return (count / 1e6).toFixed(1) + " million";
-  return (Math.round(count / 1000) * 1000).toLocaleString("en-US");
-}
-
 // "2026-12-08" -> "8 Dec"
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 export function formatDay(dateKey) {
@@ -152,7 +145,6 @@ export function ingredientCardPrice(ingredientCents, totalCents) {
 
 // What a clue card says when it is flipped.
 function clueText(kind, dish) {
-  // (the flag and the country's name are added in gamePresenter.jsx, once they are loaded)
   if (kind === "cuisine") return dish.cuisines.length ? dish.cuisines.join(", ") : "No specific origin";
   if (kind === "dishType") {
     const group = dishGroup(dishAnswer(dish));
@@ -543,7 +535,7 @@ export function lotteryHopMs(hop, hops) {
 // Today's mystery tile: { cardId, kind: "scratch" | "cookie" }, or null with
 // no cards. The same seed text (the day) always gives the same tile, so a
 // reload can't move it. Never the blurred photo (its back is the photo, with
-// no room for the bonus mark) or the Country card (some dishes have no country).
+// no room for the bonus mark) or the Origin card (some dishes have none).
 export function pickMysteryTile(cards, seedText) {
   function allowedCB(card) {
     return card.kind !== "photo" && card.kind !== "cuisine";

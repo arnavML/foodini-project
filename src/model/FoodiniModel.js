@@ -45,11 +45,10 @@ import {
   dishAnswer,
   historyAnswer,
 } from "./gameLogicModel.js";
-import { countryCodeOf, guessCountryCode } from "./countryLogicModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 import { getDailyDish } from "../services/dailyDishService.js";
 import { getDishList, getSavedDish } from "../services/dishCacheService.js";
-import { getCountries } from "../services/countryService.js";
+import { postToDiscord } from "../services/discordService.js";
 import { watchDailyLeaderboard, findProfile } from "../services/leaderboardService.js";
 
 // The live leaderboard listeners (Firestore onSnapshot) that are running, so
@@ -165,6 +164,7 @@ export const model = {
   // ===== Saved in Firestore per user ========================================
   history: [], // finished games, see gameLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
+  postResults: true, // post my finished daily games to our Discord channel? (a choice in "How to play")
 
   // ===== The games ==========================================================
   today: todayKey(),
@@ -172,12 +172,10 @@ export const model = {
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
   scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
+  discordPromiseState: { promise: null, data: null, error: null }, // posting today's result, see discordEffect
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
-  // Every country with its flag and facts, by code: { HU: {...} }. Loaded once
-  // per visit (see loadCountries), while you already play.
-  countriesPromiseState: { promise: null, data: null, error: null },
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
   // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
   devNextRewardId: null,
@@ -215,15 +213,6 @@ export const model = {
     if (!this.currentDish || !this.currentGame) return [];
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
-  },
-  // The code of the dish's home country ("HU"), or null if it has none.
-  get currentCountryCode() {
-    return this.currentDish ? countryCodeOf(this.currentDish) : null;
-  },
-  // That country's flag and facts, or null (none, or still loading).
-  get currentCountry() {
-    const countries = this.countriesPromiseState.data;
-    return (countries && countries[this.currentCountryCode]) || null;
   },
   get currentBalance() {
     if (!this.currentGame) return START_BUDGET;
@@ -295,7 +284,7 @@ export const model = {
     function idCB(card) {
       return card.id;
     }
-    // (a Country card that can't be flipped must not win a price prize)
+    // (an Origin card that can't be flipped must not win a price prize)
     return this.currentCards.filter(faceDownCB).filter(this.cardAvailable, this).map(idCB);
   },
   // Today's mystery tile { cardId, kind } on the daily board (null elsewhere).
@@ -372,7 +361,9 @@ export const model = {
     this.friends = data.friends || [];
     this.dailyGame = data.dailyGame || null;
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
+    this.postResults = data.postResults !== false; // (on, unless the player turned it off)
     this.scoreToPost = null;
+    resolvePromise(null, this.discordPromiseState);
   },
   // The player's data changed somewhere else (Foodini is open in another tab
   // or on their phone): show the same here. Today's game stays if the new data
@@ -381,6 +372,7 @@ export const model = {
     this.history = saved.history;
     this.friends = saved.friends;
     this.seenHowToPlay = saved.seenHowToPlay;
+    this.postResults = saved.postResults !== false;
     if (saved.dailyGame) {
       this.dailyGame = saved.dailyGame;
       this.checkNewDay(true); // the other copy may already be playing a new day's dish
@@ -393,7 +385,6 @@ export const model = {
     if (!this.seenHowToPlay) this.openHowToPlay(); // first visit: explain the game
     this.startDailyGame(); // now we know if today's game was already started
     this.loadDishNames(); // names for the guess box (from Firestore, no API cost)
-    this.loadCountries(); // flags and facts (the countries API)
   },
 
   // ===== Small UI actions ====================================================
@@ -408,6 +399,10 @@ export const model = {
     this.seenHowToPlay = true; // saved, so it doesn't pop up again next visit
   },
 
+  setPostResults(yes) {
+    this.postResults = yes;
+  },
+
   // ===== Starting games ======================================================
   startDailyGame() {
     this.today = todayKey();
@@ -415,6 +410,7 @@ export const model = {
     // Keep saved progress if it is from today, otherwise start fresh.
     if (!this.dailyGame || this.dailyGame.dateKey !== this.today) {
       this.dailyGame = newGameProgress("daily", this.today);
+      resolvePromise(null, this.discordPromiseState); // (yesterday's post)
     }
     // Only fetch if we don't already have (or are fetching) today's dish.
     if (this.dailyDishPromiseState.dateKey !== this.today) {
@@ -428,13 +424,6 @@ export const model = {
   loadDishNames() {
     if (this.dishNamesPromiseState.promise) return;
     resolvePromise(getDishList(), this.dishNamesPromiseState);
-  },
-
-  // Loads all countries once per visit. If it failed, coming back to the tab tries again (checkNewDay).
-  loadCountries() {
-    const state = this.countriesPromiseState;
-    if (state.promise && !state.error) return;
-    resolvePromise(getCountries(), state);
   },
 
   // Free play never uses the recipe API: it picks a random dish from our own database
@@ -473,7 +462,6 @@ export const model = {
   // At midnight itself a game you are in the middle of is left alone: it
   // still counts for its own day.
   checkNewDay(cameBack) {
-    if (this.countriesPromiseState.error) this.loadCountries(); // maybe the connection is back
     if (!this.ready || this.today === todayKey()) return;
     const game = this.dailyGame;
     const busy = Boolean(game) && this.activeMode === "daily" && this.currentStatus === "playing" && game.flippedIds.length + game.guesses.length > 0;
@@ -504,12 +492,10 @@ export const model = {
     }
     return priceBonusesOf(game).reduce(applyCB, card.price);
   },
-  // Every card can be flipped, except the Country card while the flags are
-  // still loading, or when the dish has no home country. Nobody should pay for
-  // an empty card. (Without a country it can still name a region: "Asian".)
+  // Every card can be flipped, except the Origin card of a dish without a
+  // known origin: nobody should pay for an empty card.
   cardAvailable(card) {
-    if (card.kind !== "cuisine") return true;
-    return this.currentCountryCode ? Boolean(this.currentCountry) : this.currentDish.cuisines.length > 0;
+    return card.kind !== "cuisine" || this.currentDish.cuisines.length > 0;
   },
   // Can the player pay for this card right now?
   canFlip(card) {
@@ -579,8 +565,6 @@ export const model = {
     const recipeId = picked && picked.title === this.guessText ? picked.id : null;
     const guess = { text, recipeId };
     guess.correct = isCorrectGuess(guess, this.currentDish);
-    // where the guessed dish comes from, for the "how far away" hint
-    guess.country = guess.correct ? this.currentCountryCode : guessCountryCode(guess, this.dishNamesPromiseState.data || []);
     this.currentGame.guesses.push(guess);
     this.clearGuessBox();
     if (this.currentStatus !== "playing") this.finishGame();
@@ -605,7 +589,6 @@ export const model = {
       dishId: this.currentDish.id,
       title: this.currentDish.title,
       image: this.currentDish.image,
-      country: this.currentCountryCode, // for the flag collection
       score: won ? this.currentBalance : 0,
       won,
       flips: game.flippedIds.length,
@@ -728,8 +711,15 @@ export const model = {
 
   // firebasePersistence.js calls this once the score is on the leaderboard.
   scorePosted() {
+    const entry = this.scoreToPost;
     this.scoreToPost = null;
     this.leaderboardEffect(); // show the new score
+    if (entry && this.postResults) this.discordEffect(entry.dateKey);
+  },
+  // Tells our Discord channel about it. Only after the score is saved, because
+  // the server reads it from the leaderboard.
+  discordEffect(dateKey) {
+    resolvePromise(postToDiscord(dateKey), this.discordPromiseState);
   },
 
   // ===== Side effects (called from reactions in main.jsx) ===================
@@ -838,7 +828,6 @@ export const modelActions = {
   closeHowToPlay: action,
   startDailyGame: action,
   loadDishNames: action,
-  loadCountries: action,
   startFreeGame: action,
   setActiveMode: action,
   setFreePlayFilter: action,
@@ -852,6 +841,8 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
+  discordEffect: action,
+  setPostResults: action,
   devResetDailyGame: action,
   devResetSpin: action,
   devAddMoney: action,

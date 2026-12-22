@@ -7,9 +7,7 @@
 import { observer } from "mobx-react-lite";
 import { ResultView } from "../views/resultView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
-import { CountryView } from "../views/countryView.jsx";
-import { makeFlagCollection } from "../model/countryLogicModel.js";
-import { formatMoney, formatPeople, dishAnswer } from "../model/gameLogicModel.js";
+import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
 import { msUntilTomorrow } from "../model/dateModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
@@ -35,36 +33,13 @@ export const Result = observer(function ResultRender(props) {
     window.location.hash = "#/leaderboard";
   }
 
-  function showFlagsACB() {
-    window.location.hash = "#/stats";
-  }
-
   const won = model.currentStatus === "won";
-  // The country box waits for its own request (the rest of the page is already
-  // there), and is left out if the dish has no home country.
-  const countriesState = model.countriesPromiseState;
-  const country = model.currentCountry;
-  let countryBox = null;
-  if (country) {
-    const flags = makeFlagCollection(model.history, countriesState.data);
-    function isMineCB(flag) {
-      return flag.count > 0;
-    }
-    const tally = flags.filter(isMineCB).length + " of " + flags.length;
-    countryBox = (
-      <CountryView
-        country={country}
-        facts={[
-          { label: "Capital", value: country.capital },
-          { label: "People", value: formatPeople(country.population) },
-          { label: "Languages", value: country.languages.slice(0, 3).join(", ") },
-        ]}
-        collected={won}
-        collectionText={(won ? "Flag collected · " : "Solve a dish from here to get the flag · ") + tally}
-        onShowFlags={showFlagsACB}
-      />
-    );
-  } else if (model.currentCountryCode && !countriesState.error) countryBox = <SuspenseView promise={countriesState.promise} />;
+  // Posting to Discord happens by itself (model.discordEffect); here we only say how it went.
+  const discord = model.discordPromiseState;
+  let discordText = "";
+  if (discord.error) discordText = "We couldn't post this to our Discord. Your score is saved.";
+  else if (discord.data) discordText = discord.data.posted ? "Posted to our Discord ✓ (without the answer)" : "";
+  else if (discord.promise) discordText = "Posting to our Discord…";
 
   // Daily game: your streak, your place on today's (live) leaderboard and
   // when the next dish comes.
@@ -94,7 +69,7 @@ export const Result = observer(function ResultRender(props) {
       copied={copied}
       answer={dishAnswer(model.currentDish)}
       dish={model.currentDish}
-      countryBox={countryBox}
+      discordText={model.currentGame.mode === "daily" ? discordText : ""}
       onCopyShare={copyShareACB}
       onBackToBoard={backToBoardACB}
       onPlayFree={playFreeACB}

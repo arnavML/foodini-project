@@ -15,6 +15,9 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
   function closeACB() {
     props.model.closeHowToPlay();
   }
+  function postResultsACB(yes) {
+    props.model.setPostResults(yes);
+  }
   function toExampleCB(clue) {
     return { emoji: clue.emoji, label: clue.label, priceText: formatMoney(clue.price) };
   }
@@ -24,6 +27,8 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
       penaltyText={formatMoney(WRONG_GUESS_PENALTY)}
       maxSpinBonusText={formatMoney(MAX_SPIN_BONUS)}
       clues={CLUE_CARDS.map(toExampleCB)}
+      postResults={props.model.postResults}
+      onPostResults={postResultsACB}
       onClose={closeACB}
     />
   );

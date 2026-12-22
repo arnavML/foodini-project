@@ -29,7 +29,7 @@ export const MAX_INGREDIENT_PRICE = 1800; // $18
 // Clue cards have fixed prices chosen by us (the app).
 // "kind" tells gameLogicModel.js what to show on the card.
 export const CLUE_CARDS = [
-  { kind: "cuisine", label: "Country", emoji: "🌍", price: 1600 }, // shows the flag, from the countries API
+  { kind: "cuisine", label: "Origin", emoji: "🌍", price: 1600 },
   { kind: "dishType", label: "Dish type", emoji: "🍽️", price: 800 },
   { kind: "letters", label: "First letters", emoji: "🔤", price: 2000 },
   { kind: "diet", label: "Diet", emoji: "🥦", price: 600 },

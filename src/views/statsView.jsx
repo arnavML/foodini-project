@@ -6,7 +6,6 @@
 //   score chart   -> money left in the last daily games; click a bar to see
 //                    that day's dish (Recharts' onClick event)
 //   cards needed  -> how many cards your solved games took (Wordle style)
-//   flags         -> one flag per country you solved a dish from; "?" for the rest
 //   solved dishes -> photos of the dishes you guessed
 // Props:
 //   name          -> the player's first name
@@ -18,8 +17,6 @@
 //   selectedDay   -> { day, title, result } of the clicked bar, or null
 //   onSelectBar(index) -> a bar was clicked (Recharts' onClick event)
 //   flips         -> [{ label: "0–2", count }]
-//   flags         -> [{ code, name, flag, count }] yours first, or null while loading
-//   flagsText     -> shown instead of the flags while there are none
 //   solvedDishes  -> [{ key, title, image, meta }] newest first (maybe only the newest few)
 //   solvedCount   -> how many dishes are solved in all
 //   onShowAllDishes()
@@ -77,24 +74,6 @@ export function StatsView(props) {
           </div>
         </div>
       </div>
-    );
-  }
-  function hasFlagCB(flag) {
-    return flag.count > 0;
-  }
-  function renderFlagCB(flag) {
-    if (!flag.count) {
-      return (
-        <li key={flag.code} className="flex aspect-[3/2] items-center justify-center border-2 border-ink/30 text-sm font-black text-ink/30" title="Not collected yet">
-          ?
-        </li>
-      );
-    }
-    return (
-      <li key={flag.code} className="relative aspect-[3/2] border-2 border-ink" title={flag.name + ": " + flag.count + " solved"}>
-        <img className="h-full w-full object-cover" src={flag.flag} alt={flag.name} />
-        {flag.count > 1 && <span className="absolute -right-1.5 -bottom-1.5 border-2 border-ink bg-mustard px-1 text-[9px] font-black">{flag.count}</span>}
-      </li>
     );
   }
   function showAllClickedACB() {
@@ -168,12 +147,6 @@ export function StatsView(props) {
           </section>
         </>
       )}
-
-      <section className="panel flex flex-col gap-2">
-        <h2 className="caps">Flag collection{props.flags && " · " + props.flags.filter(hasFlagCB).length + " of " + props.flags.length}</h2>
-        <p className="text-xs text-ink/60">Solve a dish to get the flag of the country it comes from.</p>
-        {props.flags ? <ul className="mt-1 grid grid-cols-6 gap-2">{props.flags.map(renderFlagCB)}</ul> : <p className="text-sm">{props.flagsText}</p>}
-      </section>
 
       <section className="flex flex-col gap-2">
         <h2 className="caps">Solved dishes · {props.solvedCount}</h2>

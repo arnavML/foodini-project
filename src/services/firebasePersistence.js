@@ -3,7 +3,7 @@
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebasePersistence.js).
 //
-//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay }
+//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay, postResults }
 //                      leaderboards/{dateKey}/scores/{uid} (see leaderboardService.js)
 //
 // Flow:
@@ -47,6 +47,7 @@ export function modelToPersistence(model) {
     friends: JSON.parse(JSON.stringify(model.friends)),
     dailyGame: model.dailyGame ? JSON.parse(JSON.stringify(model.dailyGame)) : null,
     seenHowToPlay: model.seenHowToPlay,
+    postResults: model.postResults,
   };
 }
 
@@ -59,6 +60,7 @@ function cleanSavedData(data) {
     // Only restore the daily game if it is from TODAY.
     dailyGame: saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null,
     seenHowToPlay: Boolean(saved.seenHowToPlay),
+    postResults: saved.postResults !== false, // on, unless the player turned it off
   };
 }
 
@@ -159,6 +161,7 @@ export function connectToFirebase(model, watchFunction) {
       game && game.bonusMoney, // the spin, or the developer menu's "add money"
       game && game.guessEffects && game.guessEffects.length, // shields and curses
       model.seenHowToPlay,
+      model.postResults,
     ];
   }
   function saveACB() {

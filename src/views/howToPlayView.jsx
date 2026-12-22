@@ -5,11 +5,16 @@
 //   budgetText, penaltyText -> "$100", "$10"
 //   maxSpinBonusText        -> "$20" (the biggest daily-spin money prize)
 //   clues                   -> [{ emoji, label, priceText }]
+//   postResults             -> true if your results are posted to our Discord
+//   onPostResults(yes)      -> the player changed that
 //   onClose()
 // -----------------------------------------------------------------------------
 export function HowToPlayView(props) {
   function closeClickedACB() {
     props.onClose();
+  }
+  function postResultsChangedACB(event) {
+    props.onPostResults(event.target.checked);
   }
   function backdropClickedACB(event) {
     if (event.target === event.currentTarget) props.onClose(); // only clicks OUTSIDE the box
@@ -52,15 +57,18 @@ export function HowToPlayView(props) {
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>
         <p className="mt-2 text-sm">
-          A wrong guess is also a hint: <b>1,340 km ↗</b> is how far, and which way, the dish's home country is from your guess's. Solve a dish and you collect its flag.
-        </p>
-        <p className="mt-2 text-sm">
           The everyday name is enough: <b>chicken curry</b> counts for “Slow Cooker Thai Chicken Curry with Rice”. Just the kind of dish (<b>curry</b>) is too vague.
         </p>
         <p className="mt-2 text-sm">
           <b>Daily bonus:</b> tap the pizza next to your money to spin it once a day. Win 3 days in a row to bake the whole pizza for a second spin. One card on the board
           hides a mystery tile: a scratch card or a fortune cookie. Win up to <b>{props.maxSpinBonusText}</b>, a cheaper card or a free wrong guess… or lose some.
         </p>
+        <label className="mt-3 flex cursor-pointer items-start gap-2 border-3 border-ink bg-paper p-2 text-sm">
+          <input className="mt-0.5 h-5 w-5 shrink-0 accent-ink" type="checkbox" checked={props.postResults} onChange={postResultsChangedACB} />
+          <span>
+            Post my daily result to <b>Foodini's Discord channel</b>: first name, score and cards flipped, never the answer.
+          </span>
+        </label>
         <button className="btn-main mt-4 w-full" onClick={closeClickedACB}>
           Play
         </button>

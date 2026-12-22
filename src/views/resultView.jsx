@@ -8,7 +8,7 @@
 //   shareText  -> emoji summary to paste to friends
 //   copied     -> true right after "Copy" was clicked
 //   answer     -> the dish's everyday name, "Goulash" (what you had to guess)
-//   countryBox -> the box about its home country (or a loading image, or null)
+//   discordText -> "Posted to our Discord ✓", or "" when there is nothing to say
 //   dish       -> { title, image, summary, sourceUrl }
 //   onCopyShare(), onBackToBoard(), onPlayFree(), onLeaderboard()
 // -----------------------------------------------------------------------------
@@ -57,6 +57,7 @@ export function ResultView(props) {
         <p className="caps">{props.gaveUp ? "score · you gave up, so it's $0" : "score"}</p>
       </section>
       {props.facts.length > 0 && <div className="-mt-2 grid grid-cols-3 gap-2">{props.facts.map(renderFactCB)}</div>}
+      {props.discordText && <p className="-mt-2 text-center text-xs font-bold text-ink/60">{props.discordText}</p>}
 
       <section className="panel">
         <p className="caps">The dish was</p>
@@ -72,8 +73,6 @@ export function ResultView(props) {
           </a>
         )}
       </section>
-
-      {props.countryBox}
 
       <section>
         <pre className="border-3 border-ink bg-white p-3 font-mono whitespace-pre-wrap">{props.shareText}</pre>
