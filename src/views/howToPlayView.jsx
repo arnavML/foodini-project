@@ -53,7 +53,7 @@ export function HowToPlayView(props) {
             <b>2. Guess any time.</b> A wrong guess costs <b>{props.penaltyText}</b>. The everyday name is enough, like <b>chicken curry</b>.
           </p>
           <p className="mt-3 text-sm">
-            <b>3. Tap the pizza</b> for a bonus: guess today's drink, then spin.
+            <b>3. Play the drink game.</b> Guess today's drink to spin the pizza wheel for a bonus.
           </p>
           <details className="mt-3 border-3 border-ink bg-paper px-3 py-2 text-sm">
             <summary className="cursor-pointer font-bold">All the rules</summary>

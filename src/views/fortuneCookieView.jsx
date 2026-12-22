@@ -193,7 +193,7 @@ export function FortuneCookieView(props) {
 
   const tilt = props.taps % 2 === 0 ? -1 : 1; // knocks alternate left and right
   return (
-    <div className="flex h-60 flex-col items-center justify-center gap-2">
+    <div className="mystery-zoom flex h-60 flex-col items-center justify-center gap-2">
       <button
         className={"relative h-48 w-52 select-none " + (props.canTap && !broken ? "cursor-pointer" : "")}
         onClick={tappedACB}

@@ -126,6 +126,23 @@ body {
   }
 }
 
+/* The mystery tile's pop-up: the scratch card or fortune cookie zooms in,
+   a little too big first, then to its normal size. */
+.mystery-zoom {
+  animation: mystery-zoom 0.6s ease-out;
+}
+@keyframes mystery-zoom {
+  0% {
+    transform: scale(0);
+  }
+  70% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 /* react-card-flip wraps the two card faces in its own divs.
    Make them fill the square tile. */
 .card-holder,
