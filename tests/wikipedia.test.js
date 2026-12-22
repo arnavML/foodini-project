@@ -62,6 +62,11 @@ test("the first sentences: no brackets, not too long", () => {
   assert.ok(short.endsWith("."));
 });
 
+test("other spellings and pronunciation are left out", () => {
+  assert.equal(firstSentences("Bibimbap, sometimes romanised as bi bim bap or bi bim bop, is a rice dish."), "Bibimbap is a rice dish.");
+  assert.equal(firstSentences("Rogan josh (x); English: /ˌroʊɡən ˈdʒɒʃ/), also spelled roghan ghosht, is a meat dish."), "Rogan josh is a meat dish.");
+});
+
 test("getArticle asks Wikipedia the CORS way and gives a small object", async () => {
   const asked = fakeWikipedia({ Goulash: goulash });
   const article = await getArticle(["Goulash"]);

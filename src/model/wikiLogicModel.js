@@ -39,8 +39,9 @@ export function articleTitlesFor(dish) {
 
 // Guards against pages that only share the name (a film called "Tortilla Soup").
 export function looksLikeFood(article) {
+  if (/\b(film|album|song|band|series|novel|video game)\b/i.test(article.description)) return false;
   const text = article.description + " " + article.text.slice(0, 600);
-  return /\b(dish|food|cuisine|cook|soup|stew|sauce|meat|fish|vegetable|fruit|plant|bread|pasta|cheese|ingredient|culinary|eat|eaten|edible|sandwich|salad|seafood|recipe)/i.test(text);
+  return /\b(dish|food|cuisine|cook|soup|stew|sauce|meat|fish|vegetable|fruit|plant|bread|pasta|cheese|ingredient|culinary|eat|eaten|edible|beef|pork|sausage|poultry|rice|noodle|spice|herb|curry|squash|chil[ie]|pepper|sandwich|salad|seafood|recipe)/i.test(text);
 }
 
 // "Crêpes" -> "crepes": lower case without accents, so words can be compared.
@@ -89,9 +90,18 @@ function withoutBrackets(text) {
   return after;
 }
 
+// Other spellings give the answer away (", sometimes romanised as bi bim bap,"),
+// and so does how to pronounce it ("English: /ˌroʊɡən ˈdʒɒʃ/").
+function withoutOtherSpellings(text) {
+  return text
+    .replace(/;?\s*(English:\s*)?\/[^/]*[ˈˌəɪʊɔ][^/]*\/\)?/g, "")
+    .replace(/,? (also|sometimes|alternatively) (known|spelled|spelt|called|romani[sz]ed|transcribed|anglici[sz]ed|written)[^,;.]*(?:,(?= (?:is|are|was|were|consists|refers)\b)|(?=[,;.]))/g, "")
+    .replace(/,,/g, ",");
+}
+
 // The first sentence or two of a text, at most CLUE_MAX_LENGTH letters.
 export function firstSentences(text) {
-  const clean = withoutBrackets(text)
+  const clean = withoutOtherSpellings(withoutBrackets(text))
     .replace(/\s+/g, " ")
     .replace(/ ([,.;])/g, "$1")
     .trim();

@@ -136,7 +136,7 @@ export const DISH_ARTICLES = {
   Jalfrezi: ["Paneer Jalfrezi"],
   "Jamaican cuisine": ["Jamaican Curry Chicken"],
   Jambalaya: ["Chicken Jambalaya"],
-  Karahi: ["Chicken Karahi"],
+  "Chicken karahi": ["Chicken Karahi"],
   Kebab: ["Lamb Skewers"],
   Kofta: ["Kofta Stew", "Lamb Meatballs"],
   Kohlrabi: ["Kohlrabi Salad"],
