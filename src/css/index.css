@@ -23,10 +23,101 @@
   --color-hit: #2fa65a;
   --color-miss: #e8432e;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  /* animations for the daily bonus games: animate-pop, -blink, -chase, -shake, -unroll */
+  --animate-pop: pop 0.25s ease-out both;
+  --animate-blink: blink 0.3s steps(1) 6;
+  --animate-chase: chase 0.6s steps(1) infinite;
+  --animate-shake: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  --animate-unroll: unroll 0.45s 0.25s ease-out both;
+  /* the fortune-cookie slip comes out sideways */
+  @keyframes unroll {
+    from {
+      clip-path: inset(0 50% 0 50%);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes pop {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+  }
+  /* the winning label flashes a few times */
+  @keyframes blink {
+    50% {
+      background-color: var(--color-ink);
+      color: var(--color-mustard);
+    }
+  }
+  /* one stud at a time is lit: a light running around the frame */
+  @keyframes chase {
+    0% {
+      background-color: var(--color-mustard);
+    }
+    12% {
+      background-color: var(--color-paper);
+    }
+  }
+  /* a bad result shakes the pop-up (and a tapped cookie wobbles) */
+  @keyframes shake {
+    20%,
+    60% {
+      transform: translateX(-6px);
+    }
+    40%,
+    80% {
+      transform: translateX(6px);
+    }
+  }
 }
 
 body {
   @apply bg-paper font-mono text-ink antialiased;
+}
+
+/* The pizza wheel's slicing (pizzaWheelView.jsx): each cut is drawn from one
+   edge to the other while a small pizza cutter rolls along it. Units inside
+   the pizza's SVG are its own (it is 200 wide). */
+@keyframes pizza-cut-line {
+  from {
+    stroke-dashoffset: 180;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pizza-cut-roll {
+  0% {
+    transform: translateY(-90px);
+    opacity: 0;
+  }
+  8%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(90px);
+    opacity: 0;
+  }
+}
+@keyframes pizza-cutter-spin {
+  to {
+    transform: rotate(720deg);
+  }
+}
+/* the big pizza cutter drops onto the pizza once it is sliced */
+@keyframes pizza-cutter-drop {
+  from {
+    transform: translateY(-40%);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(6%);
+    opacity: 1;
+  }
 }
 
 /* react-card-flip wraps the two card faces in its own divs.
@@ -39,7 +130,7 @@ body {
 
 /* The "blurred photo" clue: blurry enough to be a hint, not the answer. */
 .blurred-photo {
-  filter: blur(8px) grayscale(0.3);
+  filter: blur(3px) grayscale(0.3);
   transform: scale(1.2);
 }
 
@@ -84,5 +175,108 @@ body {
 
   .field {
     @apply w-full border-3 border-ink bg-white px-3 py-2.5 outline-none placeholder:text-ink/40 focus:bg-mustard/20;
+  }
+}
+
+/* The card lottery (cardGridView.jsx): the rubber stamp slams onto the chosen
+   card, and the card itself bumps once when the stamp hits. */
+@keyframes lottery-stamp {
+  0% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(2.6);
+    opacity: 0;
+  }
+  55% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(0.92);
+    opacity: 1;
+  }
+  75% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1.06);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+  }
+}
+@keyframes lottery-bump {
+  0%,
+  40% {
+    transform: scale(1.08);
+  }
+  55% {
+    transform: scale(0.95);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* The fortune cookie (fortuneCookieView.jsx): a knock squashes it and tips
+   it a little (--tilt), each new crack draws itself in, and crumbs fly up
+   (--dx, --up) and fall (--fall) while spinning (--turn). */
+@keyframes cookie-knock {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.07, 0.88) rotate(var(--tilt));
+  }
+  55% {
+    transform: scale(0.97, 1.04) rotate(calc(var(--tilt) * -0.4));
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+@keyframes cookie-crack {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes cookie-crumb {
+  0% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  40% {
+    transform: translate(calc(-50% + var(--dx) * 0.6), var(--up)) rotate(calc(var(--turn) * 0.5));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), var(--fall)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+
+/* Scratch card (scratchCardView.jsx): a flake of foil drops off and spins. */
+@keyframes foil-flake {
+  0% {
+    transform: translate(-50%, -50%);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), var(--fall)) rotate(var(--turn));
+    opacity: 0;
+  }
+}
+
+/* the daily pizza button: a little nudge every few seconds while a spin is waiting */
+@keyframes pizza-nudge {
+  0%,
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+  84% {
+    transform: rotate(-9deg);
+  }
+  90% {
+    transform: rotate(7deg);
+  }
+  95% {
+    transform: rotate(-3deg);
   }
 }

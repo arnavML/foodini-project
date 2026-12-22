@@ -1,4 +1,4 @@
-// dateUtils.js
+// dateModel.js
 // -----------------------------------------------------------------------------
 // Small helpers for "which day is it?". The daily dish, streaks and the daily
 // leaderboard are all keyed by a date string like "2026-11-25".
@@ -32,4 +32,11 @@ export function hashString(text) {
     hash = (hash * 33 + text.charCodeAt(i)) % 2147483647;
   }
   return hash;
+}
+
+// Milliseconds from `date` until the next local midnight, when a new day
+// (new dish, new daily bonus) starts.
+export function msUntilTomorrow(date) {
+  const midnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
+  return midnight.getTime() - date.getTime();
 }

@@ -4,12 +4,23 @@
 // Props:
 //   finished, won, isDaily, gaveUp
 //   scoreText  -> "$46"
+//   facts      -> [{ label, value }] daily game: streak, today's rank, next dish (else [])
 //   shareText  -> emoji summary to paste to friends
 //   copied     -> true right after "Copy" was clicked
+//   answer     -> the dish's everyday name, "Goulash" (what you had to guess)
+//   discordText -> "Posted to our Discord ✓", or "" when there is nothing to say
 //   dish       -> { title, image, summary, sourceUrl }
 //   onCopyShare(), onBackToBoard(), onPlayFree(), onLeaderboard()
 // -----------------------------------------------------------------------------
 export function ResultView(props) {
+  function renderFactCB(fact) {
+    return (
+      <div key={fact.label} className="border-3 border-ink bg-white p-2 text-center">
+        <div className="text-lg font-black leading-tight">{fact.value}</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-ink/60">{fact.label}</div>
+      </div>
+    );
+  }
   function copyClickedACB() {
     props.onCopyShare();
   }
@@ -26,7 +37,7 @@ export function ResultView(props) {
   if (!props.finished) {
     return (
       <div className="page">
-        <p className="panel">Your game isn't finished yet.</p>
+        <p className="panel">This dish isn't solved yet.</p>
         <button className="btn-main mt-4 w-full" onClick={backClickedACB}>
           Back to the game
         </button>
@@ -45,10 +56,13 @@ export function ResultView(props) {
         <p className="text-6xl font-black tracking-tighter">{props.scoreText}</p>
         <p className="caps">{props.gaveUp ? "score · you gave up, so it's $0" : "score"}</p>
       </section>
+      {props.facts.length > 0 && <div className="-mt-2 grid grid-cols-3 gap-2">{props.facts.map(renderFactCB)}</div>}
+      {props.discordText && <p className="-mt-2 text-center text-xs font-bold text-ink/60">{props.discordText}</p>}
 
       <section className="panel">
         <p className="caps">The dish was</p>
-        <h1 className="title mt-1">{props.dish.title}</h1>
+        <h1 className="title mt-1">{props.answer}</h1>
+        {props.dish.title !== props.answer && <p className="text-sm text-ink/70">Recipe: {props.dish.title}</p>}
         {props.dish.image && (
           <img className="mt-3 aspect-video w-full border-3 border-ink object-cover" src={props.dish.image} alt="" />
         )}

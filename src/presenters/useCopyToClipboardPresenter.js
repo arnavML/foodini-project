@@ -1,4 +1,4 @@
-// useCopyToClipboard.js
+// useCopyToClipboardPresenter.js
 // -----------------------------------------------------------------------------
 // One shared helper for "copy this text, then show Copied ✓".
 // Used by the result page (share text) and the leaderboard page (friend code).

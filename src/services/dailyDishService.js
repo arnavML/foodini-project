@@ -1,4 +1,4 @@
-// dailyDishSource.js
+// dailyDishService.js
 // -----------------------------------------------------------------------------
 // "Same dish for everyone today", cached in Firestore.
 //
@@ -13,35 +13,46 @@
 //    The save uses a TRANSACTION: if two players are "first" at the same
 //    moment, only one dish is stored and both end up with that one.
 // 3. Then, in the background, the daily database builder runs (see
-//    dishCacheSource.buildDishDatabase). It only really works for the first
+//    dishCacheService.buildDishDatabase). It only really works for the first
 //    player of the day.
 // -----------------------------------------------------------------------------
 import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
-import { db } from "./firebaseApp.js";
-import { fetchDishById } from "./foodSource.js";
-import { rememberDish, getDishList, getSavedDish, buildDishDatabase } from "./dishCacheSource.js";
-import { pickDish } from "../model/gameLogic.js";
+import { db } from "./firebaseService.js";
+import { fetchDishById } from "./foodService.js";
+import { rememberDish, getDishList, findDishWithIngredients, buildDishDatabase } from "./dishCacheService.js";
+import { pickDish, dishAnswer } from "../model/gameLogicModel.js";
 
-// Ids of every dish that has already been a daily dish.
-function getUsedDishIds() {
-  function toIdCB(docSnapshot) {
-    return docSnapshot.data().dish.id;
+// Every dish that has already been a daily dish.
+function getUsedDishes() {
+  function toDishCB(docSnapshot) {
+    return docSnapshot.data().dish;
   }
-  function toIdsACB(snapshot) {
-    return snapshot.docs.map(toIdCB);
+  function toDishesACB(snapshot) {
+    return snapshot.docs.map(toDishCB);
   }
-  return getDocs(collection(db, "dailyDishes")).then(toIdsACB);
+  return getDocs(collection(db, "dailyDishes")).then(toDishesACB);
+}
+function idCB(dish) {
+  return dish.id;
 }
 
-// A dish that has never been a daily dish before.
+// A dish that has never been a daily dish before, and whose answer hasn't either.
 function chooseNewDailyDish() {
   const anyDish = { cuisine: "", diet: "" };
   function pickACB(results) {
     const list = results[0];
-    const usedIds = results[1];
-    // if every dish has been used, repeats are allowed again
-    const choice = pickDish(list, usedIds, anyDish, Math.random()) || pickDish(list, [], anyDish, Math.random());
-    if (choice) return getSavedDish(choice.id);
+    const usedIds = results[1].map(idCB);
+    const usedAnswers = results[1].map(dishAnswer);
+    function pickCB(rejectedIds) {
+      // if every dish has been used, repeats are allowed again
+      return pickDish(list, [...usedIds, ...rejectedIds], anyDish, Math.random(), usedAnswers) || pickDish(list, rejectedIds, anyDish, Math.random());
+    }
+    function foundACB(dish) {
+      return dish || fetchFirstDish(list);
+    }
+    return findDishWithIngredients(pickCB).then(foundACB);
+  }
+  function fetchFirstDish(list) {
     // Brand-new database: nothing is ready yet, so fetch one dish (2 requests).
     if (list.length === 0) throw new Error("The dish database is empty. Try again in a minute!");
     const fallback = list[Math.floor(Math.random() * list.length)];
@@ -50,7 +61,7 @@ function chooseNewDailyDish() {
       return dish;
     });
   }
-  return Promise.all([getDishList(), getUsedDishIds()]).then(pickACB);
+  return Promise.all([getDishList(), getUsedDishes()]).then(pickACB);
 }
 
 export function getDailyDish(dateKey) {

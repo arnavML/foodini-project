@@ -5,9 +5,11 @@
 // Giving up ends the game with a score of $0, so the first click only asks.
 // Props:
 //   text            -> what is typed (model.guessText)
-//   suggestions     -> [{ id, title }] (may be empty)
+//   suggestions     -> [{ id, title }] (may be empty; a long list scrolls)
 //   disabled        -> true when the game is over (then nothing is shown)
+//   placeholder     -> "Name the dish..."
 //   penaltyText     -> "$10"
+//   giveUpText      -> the question after "Give up": "Score $0?"
 //   confirmGiveUp   -> true after the first click on "Give up"
 //   onTextChange(text), onPickSuggestion({ id, title }), onGuess(),
 //   onGiveUp(), onCancelGiveUp()
@@ -46,7 +48,7 @@ export function GuessBoxView(props) {
       <form className="relative flex gap-2" onSubmit={formSubmittedACB}>
         <input
           className="field"
-          placeholder="Name the dish..."
+          placeholder={props.placeholder}
           value={props.text}
           onChange={textChangedACB}
           aria-label="Your guess"
@@ -55,7 +57,7 @@ export function GuessBoxView(props) {
           Guess
         </button>
         {props.suggestions.length > 0 && (
-          <ul className="absolute left-0 right-0 top-full z-10 mt-1 border-3 border-ink bg-white shadow-[5px_5px_0_var(--color-ink)]">
+          <ul key={props.text /* a new letter: back to the top of the list */} className="absolute left-0 right-0 top-full z-30 mt-1 max-h-72 overflow-y-auto overscroll-contain border-3 border-ink bg-white shadow-[5px_5px_0_var(--color-ink)]">
             {props.suggestions.map(renderSuggestionCB)}
           </ul>
         )}
@@ -65,7 +67,7 @@ export function GuessBoxView(props) {
         <span className="text-ink/60">Wrong guess = −{props.penaltyText}</span>
         {props.confirmGiveUp ? (
           <span className="flex items-center gap-2">
-            <span className="font-bold">Score $0?</span>
+            <span className="font-bold">{props.giveUpText}</span>
             <button className="btn-dark px-2 py-1 text-xs" onClick={giveUpClickedACB}>
               Give up
             </button>

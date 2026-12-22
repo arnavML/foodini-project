@@ -1,4 +1,4 @@
-// dishCacheSource.js
+// dishCacheService.js
 // -----------------------------------------------------------------------------
 // OUR OWN DISH DATABASE in Firestore. Playing NEVER calls Spoonacular: the
 // daily dish and free play are picked from here. All our API points go into
@@ -21,9 +21,9 @@
 //      is saved in dishes/{id} and marked ready.
 // -----------------------------------------------------------------------------
 import { doc, getDoc, setDoc, runTransaction, serverTimestamp } from "firebase/firestore";
-import { db } from "./firebaseApp.js";
-import { fetchDishInfoPage, priceDish } from "./foodSource.js";
-import { PRICED_DISHES_PER_DAY, INFO_PAGES_PER_DAY, DISH_SEARCHES } from "../model/gameRules.js";
+import { db } from "./firebaseService.js";
+import { fetchDishInfoPage, priceDish } from "./foodService.js";
+import { PRICED_DISHES_PER_DAY, INFO_PAGES_PER_DAY, DISH_SEARCHES } from "../model/gameRulesModel.js";
 
 const PAGE_SIZE = 100;
 const MAX_OFFSET = 900; // Spoonacular's limit for one search
@@ -44,6 +44,20 @@ export function getSavedDish(id) {
     return snapshot.data().dish;
   }
   return getDoc(doc(db, "dishes", String(id))).then(toDishACB);
+}
+
+// Some saved dishes have no ingredients (Spoonacular gave none), so their board
+// would only have clue cards. This picks a dish, reads it, and picks again
+// until it has ingredients. pickCB(rejectedIds) chooses from the list, or
+// returns null when nothing is left; then this resolves to null too.
+export function findDishWithIngredients(pickCB, getDishCB = getSavedDish, rejectedIds = []) {
+  const choice = pickCB(rejectedIds);
+  if (!choice) return Promise.resolve(null);
+  function checkACB(dish) {
+    if (dish.ingredients && dish.ingredients.length > 0) return dish;
+    return findDishWithIngredients(pickCB, getDishCB, [...rejectedIds, choice.id]);
+  }
+  return getDishCB(choice.id).then(checkACB);
 }
 
 // Saves a dish that was fetched some other way (the daily dish fallback).

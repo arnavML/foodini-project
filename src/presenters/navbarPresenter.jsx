@@ -7,7 +7,7 @@
 import { observer } from "mobx-react-lite";
 import { useLocation } from "react-router-dom";
 import { NavbarView } from "../views/navbarView.jsx";
-import { logout } from "../services/firebaseModel.js";
+import { logout } from "../services/firebasePersistence.js";
 
 export const Navbar = observer(function NavbarRender(props) {
   const location = useLocation();

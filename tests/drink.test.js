@@ -1,0 +1,155 @@
+// tests/drink.test.js
+// -----------------------------------------------------------------------------
+// The drink challenge: its rules, the drinks API (with a fake answer) and how
+// it unlocks the pizza spin in the model.
+// -----------------------------------------------------------------------------
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { configure, observable, runInAction } from "mobx";
+import { model, modelActions } from "../src/model/FoodiniModel.js";
+import { makeDish } from "../src/model/gameLogicModel.js";
+import { START_BUDGET, WRONG_GUESS_PENALTY } from "../src/model/gameRulesModel.js";
+import { DRINKS } from "../src/model/drinkListModel.js";
+import { drinkOfDay, buildDrinkCards, isCorrectDrink, suggestDrinks } from "../src/model/drinkLogicModel.js";
+import { getDrink, toDrink } from "../src/services/drinkService.js";
+
+const MOJITO = {
+  strDrink: "Mojito",
+  strGlass: "Highball glass",
+  strAlcoholic: "Alcoholic",
+  strDrinkThumb: "https://example.com/mojito.jpg",
+  strInstructions: "Muddle.",
+  strIngredient1: "Light rum",
+  strIngredient2: "Lime",
+  strIngredient3: "lime ",
+  strIngredient4: "Soda water",
+  strIngredient5: null,
+};
+const mojito = toDrink(MOJITO, { id: 11000, name: "Mojito" });
+const byName = (name) => ({ id: DRINKS.find((d) => d.name === name).id, title: name });
+
+test("every day has a drink, and none comes back before all had their day", () => {
+  const seen = new Set();
+  for (let i = 0; i < DRINKS.length; i++) seen.add(drinkOfDay(new Date(Date.UTC(2026, 11, 22 + i)).toISOString().slice(0, 10)).id);
+  assert.equal(seen.size, DRINKS.length);
+  assert.equal(new Set(DRINKS.map((d) => d.id)).size, DRINKS.length);
+  assert.equal(drinkOfDay("2026-12-22"), drinkOfDay("2026-12-22"));
+});
+
+test("the API's answer becomes a small drink object and cards", () => {
+  assert.deepEqual(mojito.ingredients.map((i) => i.name), ["Light rum", "Lime", "Soda water"]);
+  assert.ok(mojito.ingredients[0].image.endsWith("/Light%20rum-small.png"));
+  const cards = buildDrinkCards(mojito, "2026-12-22");
+  assert.equal(cards.length, 3 + 4);
+  assert.deepEqual(cards, buildDrinkCards(mojito, "2026-12-22"), "same places for everyone");
+  const text = (id) => cards.find((c) => c.id === id).text;
+  assert.equal(text("clue-glass"), "Highball glass");
+  assert.equal(text("clue-letters"), "M… · 1 word");
+  const price = (id) => cards.find((c) => c.id === id).price;
+  assert.ok(price("ing-0") > price("ing-1"));
+});
+
+test("guesses: accents, typos and other names are fine, other drinks are not", () => {
+  const right = (text, name) => isCorrectDrink({ text }, byName(name));
+  assert.ok(right("pina colada", "Piña Colada"));
+  assert.ok(right("mojitto", "Mojito"));
+  assert.ok(right("Gin & Tonic", "Gin and Tonic"));
+  assert.ok(right("martini", "Dry Martini"));
+  assert.ok(right("b52", "B-52"));
+  assert.ok(!right("espresso martini", "Dry Martini"));
+  assert.ok(!right("white russian", "Black Russian"));
+  assert.ok(!right("daiquiri", "Strawberry Daiquiri"));
+  assert.ok(!right("", "Mojito"));
+  for (const drink of DRINKS) {
+    const title = byName(drink.name);
+    assert.deepEqual(DRINKS.filter((d) => isCorrectDrink({ text: d.name }, title)).map((d) => d.name), [drink.name]);
+  }
+});
+
+test("suggestions from the first letter", () => {
+  const titles = (text) => suggestDrinks(text).map((d) => d.title);
+  assert.ok(titles("m").includes("Mojito"));
+  assert.equal(titles("m")[0], "Mai Tai");
+  assert.deepEqual(titles("pina"), ["Piña Colada"]);
+  assert.deepEqual(titles(""), []);
+});
+
+test("the drinks API: asks for the right drink, and explains a failure", async () => {
+  const realFetch = globalThis.fetch;
+  try {
+    let url = "";
+    globalThis.fetch = async (u) => ((url = u), Response.json({ drinks: [MOJITO] }));
+    assert.equal((await getDrink({ id: 11000, name: "Mojito" })).title, "Mojito");
+    assert.ok(url.endsWith("/lookup.php?i=11000"));
+    globalThis.fetch = async () => new Response("", { status: 429 });
+    await assert.rejects(getDrink({ id: 1, name: "x" }), /429/);
+    globalThis.fetch = async () => Response.json({ drinks: null });
+    await assert.rejects(getDrink({ id: 1, name: "x" }), /could not be found/);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+});
+
+const dish = makeDish({ id: 42, title: "Spaghetti Carbonara", cuisines: ["Italian"] }, { ingredients: [{ name: "spaghetti", price: 100 }] });
+// A model on the daily board, with the drink already "loaded".
+function dailyModel() {
+  const m = observable(model, modelActions);
+  m.restoreSavedData({ seenHowToPlay: true });
+  runInAction(() => {
+    m.dailyDishPromiseState = { dateKey: m.today, promise: Promise.resolve(dish), data: dish };
+    m.drinkPromiseState = { dateKey: m.today, promise: Promise.resolve(mojito), data: mojito };
+  });
+  m.startDailyGame();
+  return m;
+}
+
+test("solving the drink unlocks the spin and changes nothing else", () => {
+  configure({ enforceActions: "always" });
+  try {
+    const m = dailyModel();
+    assert.equal(m.spinLocked, true);
+    m.spinDailyWheel(0);
+    assert.equal(m.spinRewards.length, 0, "locked: no spin");
+
+    m.startDrinkGame();
+    assert.equal(m.currentDish.title, "Mojito");
+    m.flipCard("ing-0");
+    m.setGuessText("negroni");
+    m.submitGuess();
+    assert.equal(m.currentBalance, START_BUDGET - 2400 - WRONG_GUESS_PENALTY);
+    m.setGuessText("mojito");
+    m.submitGuess();
+    assert.equal(m.drinkResult, "won");
+    assert.equal(m.history.length, 0);
+    assert.equal(m.scoreToPost, null);
+
+    m.startDailyGame();
+    assert.equal(m.currentBalance, START_BUDGET, "the dish still has all its money");
+    assert.equal(m.canSpin, true);
+    m.spinDailyWheel(0);
+    assert.equal(m.spinRewards.length, 1);
+  } finally {
+    configure({ enforceActions: "observed" });
+  }
+});
+
+test("losing the drink means no spin today, also after a reload", () => {
+  const m = dailyModel();
+  m.startDrinkGame();
+  m.giveUp();
+  m.startDailyGame();
+  assert.equal(m.drinkResult, "lost");
+  assert.equal(m.canSpin, false);
+  assert.equal(m.spinLocked, false, "and no second try");
+  m.startDrinkGame();
+  assert.equal(m.activeMode, "daily");
+
+  const saved = JSON.parse(JSON.stringify({ drinkGame: m.drinkGame }));
+  const later = observable(model, modelActions);
+  later.restoreSavedData(saved);
+  assert.equal(later.drinkResult, "lost");
+  runInAction(() => {
+    later.drinkGame.dateKey = "2020-01-01";
+  });
+  assert.equal(later.drinkResult, null, "a new day, a new drink");
+});

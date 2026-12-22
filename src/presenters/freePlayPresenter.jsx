@@ -4,7 +4,7 @@
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { FreePlayView } from "../views/freePlayView.jsx";
-import { CUISINE_OPTIONS, DIET_OPTIONS } from "../model/gameRules.js";
+import { CUISINE_OPTIONS, DIET_OPTIONS } from "../model/gameRulesModel.js";
 
 export const FreePlay = observer(function FreePlayRender(props) {
   const model = props.model;

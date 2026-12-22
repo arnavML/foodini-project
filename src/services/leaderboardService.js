@@ -1,4 +1,4 @@
-// leaderboardSource.js
+// leaderboardService.js
 // -----------------------------------------------------------------------------
 // Daily leaderboard + friends, stored in Firestore.
 //
@@ -6,8 +6,8 @@
 //   leaderboards/{dateKey}/scores/{uid} -> { uid, name, photoURL, score, won, flips }
 //   profiles/{uid}                      -> { name, photoURL }   (public, so friends can find you)
 // -----------------------------------------------------------------------------
-import { collection, doc, getDoc, getDocs, setDoc, query, orderBy, limit, where } from "firebase/firestore";
-import { db } from "./firebaseApp.js";
+import { collection, doc, getDoc, setDoc, query, orderBy, limit, where, onSnapshot } from "firebase/firestore";
+import { db } from "./firebaseService.js";
 
 // Called once when a daily game ends.
 export function saveDailyScore(dateKey, user, result) {
@@ -22,25 +22,28 @@ export function saveDailyScore(dateKey, user, result) {
   });
 }
 
-// Top scores of a day. If onlyUids is given (friends view) we only ask for
-// those players. Firestore's "in" filter allows max 30 values.
-export function getDailyLeaderboard(dateKey, onlyUids) {
+// LIVE top scores of a day: Firestore's onSnapshot calls onEntries right away
+// and then again every time a score is added (by anyone), so the leaderboard
+// updates by itself while it is open. If onlyUids is given (friends) we only
+// ask for those players; Firestore's "in" filter allows max 30 values.
+// Returns a function that stops listening.
+export function watchDailyLeaderboard(dateKey, onlyUids, onEntries, onError) {
   const scores = collection(db, "leaderboards", dateKey, "scores");
   const q = onlyUids
     ? query(scores, where("uid", "in", onlyUids.slice(0, 30)))
     : query(scores, orderBy("score", "desc"), limit(50));
 
-  function toEntriesACB(snapshot) {
-    function dataCB(docSnapshot) {
-      return docSnapshot.data();
-    }
-    function byScoreCB(a, b) {
-      return b.score - a.score;
-    }
-    // (the friends query can't be ordered by Firestore, so we sort here)
-    return snapshot.docs.map(dataCB).sort(byScoreCB);
+  function dataCB(docSnapshot) {
+    return docSnapshot.data();
   }
-  return getDocs(q).then(toEntriesACB);
+  function byScoreCB(a, b) {
+    return b.score - a.score;
+  }
+  function snapshotACB(snapshot) {
+    // (the friends query can't be ordered by Firestore, so we sort here)
+    onEntries(snapshot.docs.map(dataCB).sort(byScoreCB));
+  }
+  return onSnapshot(q, snapshotACB, onError);
 }
 
 // Keeps your public profile up to date (called at login).
