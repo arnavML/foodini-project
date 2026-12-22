@@ -19,7 +19,7 @@
 import { collection, doc, getDoc, getDocs, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "./firebaseService.js";
 import { fetchDishById } from "./foodService.js";
-import { rememberDish, getDishList, getSavedDish, buildDishDatabase } from "./dishCacheService.js";
+import { rememberDish, getDishList, findDishWithIngredients, buildDishDatabase } from "./dishCacheService.js";
 import { pickDish, dishAnswer } from "../model/gameLogicModel.js";
 
 // Every dish that has already been a daily dish.
@@ -43,9 +43,16 @@ function chooseNewDailyDish() {
     const list = results[0];
     const usedIds = results[1].map(idCB);
     const usedAnswers = results[1].map(dishAnswer);
-    // if every dish has been used, repeats are allowed again
-    const choice = pickDish(list, usedIds, anyDish, Math.random(), usedAnswers) || pickDish(list, [], anyDish, Math.random());
-    if (choice) return getSavedDish(choice.id);
+    function pickCB(rejectedIds) {
+      // if every dish has been used, repeats are allowed again
+      return pickDish(list, [...usedIds, ...rejectedIds], anyDish, Math.random(), usedAnswers) || pickDish(list, rejectedIds, anyDish, Math.random());
+    }
+    function foundACB(dish) {
+      return dish || fetchFirstDish(list);
+    }
+    return findDishWithIngredients(pickCB).then(foundACB);
+  }
+  function fetchFirstDish(list) {
     // Brand-new database: nothing is ready yet, so fetch one dish (2 requests).
     if (list.length === 0) throw new Error("The dish database is empty. Try again in a minute!");
     const fallback = list[Math.floor(Math.random() * list.length)];

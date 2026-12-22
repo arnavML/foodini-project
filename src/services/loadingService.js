@@ -22,7 +22,7 @@ import { resolvePromise } from "../model/resolvePromiseModel.js";
 import { pickDish } from "../model/gameLogicModel.js";
 import { drinkOfDay } from "../model/drinkLogicModel.js";
 import { getDailyDish } from "./dailyDishService.js";
-import { getDishList, getSavedDish } from "./dishCacheService.js";
+import { getDishList, getSavedDish, findDishWithIngredients } from "./dishCacheService.js";
 import { getDrink } from "./drinkService.js";
 import { postToDiscord } from "./discordService.js";
 import { watchDailyLeaderboard, findProfile } from "./leaderboardService.js";
@@ -76,13 +76,18 @@ export function connectLoading(model, watchFunction, services = realServices) {
     if (!game) return;
     const { filters, excludeIds, playedAnswers } = model.freeDishWishes; // as they are NOW, not when the list arrives
     function pickACB(list) {
-      const choice = pickDish(list, excludeIds, filters, Math.random(), playedAnswers);
-      if (!choice) {
+      function pickCB(rejectedIds) {
+        return pickDish(list, [...excludeIds, ...rejectedIds], filters, Math.random(), playedAnswers);
+      }
+      return findDishWithIngredients(pickCB, services.getSavedDish).then(foundACB);
+    }
+    function foundACB(dish) {
+      if (!dish) {
         throw new Error(
           "No dish in our database fits these filters yet (or you played them all). The database grows every day, so try other filters or come back tomorrow!",
         );
       }
-      return services.getSavedDish(choice.id);
+      return dish;
     }
     resolvePromise(services.getDishList().then(pickACB), model.freeDishPromiseState);
   }

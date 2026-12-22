@@ -46,6 +46,20 @@ export function getSavedDish(id) {
   return getDoc(doc(db, "dishes", String(id))).then(toDishACB);
 }
 
+// Some saved dishes have no ingredients (Spoonacular gave none), so their board
+// would only have clue cards. This picks a dish, reads it, and picks again
+// until it has ingredients. pickCB(rejectedIds) chooses from the list, or
+// returns null when nothing is left; then this resolves to null too.
+export function findDishWithIngredients(pickCB, getDishCB = getSavedDish, rejectedIds = []) {
+  const choice = pickCB(rejectedIds);
+  if (!choice) return Promise.resolve(null);
+  function checkACB(dish) {
+    if (dish.ingredients && dish.ingredients.length > 0) return dish;
+    return findDishWithIngredients(pickCB, getDishCB, [...rejectedIds, choice.id]);
+  }
+  return getDishCB(choice.id).then(checkACB);
+}
+
 // Saves a dish that was fetched some other way (the daily dish fallback).
 export function rememberDish(dish) {
   return setDoc(doc(db, "dishes", String(dish.id)), { dish, savedAt: serverTimestamp() });

@@ -12,6 +12,7 @@ import { model, modelActions } from "../src/model/FoodiniModel.js";
 import { makeDish } from "../src/model/gameLogicModel.js";
 import { drinkOfDay } from "../src/model/drinkLogicModel.js";
 import { connectLoading } from "../src/services/loadingService.js";
+import { findDishWithIngredients } from "../src/services/dishCacheService.js";
 
 const dish = makeDish({ id: 42, title: "Spaghetti Carbonara", cuisines: ["Italian"] }, { ingredients: [{ name: "spaghetti", price: 100 }] });
 const soup = makeDish({ id: 7, title: "Tomato Soup", cuisines: [] }, { ingredients: [{ name: "tomato", price: 100 }] });
@@ -175,3 +176,30 @@ test("a saved daily score goes to Discord, also when the day is played again", (
     await settle();
     assert.equal(namesOf(calls).filter((name) => name === "discord").length, 2);
   }));
+
+test("dishes without ingredients are skipped", async () => {
+  const empty = { ...soup, id: 8, title: "Empty Pie", ingredients: [] };
+  const read = [];
+  function getSavedDish(id) {
+    read.push(id);
+    return Promise.resolve(id === 8 ? empty : soup);
+  }
+  // The picker offers the empty dish first, then the soup, then nothing.
+  function pickFrom(ids) {
+    return (rejectedIds) => ids.filter((id) => !rejectedIds.includes(id)).map((id) => ({ id }))[0] || null;
+  }
+  assert.equal((await findDishWithIngredients(pickFrom([8, 7]), getSavedDish)).title, soup.title);
+  assert.deepEqual(read, [8, 7]);
+  assert.equal(await findDishWithIngredients(pickFrom([8]), getSavedDish), null, "nothing playable is left");
+
+  // and in free play: only the empty dish is left, so the player gets the message
+  const getDishList = () => Promise.resolve([{ id: 8, title: "Empty Pie", cuisines: [], diets: [], ready: true }]);
+  await withConnectedModel(
+    async (m) => {
+      m.startFreeGame();
+      await settle();
+      assert.match(m.currentDishPromiseState.error.message, /No dish in our database/);
+    },
+    { getDishList, getSavedDish },
+  );
+});
