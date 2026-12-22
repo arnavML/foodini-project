@@ -24,7 +24,7 @@ import { CardGridView } from "../views/cardGridView.jsx";
 import { DrinkResultView } from "../views/drinkResultView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
-import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice, priceLevel } from "../model/gameLogicModel.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice, priceLevel, priceScaleTexts } from "../model/gameLogicModel.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
 const LOTTERY_START_MS = 550; // time to scroll the board into view first
@@ -295,6 +295,7 @@ const GameBoard = observer(function GameBoardRender(props) {
       cardGrid={
         <CardGridView
           cards={model.currentCards.map(prepareCardCB)}
+          priceScale={finished ? null : priceScaleTexts()}
           lotteryText={lotteryText}
           lotteryGood={Boolean(lottery) && lottery.percent > 0}
           onFlipCard={flipCardACB}

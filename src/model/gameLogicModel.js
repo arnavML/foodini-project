@@ -10,8 +10,7 @@ import {
   WRONG_GUESS_PENALTY,
   MAX_INGREDIENT_CARDS,
   INGREDIENT_PRICE_POOL,
-  CHEAP_PRICE,
-  EXPENSIVE_PRICE,
+  PRICE_STEPS,
   MIN_INGREDIENT_PRICE,
   MAX_INGREDIENT_PRICE,
   CLUE_CARDS,
@@ -194,7 +193,7 @@ export function buildCards(dish, seedText) {
       type: "ingredient",
       kind: "ingredient",
       label: "Ingredient",
-      emoji: "🥕",
+      emoji: "?", // the same for all: what it is stays a secret until it is flipped
       price: ingredientCardPrice(ingredient.price, totalCents),
       text: ingredient.name,
       image: ingredient.image,
@@ -485,14 +484,20 @@ export function discountedPrice(price, percent) {
   return Math.round((price * (100 - percent)) / 100);
 }
 
-// How expensive a price is, from 0 (cheap) to 100 (expensive). The views turn
-// it into a colour from green to red. The square root gives the many low prices
-// more room: $2, $4 and $8 get clearly different colours, not almost the same.
+// Which price colour a price gets: 0 (cheapest) to 4 (most expensive).
 export function priceLevel(cents) {
-  const low = Math.sqrt(CHEAP_PRICE);
-  const high = Math.sqrt(EXPENSIVE_PRICE);
-  const level = (Math.sqrt(Math.max(cents, 0)) - low) / (high - low);
-  return Math.round(Math.min(Math.max(level, 0), 1) * 100);
+  function isReachedCB(step) {
+    return cents >= step;
+  }
+  return PRICE_STEPS.filter(isReachedCB).length;
+}
+
+// The texts under the price colours: ["Under $4", "$4+", "$7+", "$12+", "$25+"]
+export function priceScaleTexts() {
+  function toTextCB(step) {
+    return formatMoney(step) + "+";
+  }
+  return ["Under " + formatMoney(PRICE_STEPS[0]), ...PRICE_STEPS.map(toTextCB)];
 }
 
 // The daily spin: which slice of SPIN_REWARDS a random number from 0 up to 1
