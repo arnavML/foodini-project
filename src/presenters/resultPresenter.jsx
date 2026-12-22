@@ -7,8 +7,9 @@
 import { observer } from "mobx-react-lite";
 import { ResultView } from "../views/resultView.jsx";
 import { SuspenseView } from "../views/suspenseView.jsx";
-import { ArticleView } from "../views/articleView.jsx";
-import { formatMoney, dishAnswer } from "../model/gameLogicModel.js";
+import { CountryView } from "../views/countryView.jsx";
+import { makeFlagCollection } from "../model/countryLogicModel.js";
+import { formatMoney, formatPeople, dishAnswer } from "../model/gameLogicModel.js";
 import { msUntilTomorrow } from "../model/dateModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
@@ -34,14 +35,37 @@ export const Result = observer(function ResultRender(props) {
     window.location.hash = "#/leaderboard";
   }
 
-  // The Wikipedia box waits for its own request (the rest of the page is
-  // already there), and is left out if Wikipedia has no page.
-  const articleState = model.articlePromiseState;
-  let about = null;
-  if (model.currentArticle) about = <ArticleView article={model.currentArticle} />;
-  else if (!articleState.error) about = <SuspenseView promise={articleState.promise} />;
+  function showFlagsACB() {
+    window.location.hash = "#/stats";
+  }
 
   const won = model.currentStatus === "won";
+  // The country box waits for its own request (the rest of the page is already
+  // there), and is left out if the dish has no home country.
+  const countriesState = model.countriesPromiseState;
+  const country = model.currentCountry;
+  let countryBox = null;
+  if (country) {
+    const flags = makeFlagCollection(model.history, countriesState.data);
+    function isMineCB(flag) {
+      return flag.count > 0;
+    }
+    const tally = flags.filter(isMineCB).length + " of " + flags.length;
+    countryBox = (
+      <CountryView
+        country={country}
+        facts={[
+          { label: "Capital", value: country.capital },
+          { label: "People", value: formatPeople(country.population) },
+          { label: "Languages", value: country.languages.slice(0, 3).join(", ") },
+        ]}
+        collected={won}
+        collectionText={(won ? "Flag collected · " : "Solve a dish from here to get the flag · ") + tally}
+        onShowFlags={showFlagsACB}
+      />
+    );
+  } else if (model.currentCountryCode && !countriesState.error) countryBox = <SuspenseView promise={countriesState.promise} />;
+
   // Daily game: your streak, your place on today's (live) leaderboard and
   // when the next dish comes.
   let facts = [];
@@ -70,7 +94,7 @@ export const Result = observer(function ResultRender(props) {
       copied={copied}
       answer={dishAnswer(model.currentDish)}
       dish={model.currentDish}
-      about={about}
+      countryBox={countryBox}
       onCopyShare={copyShareACB}
       onBackToBoard={backToBoardACB}
       onPlayFree={playFreeACB}

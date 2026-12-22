@@ -8,7 +8,7 @@
 //   shareText  -> emoji summary to paste to friends
 //   copied     -> true right after "Copy" was clicked
 //   answer     -> the dish's everyday name, "Goulash" (what you had to guess)
-//   about      -> the Wikipedia box (or a loading image, or null)
+//   countryBox -> the box about its home country (or a loading image, or null)
 //   dish       -> { title, image, summary, sourceUrl }
 //   onCopyShare(), onBackToBoard(), onPlayFree(), onLeaderboard()
 // -----------------------------------------------------------------------------
@@ -73,7 +73,7 @@ export function ResultView(props) {
         )}
       </section>
 
-      {props.about}
+      {props.countryBox}
 
       <section>
         <pre className="border-3 border-ink bg-white p-3 font-mono whitespace-pre-wrap">{props.shareText}</pre>

@@ -45,11 +45,11 @@ import {
   dishAnswer,
   historyAnswer,
 } from "./gameLogicModel.js";
-import { articleTitlesFor, articleClue } from "./wikiLogicModel.js";
+import { countryCodeOf, guessCountryCode } from "./countryLogicModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 import { getDailyDish } from "../services/dailyDishService.js";
 import { getDishList, getSavedDish } from "../services/dishCacheService.js";
-import { getArticle } from "../services/wikipediaService.js";
+import { getCountries } from "../services/countryService.js";
 import { watchDailyLeaderboard, findProfile } from "../services/leaderboardService.js";
 
 // The live leaderboard listeners (Firestore onSnapshot) that are running, so
@@ -175,9 +175,9 @@ export const model = {
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
-  // The Wikipedia page about the dish on the board (see articleEffect), with
-  // dishId = the dish it belongs to. It loads while you already play.
-  articlePromiseState: { dishId: null, promise: null, data: null, error: null },
+  // Every country with its flag and facts, by code: { HU: {...} }. Loaded once
+  // per visit (see loadCountries), while you already play.
+  countriesPromiseState: { promise: null, data: null, error: null },
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
   // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
   devNextRewardId: null,
@@ -216,14 +216,14 @@ export const model = {
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
   },
-  // The dish's Wikipedia page, or null while it loads or when there is none.
-  get currentArticle() {
-    const state = this.articlePromiseState;
-    return this.currentDish && state.dishId === this.currentDish.id && state.data ? state.data : null;
+  // The code of the dish's home country ("HU"), or null if it has none.
+  get currentCountryCode() {
+    return this.currentDish ? countryCodeOf(this.currentDish) : null;
   },
-  // The text on the Wikipedia card (the answer's words are hidden), or "".
-  get currentArticleClue() {
-    return this.currentArticle ? articleClue(this.currentDish, this.currentArticle) : "";
+  // That country's flag and facts, or null (none, or still loading).
+  get currentCountry() {
+    const countries = this.countriesPromiseState.data;
+    return (countries && countries[this.currentCountryCode]) || null;
   },
   get currentBalance() {
     if (!this.currentGame) return START_BUDGET;
@@ -295,7 +295,7 @@ export const model = {
     function idCB(card) {
       return card.id;
     }
-    // (a Wikipedia card that can't be flipped must not win a price prize)
+    // (a Country card that can't be flipped must not win a price prize)
     return this.currentCards.filter(faceDownCB).filter(this.cardAvailable, this).map(idCB);
   },
   // Today's mystery tile { cardId, kind } on the daily board (null elsewhere).
@@ -393,6 +393,7 @@ export const model = {
     if (!this.seenHowToPlay) this.openHowToPlay(); // first visit: explain the game
     this.startDailyGame(); // now we know if today's game was already started
     this.loadDishNames(); // names for the guess box (from Firestore, no API cost)
+    this.loadCountries(); // flags and facts (the countries API)
   },
 
   // ===== Small UI actions ====================================================
@@ -429,7 +430,14 @@ export const model = {
     resolvePromise(getDishList(), this.dishNamesPromiseState);
   },
 
-  // Free play never uses the API: it picks a random dish from our own database
+  // Loads all countries once per visit. If it failed, coming back to the tab tries again (checkNewDay).
+  loadCountries() {
+    const state = this.countriesPromiseState;
+    if (state.promise && !state.error) return;
+    resolvePromise(getCountries(), state);
+  },
+
+  // Free play never uses the recipe API: it picks a random dish from our own database
   // that you haven't played (and that isn't today's daily dish) and that
   // matches the filters. The database grows every day (dishCacheService.js).
   startFreeGame() {
@@ -465,6 +473,7 @@ export const model = {
   // At midnight itself a game you are in the middle of is left alone: it
   // still counts for its own day.
   checkNewDay(cameBack) {
+    if (this.countriesPromiseState.error) this.loadCountries(); // maybe the connection is back
     if (!this.ready || this.today === todayKey()) return;
     const game = this.dailyGame;
     const busy = Boolean(game) && this.activeMode === "daily" && this.currentStatus === "playing" && game.flippedIds.length + game.guesses.length > 0;
@@ -495,11 +504,12 @@ export const model = {
     }
     return priceBonusesOf(game).reduce(applyCB, card.price);
   },
-  // Every card can be flipped, except the Wikipedia card while its page is
-  // still loading, or when Wikipedia didn't answer or has no page. Nobody
-  // should pay for an empty card.
+  // Every card can be flipped, except the Country card while the flags are
+  // still loading, or when the dish has no home country. Nobody should pay for
+  // an empty card. (Without a country it can still name a region: "Asian".)
   cardAvailable(card) {
-    return card.kind !== "wiki" || Boolean(this.currentArticle);
+    if (card.kind !== "cuisine") return true;
+    return this.currentCountryCode ? Boolean(this.currentCountry) : this.currentDish.cuisines.length > 0;
   },
   // Can the player pay for this card right now?
   canFlip(card) {
@@ -569,6 +579,8 @@ export const model = {
     const recipeId = picked && picked.title === this.guessText ? picked.id : null;
     const guess = { text, recipeId };
     guess.correct = isCorrectGuess(guess, this.currentDish);
+    // where the guessed dish comes from, for the "how far away" hint
+    guess.country = guess.correct ? this.currentCountryCode : guessCountryCode(guess, this.dishNamesPromiseState.data || []);
     this.currentGame.guesses.push(guess);
     this.clearGuessBox();
     if (this.currentStatus !== "playing") this.finishGame();
@@ -593,6 +605,7 @@ export const model = {
       dishId: this.currentDish.id,
       title: this.currentDish.title,
       image: this.currentDish.image,
+      country: this.currentCountryCode, // for the flag collection
       score: won ? this.currentBalance : 0,
       won,
       flips: game.flippedIds.length,
@@ -720,15 +733,6 @@ export const model = {
   },
 
   // ===== Side effects (called from reactions in main.jsx) ===================
-  // A new dish is on the board: get the Wikipedia page about it. The board
-  // doesn't wait for this, only the Wikipedia card does.
-  articleEffect() {
-    const dish = this.currentDish;
-    const state = this.articlePromiseState;
-    if (!dish || (state.dishId === dish.id && !state.error)) return; // have it (or asked for it) already
-    this.articlePromiseState.dishId = dish.id;
-    resolvePromise(getArticle(articleTitlesFor(dish)), this.articlePromiseState);
-  },
   setLeaderboardScope(scope) {
     this.leaderboardScope = scope;
   },
@@ -834,6 +838,7 @@ export const modelActions = {
   closeHowToPlay: action,
   startDailyGame: action,
   loadDishNames: action,
+  loadCountries: action,
   startFreeGame: action,
   setActiveMode: action,
   setFreePlayFilter: action,
@@ -858,7 +863,6 @@ export const modelActions = {
   devOpenMystery: action,
   devClearHistory: action,
   checkNewDay: action,
-  articleEffect: action,
   syncSavedData: action,
   setLeaderboardScope: action,
   leaderboardEffect: action,

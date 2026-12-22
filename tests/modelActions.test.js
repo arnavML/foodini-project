@@ -330,27 +330,33 @@ test("the developer menu's 'add a day to the streak' grows the streak by one eac
   assert.equal(m.spinsAllowed, 2);
 });
 
-const article = { title: "Carbonara", lookedUp: ["Carbonara"], description: "pasta dish", text: "Carbonara is a pasta dish from Rome.", image: null, url: "x" };
+const COUNTRIES = {
+  IT: { code: "IT", name: "Italy", flag: "it.svg", lat: 42.8, lng: 12.8 },
+  HU: { code: "HU", name: "Hungary", flag: "hu.svg", lat: 47, lng: 20 },
+};
 
-test("the Wikipedia card can't be flipped (or win a prize) before its page is there", () => {
+test("the Country card can't be flipped (or win a prize) before the flags are there", () => {
   configure({ enforceActions: "always" });
   try {
-    const m = startedDailyModel();
-    const card = m.currentCards.find((c) => c.kind === "wiki");
+    const m = startedDailyModel(); // Spaghetti Carbonara
+    const card = m.currentCards.find((c) => c.kind === "cuisine");
+    assert.equal(m.currentCountryCode, "IT");
     assert.equal(m.canFlip(card), false);
     assert.equal(m.faceDownCardIds.includes(card.id), false);
     m.flipCard(card.id);
     assert.equal(m.currentBalance, START_BUDGET, "nothing was paid");
     runInAction(() => {
-      m.articlePromiseState = { dishId: dish.id, promise: Promise.resolve(article), data: article, error: null };
+      m.countriesPromiseState = { promise: Promise.resolve(COUNTRIES), data: COUNTRIES, error: null };
     });
     m.flipCard(card.id);
     assert.equal(m.currentBalance, START_BUDGET - card.price);
-    assert.equal(m.currentArticleClue, "••• is a pasta dish from Rome.");
-    runInAction(() => {
-      m.articlePromiseState = { dishId: 7, promise: Promise.resolve(article), data: article, error: null };
-    });
-    assert.equal(m.currentArticle, null, "the page of another dish is never shown");
+    assert.equal(m.currentCountry.name, "Italy");
+    m.setGuessText("goulash");
+    m.submitGuess();
+    assert.equal(m.currentGame.guesses[0].country, "HU", "a wrong guess remembers its country, for the distance hint");
+    m.setGuessText("spaghetti carbonara");
+    m.submitGuess();
+    assert.equal(m.history[0].country, "IT", "the finished game remembers its country, for the flag collection");
   } finally {
     configure({ enforceActions: "observed" });
   }

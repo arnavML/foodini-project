@@ -39,15 +39,6 @@ function leaderboardACB() {
 }
 reaction(leaderboardInputsCB, leaderboardACB);
 
-//    Wikipedia: another dish on the board -> get the page about it.
-function dishIdCB() {
-  return reactiveModel.currentDish ? reactiveModel.currentDish.id : null;
-}
-function articleACB() {
-  reactiveModel.articleEffect();
-}
-reaction(dishIdCB, articleACB);
-
 //    A new day: at midnight, and when the player comes back to an old tab.
 function midnightACB() {
   reactiveModel.checkNewDay(false);

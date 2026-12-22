@@ -52,6 +52,9 @@ export function HowToPlayView(props) {
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>
         <p className="mt-2 text-sm">
+          A wrong guess is also a hint: <b>1,340 km ↗</b> is how far, and which way, the dish's home country is from your guess's. Solve a dish and you collect its flag.
+        </p>
+        <p className="mt-2 text-sm">
           The everyday name is enough: <b>chicken curry</b> counts for “Slow Cooker Thai Chicken Curry with Rice”. Just the kind of dish (<b>curry</b>) is too vague.
         </p>
         <p className="mt-2 text-sm">

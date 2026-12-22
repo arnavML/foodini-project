@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { observer } from "mobx-react-lite";
 import { StatsView } from "../views/statsView.jsx";
+import { makeFlagCollection } from "../model/countryLogicModel.js";
 import {
   makeScoreChartData,
   makeCalendarData,
@@ -35,6 +36,10 @@ export const Stats = observer(function StatsRender(props) {
   }
   // filter() makes a copy, so reverse() (newest first) doesn't change the model
   const solvedDishes = model.history.filter(isWonCB).reverse().map(toSolvedDishCB);
+
+  // The flag collection needs the countries API: null while it loads (or failed).
+  const countries = model.countriesPromiseState.data;
+  const flags = countries ? makeFlagCollection(model.history, countries) : null;
 
   const scoreChart = makeScoreChartData(model.history);
   const selectedPoint = selectedBar === null ? null : scoreChart[selectedBar];
@@ -73,6 +78,8 @@ export const Stats = observer(function StatsRender(props) {
       onSelectBar={selectBarACB}
       calendar={makeCalendarData(model.history, model.today, 28)}
       flips={makeFlipDistribution(model.history)}
+      flags={flags}
+      flagsText={model.countriesPromiseState.error ? "The flags could not be loaded. Reload the page to try again." : "Loading the flags…"}
       solvedDishes={allDishes ? solvedDishes : solvedDishes.slice(0, 6)}
       solvedCount={solvedDishes.length}
       onShowAllDishes={showAllDishesACB}

@@ -4,9 +4,10 @@
 //   dish still loading  -> SuspenseView
 //   otherwise           -> GameBoardView with StatusView, the daily bonus
 //                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
-// The Wikipedia card is different: its page loads from Wikipedia while you
-// already play. Until then only that card says "Loading". Its text is too long
-// for a tile, so once flipped it is shown in ArticleClueView above the cards.
+// The Country card is different: the flags load from the countries API while
+// you already play, and until then only that card says "Loading". The same data
+// turns wrong guesses into hints: how far the guessed dish's country is from
+// the hidden dish's country, and in which direction.
 //
 // The card lottery: when a daily bonus gives a price prize (free / half price /
 // double price) the model has already picked the card. Here we only SHOW it:
@@ -23,10 +24,10 @@ import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
-import { ArticleClueView } from "../views/articleClueView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogicModel.js";
+import { guessHint } from "../model/countryLogicModel.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
 const LOTTERY_START_MS = 550; // time to scroll the board into view first
@@ -171,6 +172,16 @@ export const Game = observer(function GameRender(props) {
   }
 
   // ----- Small, display-ready props -------------------------------------------
+  const country = model.currentCountry; // null while loading, or if the dish has none
+  function countryWaitText() {
+    if (!model.currentCountryCode) return "No home country";
+    return model.countriesPromiseState.error ? "Not available" : "Loading…";
+  }
+  function withHintCB(guess) {
+    // (guesses made before this existed have no country saved)
+    const hint = guess.correct || guess.country === undefined ? null : guessHint(guess.country, model.currentCountryCode, model.countriesPromiseState.data);
+    return { text: guess.text, correct: guess.correct, hint };
+  }
   const mysteryTile = model.mysteryTile; // null in free play
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
@@ -200,8 +211,9 @@ export const Game = observer(function GameRender(props) {
       mystery: flipped && Boolean(mysteryTile) && mysteryTile.cardId === card.id,
       // face down, but you can't pay for it: say why (on phones there is no hover)
       tooExpensive: !flipped && !model.canFlip(card) && model.cardAvailable(card),
-      // the Wikipedia card can't be flipped yet (or at all): say why
-      waitText: flipped || model.cardAvailable(card) ? "" : model.articlePromiseState.error ? "Not available" : "Loading…",
+      // the Country card can't be flipped yet (or at all): say why
+      waitText: flipped || model.cardAvailable(card) ? "" : countryWaitText(),
+      ...(card.kind === "cuisine" && country ? { text: country.name, flag: country.flag } : {}),
       // the card lottery: lit = the light is on it now; landed = it just stopped here;
       // dim = the lottery is on and this card is not the one; stamp = what the prize did
       lit,
@@ -212,21 +224,14 @@ export const Game = observer(function GameRender(props) {
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;
   const isDaily = game.mode === "daily";
+  const guesses = game.guesses.map(withHintCB);
+  const showsDistance = guesses.some(function hasKmCB(guess) {
+    return guess.hint && guess.hint.text.includes(" km ");
+  });
   let lotteryText = "";
   if (lottery) {
     const prize = stampFor(lottery.percent).text.toLowerCase();
     lotteryText = lottery.landed ? "This card is now " + prize + "." : "Card lottery: which card becomes " + prize + "?";
-  }
-
-  // The Wikipedia card's text, once it is flipped (after a reload the page has to load again first).
-  let articleClue = null;
-  if (game.flippedIds.includes("clue-wiki")) {
-    const articleState = model.articlePromiseState;
-    articleClue = model.currentArticle ? (
-      <ArticleClueView text={model.currentArticleClue} />
-    ) : (
-      <SuspenseView promise={articleState.promise} error={articleState.error} />
-    );
   }
 
   return (
@@ -237,7 +242,8 @@ export const Game = observer(function GameRender(props) {
           moneyText={formatMoney(model.currentBalance)}
           blocks={moneyBlocks(model.currentBalance, START_BUDGET)}
           summary={plural(game.flippedIds.length, "card") + " · " + wrongGuesses + " wrong"}
-          guesses={game.guesses}
+          guesses={guesses}
+          hintHelp={showsDistance ? "Distance and direction from your guess's country to the dish's country." : ""}
           note={isDaily ? "" : "Free play: no streak, no leaderboard."}
           finished={finished}
           corner={isDaily ? <DailyBonus model={model} onOpenChange={bonusOpenChangeACB} /> : null}
@@ -258,7 +264,6 @@ export const Game = observer(function GameRender(props) {
           onCancelGiveUp={cancelGiveUpACB}
         />
       }
-      articleClue={articleClue}
       cardGrid={
         <CardGridView
           cards={model.currentCards.map(prepareCardCB)}
