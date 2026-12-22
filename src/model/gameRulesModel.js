@@ -469,7 +469,7 @@ export const DISH_SEARCHES = CUISINE_OPTIONS.map(cuisineSearchCB)
   .concat([{ type: "main course", cuisine: "", sortDirection: "asc" }])
   .concat(OTHER_DISH_TYPES.map(typeSearchCB));
 
-export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescetarian"];
+export const DIET_OPTIONS = ["", "vegetarian", "vegan", "gluten free", "ketogenic", "pescatarian"]; // (spelled as Spoonacular spells them)
 
 // ----- The wheel (daily spin) ----------------------------------------------
 // Once a day, while the daily game is still going, the player MAY spin the

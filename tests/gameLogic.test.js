@@ -41,7 +41,7 @@ import {
   priceLevel,
   priceScaleTexts,
 } from "../src/model/gameLogicModel.js";
-import { pickDish } from "../src/model/pickDishModel.js";
+import { fitsFilters, pickDish } from "../src/model/pickDishModel.js";
 import { computeBestStreak, makeCalendarData, makeFlipDistribution, computeStreak, computeStats } from "../src/model/statsLogicModel.js";
 import {
   START_BUDGET,
@@ -52,6 +52,7 @@ import {
   MAX_SPIN_BONUS,
   MAX_BONUS_DRAWS,
   MYSTERY_KINDS,
+  DIET_OPTIONS,
 } from "../src/model/gameRulesModel.js";
 
 const dish = makeDish(
@@ -259,6 +260,10 @@ test("pickDish only picks ready dishes that are not excluded and match the filte
   assert.equal(pickDish(list, [], { cuisine: "Italian", diet: "" }, 0.99).id, 1);
   assert.equal(pickDish(list, [], { cuisine: "", diet: "vegetarian" }, 0).id, 2);
   assert.equal(pickDish(list, [], { cuisine: "Thai", diet: "vegan" }, 0), null);
+  assert.ok(fitsFilters(list[1], { cuisine: "Thai", diet: "vegetarian" }));
+  assert.ok(!fitsFilters(list[3], { cuisine: "Italian", diet: "" })); // not ready yet
+  // The filter must be spelled like Spoonacular's own diet names, or it never finds a dish.
+  assert.ok(DIET_OPTIONS.includes("pescatarian"));
 });
 
 test("daily spin: every random number lands on a reward, each slice equally wide", () => {

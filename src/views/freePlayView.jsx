@@ -4,10 +4,15 @@
 // Props:
 //   filters        -> { cuisine, diet }
 //   cuisines, diets -> option lists ("" means Any)
-//   hasGame        -> true if a free game is in progress
-//   dishCount      -> how many dishes in our database are ready to play
+//   hasGame        -> a free game is still going on
+//   dishCount      -> how many dishes fit the filters (null = not known yet)
 //   onFilterChange(name, value), onStart(), onResume()
 // -----------------------------------------------------------------------------
+function dishCountText(count) {
+  if (count === 0) return "No dishes fit these filters yet. Try other filters.";
+  return count + (count === 1 ? " dish fits." : " dishes fit.") + " Our database grows every day.";
+}
+
 export function FreePlayView(props) {
   function cuisineChangedACB(event) {
     props.onFilterChange("cuisine", event.target.value);
@@ -54,9 +59,9 @@ export function FreePlayView(props) {
           Resume current game
         </button>
       )}
-      <p className="text-xs text-ink/70">
-        {props.dishCount} dishes in our database so far. It grows every day.
-      </p>
+      {props.dishCount !== null && (
+        <p className="text-xs text-ink/70">{dishCountText(props.dishCount)}</p>
+      )}
     </div>
   );
 }

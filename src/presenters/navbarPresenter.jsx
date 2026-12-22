@@ -22,10 +22,12 @@ export const Navbar = observer(function NavbarRender(props) {
   function logoutACB() {
     logout();
   }
+  // The daily and the free game share one page ("/"), but a free game belongs to the Free play tab.
+  const isFreeGame = location.pathname === "/" && props.model.activeMode === "free";
   return (
     <NavbarView
       streak={props.model.streak}
-      currentPath={location.pathname}
+      currentPath={isFreeGame ? "/free" : location.pathname}
       onDailyClick={dailyACB}
       onHelp={helpACB}
       onLogout={logoutACB}

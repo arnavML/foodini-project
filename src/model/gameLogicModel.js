@@ -42,10 +42,6 @@ export function isWrongCB(guess) {
 export function isCorrectCB(guess) {
   return guess.correct;
 }
-// An entry of the dish list that is ready to play (it has its prices).
-export function isReadyCB(entry) {
-  return entry.ready;
-}
 
 // ---------------------------------------------------------------------------
 // 1. Making a "dish" object

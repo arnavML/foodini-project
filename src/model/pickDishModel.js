@@ -5,23 +5,28 @@
 import { DISH_ANSWERS, DROPPED_DISHES } from "./dishAnswersModel.js";
 import { dishAnswer, isSimpleDish } from "./dishNameModel.js";
 
+// Is this entry of the list playable, and does it match the filters
+// ({ cuisine, diet }, "" means any)?
+export function fitsFilters(entry, filters) {
+  function matchesDietCB(diet) {
+    return diet.includes(filters.diet); // "lacto ovo vegetarian" matches "vegetarian"
+  }
+  if (!entry.ready) return false;
+  if (filters.cuisine && !(entry.cuisines || []).includes(filters.cuisine)) return false;
+  if (filters.diet && !(entry.diets || []).some(matchesDietCB)) return false;
+  return true;
+}
+
 // Picks a random PLAYABLE dish from our database list (see dishCacheService.js)
-// that is not in excludeIds and matches the filters ({ cuisine, diet }, ""
-// means any). Used for the daily dish (excludeIds = old daily dishes) and free
+// that is not in excludeIds and matches the filters. Used for the daily dish (excludeIds = old daily dishes) and free
 // play (excludeIds = dishes you played). randomNumber is Math.random(), passed
 // in so tests can choose it. Returns null when nothing fits.
 // usedAnswers: answers that were already played. Two different recipes can
 // both be "Roast Chicken", so leaving out only the ids would let the same
 // answer come back. (Ignored when nothing else is left.)
 export function pickDish(list, excludeIds, filters, randomNumber, usedAnswers = []) {
-  function matchesDietCB(diet) {
-    return diet.includes(filters.diet); // "lacto ovo vegetarian" matches "vegetarian"
-  }
   function fitsCB(entry) {
-    if (!entry.ready || excludeIds.includes(entry.id)) return false;
-    if (filters.cuisine && !(entry.cuisines || []).includes(filters.cuisine)) return false;
-    if (filters.diet && !(entry.diets || []).some(matchesDietCB)) return false;
-    return true;
+    return fitsFilters(entry, filters) && !excludeIds.includes(entry.id);
   }
   const candidates = list.filter(fitsCB);
   if (candidates.length === 0) return null;

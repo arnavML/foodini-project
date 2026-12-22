@@ -22,7 +22,8 @@
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
 import { todayKey } from "./dateModel.js";
-import { buildCards, computeBalance, computeStatus, isReadyCB, makeShareText } from "./gameLogicModel.js";
+import { buildCards, computeBalance, computeStatus, makeShareText } from "./gameLogicModel.js";
+import { fitsFilters } from "./pickDishModel.js";
 import { discountedPrice, findSpinReward, guessEffectsState, pickMysteryTile, pickSpinReward, spinsPerDay } from "./bonusLogicModel.js";
 import { dishAnswer, historyAnswer, isCorrectGuess, suggestDishNames } from "./dishNameModel.js";
 import { computeStats, computeStreak } from "./statsLogicModel.js";
@@ -60,6 +61,7 @@ export const model = {
   drinkGame: null,
   drinkPromiseState: {},
   freeGame: null, // progress of the current free-play game (not saved)
+  freeGameOver: false, // is that game finished? (then there is nothing to resume)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
@@ -238,9 +240,14 @@ export const model = {
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
     return suggestDishNames(names, this.guessText);
   },
-  // How many dishes in our database are ready to play (shown on Free play).
-  get readyDishCount() {
-    return (this.dishNamesPromiseState.data || []).filter(isReadyCB).length;
+  // How many dishes match the free-play filters (null = the list isn't loaded).
+  get matchingDishCount() {
+    const filters = this.freePlayFilters;
+    function fitsCB(entry) {
+      return fitsFilters(entry, filters);
+    }
+    const list = this.dishNamesPromiseState.data;
+    return list ? list.filter(fitsCB).length : null;
   },
   // What the next free-play dish must be like: it matches the filters, you
   // haven't played it, and it isn't today's daily dish.
@@ -354,6 +361,7 @@ export const model = {
   startFreeGame() {
     this.activeMode = "free";
     this.freeGame = newGameProgress("free", todayKey());
+    this.freeGameOver = false;
     this.clearGuessBox();
   },
 
@@ -498,6 +506,7 @@ export const model = {
     }
     if (game.mode === "daily" && this.history.some(sameDailyCB)) return; // already saved
     this.history.push(entry);
+    if (game.mode === "free") this.freeGameOver = true;
     if (game.mode === "daily") this.scoreToPost = entry;
   },
 

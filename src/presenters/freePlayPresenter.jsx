@@ -20,13 +20,14 @@ export const FreePlay = observer(function FreePlayRender(props) {
     model.setActiveMode("free");
     window.location.hash = "#/";
   }
+  const canResume = Boolean(model.freeGame) && !model.freeGameOver && !model.freeDishPromiseState.error;
   return (
     <FreePlayView
       filters={model.freePlayFilters}
       cuisines={CUISINE_OPTIONS}
       diets={DIET_OPTIONS}
-      hasGame={Boolean(model.freeGame)}
-      dishCount={model.readyDishCount}
+      hasGame={canResume}
+      dishCount={model.matchingDishCount}
       onFilterChange={filterChangeACB}
       onStart={startACB}
       onResume={resumeACB}
