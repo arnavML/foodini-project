@@ -50,6 +50,12 @@ async function withConnectedModel(play, changes = {}) {
         listener.stopped = true;
       };
     },
+    watchFriendLinks(uid, onProfiles) {
+      listeners.friendLinks = { uid, onProfiles, stopped: false };
+      return function stopCB() {
+        listeners.friendLinks.stopped = true;
+      };
+    },
     ...changes,
   };
   const warnings = [];
@@ -184,6 +190,31 @@ test("the leaderboard is live and follows the scope, the friends and the login",
     assert.deepEqual(listeners.at(-2).onlyUids, ["me", "friend"]);
     m.loginChanged(null);
     assert.ok(listeners.every((listener) => listener.stopped), "logged out: nothing listens any more");
+  }));
+
+test("a player who adds you becomes your friend, and removing works both ways", () =>
+  withConnectedModel(async (m, calls, listeners) => {
+    const links = listeners.friendLinks;
+    assert.equal(links.uid, "me");
+    function annaSays(friend, at) {
+      links.onProfiles([{ uid: "anna", name: "Anna", photoURL: null, friendLinks: { me: { friend, at } } }]);
+    }
+    annaSays(true, 1000);
+    assert.deepEqual(m.friends.map((f) => f.name), ["Anna"]);
+    assert.deepEqual(m.publicFriendLinks.anna, { friend: true, at: 1000 }, "both profiles agree now");
+
+    m.removeFriend("anna");
+    annaSays(true, 1000); // her profile still has the old decision
+    assert.equal(m.friends.length, 0, "a removed friend doesn't come back by itself");
+    assert.equal(m.publicFriendLinks.anna.friend, false, "she can see that I removed her");
+
+    const later = m.publicFriendLinks.anna.at + 1;
+    annaSays(true, later); // she adds me again
+    assert.equal(m.friends.length, 1);
+    annaSays(false, later + 1); // and removes me
+    assert.equal(m.friends.length, 0);
+    m.loginChanged(null);
+    assert.equal(links.stopped, true);
   }));
 
 test("a wrong friend code shows why", () =>

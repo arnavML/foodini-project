@@ -13,7 +13,8 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Public name + photo, so friends can find you by friend code.
+    // Public name + photo, so friends can find you by friend code, and who you
+    // added as a friend, so you show up in their list too.
     match /profiles/{uid} {
       allow read: if request.auth != null;
       allow write: if request.auth != null && request.auth.uid == uid;

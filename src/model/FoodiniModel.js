@@ -44,6 +44,7 @@ import {
 } from "./gameLogicModel.js";
 import { buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
 import { playerError } from "./loadErrorModel.js";
+import { newFriendLink, allFriendLinks, applyFriendLinks } from "./friendLinksModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 
 // A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
@@ -154,6 +155,7 @@ export const model = {
   // ===== Saved in Firestore per user ========================================
   history: [], // finished games, see gameLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
+  friendLinks: {}, // my decisions about friends: { uid: { friend, at } }, see friendLinksModel.js
 
   // ===== The games ==========================================================
   today: todayKey(),
@@ -388,6 +390,7 @@ export const model = {
     const data = saved || {};
     this.history = data.history || [];
     this.friends = data.friends || [];
+    this.friendLinks = data.friendLinks || {};
     this.dailyGame = data.dailyGame || null;
     this.drinkGame = data.drinkGame || null;
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
@@ -399,6 +402,7 @@ export const model = {
   syncSavedData(saved) {
     this.history = saved.history;
     this.friends = saved.friends;
+    this.friendLinks = saved.friendLinks || {};
     this.seenHowToPlay = saved.seenHowToPlay;
     // Also when it is null (the drink was reset there). Keeping the old one here
     // would save it straight back, and undo the reset in both copies.
@@ -774,7 +778,11 @@ export const model = {
     function sameUidCB(f) {
       return f.uid === profile.uid;
     }
-    if (!this.friends.some(sameUidCB)) this.friends.push(profile);
+    if (!this.friends.some(sameUidCB)) {
+      const { uid, name, photoURL } = profile;
+      this.friends.push({ uid, name, photoURL });
+    }
+    this.friendLinks[profile.uid] = newFriendLink(true, this.friendLinks[profile.uid]);
     return profile;
   },
 
@@ -783,6 +791,19 @@ export const model = {
       return f.uid !== uid;
     }
     this.friends = this.friends.filter(otherUidCB);
+    this.friendLinks[uid] = newFriendLink(false, this.friendLinks[uid]);
+  },
+
+  // What my public profile says about my friends (firebasePersistence.js saves it).
+  get publicFriendLinks() {
+    return allFriendLinks(this.friends, this.friendLinks);
+  },
+  // Live: the players who added or removed ME (loadingService.js listens).
+  friendLinksChanged(profiles) {
+    const changed = applyFriendLinks(this.user.uid, this.friends, this.friendLinks, profiles);
+    if (!changed) return;
+    this.friends = changed.friends;
+    this.friendLinks = changed.friendLinks;
   },
 };
 
@@ -835,4 +856,5 @@ export const modelActions = {
   addFriend: action,
   friendFound: action,
   removeFriend: action,
+  friendLinksChanged: action,
 };

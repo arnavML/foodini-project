@@ -3,7 +3,7 @@
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebasePersistence.js).
 //
-//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, drinkGame, seenHowToPlay }
+//   Firestore layout:  users/{uid} -> { history, friends, friendLinks, dailyGame, drinkGame, seenHowToPlay }
 //                      leaderboards/{dateKey}/scores/{uid} (see leaderboardService.js)
 //
 // Flow:
@@ -45,6 +45,7 @@ export function modelToPersistence(model) {
   return {
     history: JSON.parse(JSON.stringify(model.history)),
     friends: JSON.parse(JSON.stringify(model.friends)),
+    friendLinks: JSON.parse(JSON.stringify(model.friendLinks)),
     dailyGame: model.dailyGame ? JSON.parse(JSON.stringify(model.dailyGame)) : null,
     drinkGame: model.drinkGame ? JSON.parse(JSON.stringify(model.drinkGame)) : null,
     seenHowToPlay: model.seenHowToPlay,
@@ -57,6 +58,7 @@ function cleanSavedData(data) {
   return {
     history: saved.history || [],
     friends: saved.friends || [],
+    friendLinks: saved.friendLinks || {},
     // Only restore the daily game if it is from TODAY.
     dailyGame: saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null,
     drinkGame: saved.drinkGame && saved.drinkGame.dateKey === todayKey() ? saved.drinkGame : null, // (the drink challenge too)
@@ -134,7 +136,6 @@ export function connectToFirebase(model, watchFunction) {
         displayName: firebaseUser.displayName,
         photoURL: firebaseUser.photoURL,
       });
-      savePublicProfile(model.user).catch(console.error);
       stopWatching = watchFirebase(model);
     } else {
       model.loginChanged(null); // also forgets the previous player's data
@@ -151,6 +152,7 @@ export function connectToFirebase(model, watchFunction) {
       model.ready,
       model.history.length,
       model.friends.length,
+      JSON.stringify(model.friendLinks), // (text, so a change inside it counts too)
       game && game.dateKey,
       game && game.flippedIds.length,
       game && game.guesses.length,
@@ -172,6 +174,16 @@ export function connectToFirebase(model, watchFunction) {
     saveToFirebase(model);
   }
   watchFunction(checkACB, saveACB);
+
+  // The public profile: my name, and who I added or removed, so it shows on
+  // their side too. Only once the saved friends are known.
+  function profileCB() {
+    return model.ready && model.user ? JSON.stringify([model.user, model.publicFriendLinks]) : null;
+  }
+  function saveProfileACB(profile) {
+    if (profile) savePublicProfile(...JSON.parse(profile)).catch(console.error);
+  }
+  watchFunction(profileCB, saveProfileACB);
 
   // Posting a finished daily game's score. The model only sets
   // model.scoreToPost; this reaction sees it and writes it to Firestore.
