@@ -15,13 +15,12 @@
 //            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
 //            landed = the lottery just stopped here, dim = the lottery runs but not here,
 //            stamp = { text, good } on the card a price prize changed (else null)
-//   priceScale  -> the texts of the price colours, or null when every card is flipped
 //   lotteryText -> the line shown over the board while the lottery runs ("" = none)
 //   lotteryGood -> true for a good prize (free / half), false for double
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
-import { PRICE_COLORS, PriceScaleView } from "./priceScaleView.jsx";
+import { PRICE_COLORS } from "./priceScaleView.jsx";
 
 // react-card-flip is an older "CommonJS" package: depending on the bundler it
 // arrives directly or wrapped in { default }. This line works for both.
@@ -166,11 +165,6 @@ export function CardGridView(props) {
         >
           {props.lotteryText}
         </p>
-      )}
-      {props.priceScale && (
-        <div className="mb-2">
-          <PriceScaleView texts={props.priceScale} />
-        </div>
       )}
       <div className="grid grid-cols-4 gap-2">{props.cards.map(renderCardCB)}</div>
     </div>
