@@ -174,3 +174,22 @@ test("the developer menu can start the drink over, without touching the dish", (
   assert.equal(m.currentGame.flippedIds.length, 0);
   assert.equal(m.currentBalance, START_BUDGET);
 });
+
+test("resetting the drink brings it back after the spin was used, or the day was finished", () => {
+  const m = dailyModel();
+  m.devSolveDrink();
+  m.spinDailyWheel(0);
+  assert.equal(m.spinsLeft, 0);
+  m.devResetDrink();
+  assert.equal(m.spinLocked, true);
+  m.startDrinkGame();
+  assert.equal(m.activeMode, "drink");
+
+  m.startDailyGame();
+  m.giveUp();
+  assert.equal(m.history.length, 1);
+  m.devResetDrink();
+  assert.equal(m.currentStatus, "playing");
+  assert.equal(m.history.length, 0);
+  assert.equal(m.spinLocked, true);
+});

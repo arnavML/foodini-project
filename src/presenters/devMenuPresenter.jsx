@@ -76,12 +76,17 @@ export const DevMenu = observer(function DevMenuRender(props) {
   }
   function solveDrinkACB() {
     model.devSolveDrink();
-    done("The pizza spin is unlocked.");
+    done("The pizza spin is unlocked. \"Reset today's drink\" brings the drink back.");
   }
   function resetDrinkACB() {
+    const startedAt = model.dailyGame ? model.dailyGame.startedAt : null;
+    const spins = model.spinsLeft;
     model.devResetDrink();
-    const canPlay = model.activeMode === "drink" || model.spinLocked;
-    done(canPlay ? "Today's drink starts over." : "The drink is reset. To play it, today's game must be on the board with a spin left.");
+    window.location.hash = "#/";
+    let extra = "";
+    if (model.dailyGame && model.dailyGame.startedAt !== startedAt) extra = " Today's game was finished, so it starts over too.";
+    else if (model.spinsLeft > spins) extra = " You get your spin back too.";
+    done("Today's drink starts over." + extra);
   }
   function addMoneyACB() {
     model.devAddMoney(EXTRA_MONEY);
