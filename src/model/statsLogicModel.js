@@ -9,7 +9,7 @@ import { formatDay } from "./formatModel.js";
 import { isWonCB } from "./gameLogicModel.js";
 
 // ---------------------------------------------------------------------------
-// 4. Statistics from the history list
+// 1. Statistics from the history list
 // ---------------------------------------------------------------------------
 // A history entry looks like:
 //   { dateKey, mode: "daily" | "free", dishId, title, image, score, won, flips, guesses }
@@ -59,7 +59,7 @@ export function computeStats(history) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. Data for the charts on the Stats page (recharts wants arrays of objects)
+// 2. Data for the charts on the Stats page (recharts wants arrays of objects)
 // ---------------------------------------------------------------------------
 
 // Last 14 daily games -> [{ day: "25 Nov", score: 64.5, title, won }, ...]
