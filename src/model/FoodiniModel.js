@@ -154,7 +154,6 @@ export const model = {
   // ===== Saved in Firestore per user ========================================
   history: [], // finished games, see gameLogicModel.js "history entry"
   friends: [], // { uid, name, photoURL }
-  postResults: true, // post my finished daily games to our Discord channel? (a choice in "How to play")
 
   // ===== The games ==========================================================
   today: todayKey(),
@@ -162,8 +161,6 @@ export const model = {
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
   scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
-  resultToShare: null, // { dateKey } of a saved daily score that must go to our Discord channel (loadingService.js posts it)
-  discordPromiseState: {},
   // The drink challenge: the same game with a drink. Solving it unlocks today's
   // pizza spin. Saved like the daily game. When it ends it gets a "result".
   drinkGame: null,
@@ -394,9 +391,7 @@ export const model = {
     this.dailyGame = data.dailyGame || null;
     this.drinkGame = data.drinkGame || null;
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
-    this.postResults = data.postResults !== false; // (on, unless the player turned it off)
     this.scoreToPost = null;
-    this.resultToShare = null;
   },
   // The player's data changed somewhere else (Foodini is open in another tab
   // or on their phone): show the same here. Today's game stays if the new data
@@ -405,7 +400,6 @@ export const model = {
     this.history = saved.history;
     this.friends = saved.friends;
     this.seenHowToPlay = saved.seenHowToPlay;
-    this.postResults = saved.postResults !== false;
     // Also when it is null (the drink was reset there). Keeping the old one here
     // would save it straight back, and undo the reset in both copies.
     this.drinkGame = saved.drinkGame || null;
@@ -435,10 +429,6 @@ export const model = {
     this.seenHowToPlay = true; // saved, so it doesn't pop up again next visit
   },
 
-  setPostResults(yes) {
-    this.postResults = yes;
-  },
-
   // "Try again" after a loading error: loadingService.js notices the new number
   // and repeats the requests that failed.
   retryLoading() {
@@ -454,7 +444,6 @@ export const model = {
     // Keep saved progress if it is from today, otherwise start fresh.
     if (!this.dailyGame || this.dailyGame.dateKey !== this.today) {
       this.dailyGame = newGameProgress("daily", this.today);
-      this.resultToShare = null; // (yesterday's post)
     }
     this.clearGuessBox();
   },
@@ -750,11 +739,8 @@ export const model = {
   },
 
   // firebasePersistence.js calls this once the score is on the leaderboard.
-  // Only then can it go to Discord, because our server reads it from there.
   scorePosted() {
-    const entry = this.scoreToPost;
     this.scoreToPost = null;
-    if (entry && this.postResults) this.resultToShare = { dateKey: entry.dateKey };
   },
 
   // ===== Leaderboard (its live updates come from loadingService.js) ==========
@@ -831,7 +817,6 @@ export const modelActions = {
   giveUp: action,
   finishGame: action,
   scorePosted: action,
-  setPostResults: action,
   devResetDailyGame: action,
   devResetSpin: action,
   devAddMoney: action,

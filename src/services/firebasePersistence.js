@@ -3,7 +3,7 @@
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebasePersistence.js).
 //
-//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, drinkGame, seenHowToPlay, postResults }
+//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, drinkGame, seenHowToPlay }
 //                      leaderboards/{dateKey}/scores/{uid} (see leaderboardService.js)
 //
 // Flow:
@@ -48,7 +48,6 @@ export function modelToPersistence(model) {
     dailyGame: model.dailyGame ? JSON.parse(JSON.stringify(model.dailyGame)) : null,
     drinkGame: model.drinkGame ? JSON.parse(JSON.stringify(model.drinkGame)) : null,
     seenHowToPlay: model.seenHowToPlay,
-    postResults: model.postResults,
   };
 }
 
@@ -62,7 +61,6 @@ function cleanSavedData(data) {
     dailyGame: saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null,
     drinkGame: saved.drinkGame && saved.drinkGame.dateKey === todayKey() ? saved.drinkGame : null, // (the drink challenge too)
     seenHowToPlay: Boolean(saved.seenHowToPlay),
-    postResults: saved.postResults !== false, // on, unless the player turned it off
   };
 }
 
@@ -168,7 +166,6 @@ export function connectToFirebase(model, watchFunction) {
       drink && drink.guesses.length,
       drink && drink.result,
       model.seenHowToPlay,
-      model.postResults,
     ];
   }
   function saveACB() {

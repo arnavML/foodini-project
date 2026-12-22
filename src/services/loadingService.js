@@ -15,7 +15,6 @@
 //   freeGame (a new free-play game)            a random saved dish
 //   leaderboard scope, day, friends, login     the live leaderboard and friends' scores
 //   friendRequest                              that player's profile
-//   resultToShare                              (posts the result to Discord)
 //
 // Saving works the same way, see firebasePersistence.js.
 // -----------------------------------------------------------------------------
@@ -26,10 +25,9 @@ import { drinkOfDay } from "../model/drinkLogicModel.js";
 import { getDailyDish } from "./dailyDishService.js";
 import { getDishList, getSavedDish, findDishWithIngredients } from "./dishCacheService.js";
 import { getDrink } from "./drinkService.js";
-import { postToDiscord } from "./discordService.js";
 import { watchDailyLeaderboard, findProfile } from "./leaderboardService.js";
 
-const realServices = { getDailyDish, getDishList, getSavedDish, getDrink, postToDiscord, watchDailyLeaderboard, findProfile };
+const realServices = { getDailyDish, getDishList, getSavedDish, getDrink, watchDailyLeaderboard, findProfile };
 
 // Called ONCE from main.jsx. watchFunction is MobX's reaction(check, effect).
 // (The tests pass their own "services", so they need no network.)
@@ -162,13 +160,4 @@ export function connectLoading(model, watchFunction, services = realServices) {
     resolvePromise(request ? services.findProfile(request.code).then(foundACB) : null, model.friendPromiseState);
   }
   watchFunction(friendRequestCB, findFriendACB);
-
-  // ----- Discord --------------------------------------------------------------
-  function resultToShareCB() {
-    return model.resultToShare;
-  }
-  function shareResultACB(result) {
-    resolvePromise(result ? services.postToDiscord(result.dateKey) : null, model.discordPromiseState);
-  }
-  watchFunction(resultToShareCB, shareResultACB);
 }

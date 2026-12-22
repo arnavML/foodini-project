@@ -42,7 +42,6 @@ async function withConnectedModel(play, changes = {}) {
     ]),
     getSavedDish: fake("savedDish", soup),
     getDrink: fake("drink", { id: 1, title: "Mojito", ingredients: [] }),
-    postToDiscord: fake("discord", { posted: true }),
     findProfile: fake("profile", { uid: "friend", name: "Friend" }),
     watchDailyLeaderboard(dateKey, onlyUids, onEntries, onError) {
       const listener = { dateKey, onlyUids, onEntries, onError, stopped: false };
@@ -198,20 +197,6 @@ test("a wrong friend code shows why", () =>
     },
     { findProfile: () => Promise.resolve(null) },
   ));
-
-test("a saved daily score goes to Discord, also when the day is played again", () =>
-  withConnectedModel(async (m, calls) => {
-    m.giveUp();
-    m.scorePosted();
-    await settle();
-    assert.deepEqual(calls.at(-1), ["discord", m.today]);
-    assert.equal(m.discordPromiseState.data.posted, true);
-    m.devResetDailyGame();
-    m.giveUp();
-    m.scorePosted();
-    await settle();
-    assert.equal(namesOf(calls).filter((name) => name === "discord").length, 2);
-  }));
 
 test("dishes without ingredients are skipped", async () => {
   const empty = { ...soup, id: 8, title: "Empty Pie", ingredients: [] };
