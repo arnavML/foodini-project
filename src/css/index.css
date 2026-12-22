@@ -22,6 +22,12 @@
   --color-sky: #8ab4ff;
   --color-hit: #2fa65a;
   --color-miss: #e8432e;
+  /* card prices, cheap to expensive: only on face-down cards (priceScaleView.jsx) */
+  --color-price-1: #1fae62;
+  --color-price-2: #a4e33b;
+  --color-price-3: #fff04a;
+  --color-price-4: #ff9326;
+  --color-price-5: #f0402c;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
   /* animations for the daily bonus games: animate-pop, -blink, -chase, -shake, -unroll */

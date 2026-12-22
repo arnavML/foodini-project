@@ -4,12 +4,13 @@
 // Props:
 //   budgetText, penaltyText -> "$100", "$10"
 //   maxSpinBonusText        -> "$20" (the biggest daily-spin money prize)
-//   clues                   -> [{ emoji, label, priceText, priceLevel }]  (priceLevel: 0 cheap .. 100 expensive)
+//   clues                   -> [{ emoji, label, priceText, priceLevel }]  (priceLevel: 0 cheap .. 4 expensive)
+//   priceScale              -> the texts of the price colours
 //   postResults             -> true if your results are posted to our Discord
 //   onPostResults(yes)      -> the player changed that
 //   onClose()
 // -----------------------------------------------------------------------------
-import { priceColor, PRICE_SCALE } from "./priceColorView.js";
+import { PRICE_COLORS, PriceScaleView } from "./priceScaleView.jsx";
 
 export function HowToPlayView(props) {
   function closeClickedACB() {
@@ -27,7 +28,7 @@ export function HowToPlayView(props) {
         <span>
           {clue.emoji} {clue.label}
         </span>
-        <b className="w-12 border-2 border-ink text-center" style={{ backgroundColor: priceColor(clue.priceLevel) }}>
+        <b className={"w-12 border-2 border-ink text-center " + PRICE_COLORS[clue.priceLevel]}>
           {clue.priceText}
         </b>
       </li>
@@ -57,9 +58,8 @@ export function HowToPlayView(props) {
           </li>
         </ul>
         <ul className="mt-2 border-3 border-ink bg-paper px-3 py-1 text-sm">{props.clues.map(renderClueCB)}</ul>
-        <p className="mt-3 flex items-center gap-2 text-sm">
-          Cheap <span className="h-4 grow border-3 border-ink" style={{ background: PRICE_SCALE }} /> Expensive
-        </p>
+        <p className="mt-3 mb-1 text-sm">A hidden tile's colour shows its price:</p>
+        <PriceScaleView texts={props.priceScale} />
         <p className="mt-3 text-sm">
           Guess any time. Wrong guess = <b>−{props.penaltyText}</b>. Score = money left. Giving up scores <b>$0</b>.
         </p>

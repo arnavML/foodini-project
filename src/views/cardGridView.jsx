@@ -6,7 +6,7 @@
 //
 // Props:
 //   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive, waitText }]
-//            priceLevel: 0 (cheap) to 100 (expensive) -> the colour behind the price
+//            priceLevel: 0 (cheap) to 4 (expensive) -> the colour of the face-down card
 //            tooExpensive: face down but you can't afford it -> the tile says so
 //            waitText: "No set origin" on an Origin card that can't be flipped (else "")
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
@@ -15,12 +15,13 @@
 //            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
 //            landed = the lottery just stopped here, dim = the lottery runs but not here,
 //            stamp = { text, good } on the card a price prize changed (else null)
+//   priceScale  -> the texts of the price colours, or null when every card is flipped
 //   lotteryText -> the line shown over the board while the lottery runs ("" = none)
 //   lotteryGood -> true for a good prize (free / half), false for double
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
-import { priceColor } from "./priceColorView.js";
+import { PRICE_COLORS, PriceScaleView } from "./priceScaleView.jsx";
 
 // react-card-flip is an older "CommonJS" package: depending on the bundler it
 // arrives directly or wrapped in { default }. This line works for both.
@@ -72,12 +73,11 @@ export function CardGridView(props) {
       </span>
     );
   }
-  // The front's colour: the lottery light first, then a changed price.
+  // The front's colour: the lottery light first, then its price. No colour = you can't flip it.
   function frontColor(card) {
     if (card.lit || card.landed) return props.lotteryGood ? " bg-mustard" : " bg-miss text-white";
-    if (card.priceChange === "down") return " bg-mustard/40";
-    if (card.priceChange === "up") return " bg-miss/25";
-    return " bg-white";
+    if (card.tooExpensive || card.waitText) return " bg-white";
+    return " " + PRICE_COLORS[card.priceLevel];
   }
   // Lifted when lit, pressed in when you click it, faded when you can't pay for it.
   function frontMotion(card) {
@@ -85,7 +85,7 @@ export function CardGridView(props) {
     if (card.landed) return " shadow-[6px_6px_0_var(--color-ink)]";
     if (card.dim) return " opacity-40 shadow-[3px_3px_0_var(--color-ink)]";
     if (card.canFlip) {
-      return " shadow-[3px_3px_0_var(--color-ink)] hover:bg-paper active:translate-x-[3px] active:translate-y-[3px] active:shadow-none";
+      return " shadow-[3px_3px_0_var(--color-ink)] hover:brightness-95 active:translate-x-[3px] active:translate-y-[3px] active:shadow-none";
     }
     if (card.tooExpensive || card.waitText) return " shadow-[3px_3px_0_var(--color-ink)] cursor-not-allowed opacity-50";
     return " shadow-[3px_3px_0_var(--color-ink)]";
@@ -105,7 +105,7 @@ export function CardGridView(props) {
         <button
           className={
             TILE +
-            " relative transition-[background-color,opacity,transform,box-shadow] duration-150" +
+            " relative transition-[background-color,filter,opacity,transform,box-shadow] duration-150" +
             frontColor(card) +
             frontMotion(card)
           }
@@ -116,18 +116,19 @@ export function CardGridView(props) {
           {stampMark(card)}
           <span className="flex w-full min-h-0 grow flex-col items-center justify-center px-0.5">
             {!card.tooExpensive && (
-              // smaller when the old price takes a line too, so a two-line label still fits
-              <span className={card.oldPriceText ? "text-xs leading-none sm:text-sm" : "text-base leading-tight sm:text-xl"}>{card.emoji}</span>
+              // smaller (gone on phones) when the old price takes a line too, so a two-line label still fits
+              <span className={card.oldPriceText ? "hidden text-sm leading-none font-black sm:inline" : "mb-0.5 text-base font-black leading-none sm:text-xl"}>{card.emoji}</span>
             )}
             <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
             {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
             {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
             {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight">{card.waitText}</span>}
           </span>
-          {/* the price tag: green = cheap, red = expensive */}
+          {/* the price, on white so it reads well on every colour */}
           <span
-            className={"w-full border-t-3 border-ink text-base font-black leading-tight text-ink sm:py-0.5 sm:text-lg" + (card.tooExpensive ? " line-through" : "")}
-            style={{ backgroundColor: priceColor(card.priceLevel) }}
+            className={
+              "mb-0.5 border-2 border-ink bg-white px-1.5 text-base font-black leading-tight text-ink sm:mb-1 sm:text-lg" + (card.tooExpensive ? " line-through" : "")
+            }
           >
             {card.priceText}
           </span>
@@ -165,6 +166,11 @@ export function CardGridView(props) {
         >
           {props.lotteryText}
         </p>
+      )}
+      {props.priceScale && (
+        <div className="mb-2">
+          <PriceScaleView texts={props.priceScale} />
+        </div>
       )}
       <div className="grid grid-cols-4 gap-2">{props.cards.map(renderCardCB)}</div>
     </div>
