@@ -246,11 +246,11 @@ export function FortuneCookieView(props) {
             <span className={"block text-base font-black uppercase " + (props.fortune.mood === "hurt" ? "text-miss" : "text-ink")}>
               {props.fortune.title}
             </span>
-            <span className="block text-[11px] italic text-ink/60">“{SAYING[props.fortune.mood]}”</span>
+            <span className="block text-[11px] italic text-ink/70">“{SAYING[props.fortune.mood]}”</span>
           </span>
         )}
       </button>
-      <p className={"caps text-ink/60 transition-opacity duration-300 " + (props.taps > 0 ? "opacity-0" : "")}>
+      <p className={"caps text-ink/70 transition-opacity duration-300 " + (props.taps > 0 ? "opacity-0" : "")}>
         {props.canTap ? "Tap it until it cracks" : "No draws left today"}
       </p>
     </div>

@@ -48,14 +48,14 @@ export function StatusView(props) {
               Result →
             </button>
           ) : (
-            <p className="caps pb-5 text-right text-ink/60">{props.summary}</p>
+            <p className="caps pb-5 text-right text-ink/70">{props.summary}</p>
           )}
           {props.corner}
         </div>
       </div>
       <div className="flex gap-1">{props.blocks.map(renderBlockCB)}</div>
       {props.guesses.length > 0 && <ol className="flex flex-col gap-1">{props.guesses.map(renderGuessCB)}</ol>}
-      {props.note && <p className="text-xs text-ink/60">{props.note}</p>}
+      {props.note && <p className="text-xs text-ink/70">{props.note}</p>}
     </section>
   );
 }

@@ -64,7 +64,7 @@ export function GuessBoxView(props) {
       </form>
 
       <div className="mt-2 flex items-center justify-between text-xs">
-        <span className="text-ink/60">Wrong guess = −{props.penaltyText}</span>
+        <span className="text-ink/70">Wrong guess = −{props.penaltyText}</span>
         {props.confirmGiveUp ? (
           <span className="flex items-center gap-2">
             <span className="font-bold">{props.giveUpText}</span>

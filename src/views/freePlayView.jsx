@@ -54,7 +54,7 @@ export function FreePlayView(props) {
           Resume current game
         </button>
       )}
-      <p className="text-xs text-ink/60">
+      <p className="text-xs text-ink/70">
         {props.dishCount} dishes in our database so far. It grows every day.
       </p>
     </div>

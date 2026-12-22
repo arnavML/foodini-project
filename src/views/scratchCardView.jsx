@@ -23,7 +23,7 @@ const BRUSH = 13; // half the width of a scratch
 const DONE_AT = 0.5; // share of foil scratched off before the rest falls away
 const SOUND_EVERY_MS = 45;
 const MAX_FLAKES = 26;
-const PRIZE_LOOK = { help: "text-hit", hurt: "text-miss", blank: "text-ink/50" };
+const PRIZE_LOOK = { help: "text-hit", hurt: "text-miss", blank: "text-ink/65" };
 
 function paintFoil(canvas) {
   const ctx = canvas.getContext("2d");
@@ -215,7 +215,7 @@ export function ScratchCardView(props) {
         <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2">
           <div className="flex items-baseline justify-between">
             <span className="text-[10px] font-black uppercase tracking-widest">Chef's ticket</span>
-            <span className="text-[9px] font-bold text-ink/50">No. {props.serial}</span>
+            <span className="text-[9px] font-bold text-ink/65">No. {props.serial}</span>
           </div>
           {/* the window: the prize, under the foil */}
           <div className="relative w-full border-2 border-ink" style={{ aspectRatio: WIDTH + " / " + HEIGHT }}>
@@ -246,10 +246,10 @@ export function ScratchCardView(props) {
             />
             {flakes.map(renderFlakeCB)}
           </div>
-          <p className="text-[8px] uppercase tracking-wider text-ink/45">One prize per ticket · Today only · Scratch gently</p>
+          <p className="text-[8px] uppercase tracking-wider text-ink/65">One prize per ticket · Today only · Scratch gently</p>
         </div>
       </div>
-      <p className={"caps text-ink/60 " + (props.done ? "invisible" : "")}>
+      <p className={"caps text-ink/70 " + (props.done ? "invisible" : "")}>
         {props.canScratch || props.prize ? "Scratch with your finger or mouse" : "No draws left today"}
       </p>
     </div>

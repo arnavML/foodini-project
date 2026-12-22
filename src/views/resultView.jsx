@@ -17,7 +17,7 @@ export function ResultView(props) {
     return (
       <div key={fact.label} className="border-3 border-ink bg-white p-2 text-center">
         <div className="text-lg font-black leading-tight">{fact.value}</div>
-        <div className="text-[10px] font-bold uppercase tracking-wider text-ink/60">{fact.label}</div>
+        <div className="text-[10px] font-bold uppercase tracking-wider text-ink/70">{fact.label}</div>
       </div>
     );
   }
@@ -57,7 +57,7 @@ export function ResultView(props) {
         <p className="caps">{props.gaveUp ? "score · you gave up, so it's $0" : "score"}</p>
       </section>
       {props.facts.length > 0 && <div className="-mt-2 grid grid-cols-3 gap-2">{props.facts.map(renderFactCB)}</div>}
-      {props.discordText && <p className="-mt-2 text-center text-xs font-bold text-ink/60">{props.discordText}</p>}
+      {props.discordText && <p className="-mt-2 text-center text-xs font-bold text-ink/70">{props.discordText}</p>}
 
       <section className="panel">
         <p className="caps">The dish was</p>

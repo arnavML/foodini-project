@@ -70,7 +70,7 @@ export function LeaderboardView(props) {
         <span className="w-6 text-center font-black">{rank}</span>
         <Avatar initial={entry.initial} look="bg-paper" />
         <span className="min-w-0 flex-1 truncate font-bold">{entry.mine ? entry.name + " (you)" : entry.name}</span>
-        <span className="hidden text-xs text-ink/60 sm:inline">{entry.flips} cards</span>
+        <span className="hidden text-xs text-ink/70 sm:inline">{entry.flips} cards</span>
         <span className={"w-14 text-right font-black " + (entry.won ? "" : "text-miss")}>{entry.scoreText}</span>
       </li>
     );
@@ -99,7 +99,7 @@ export function LeaderboardView(props) {
     <section className="flex flex-col gap-3">
       <div className="flex items-end justify-between gap-2">
         <div>
-          <p className="caps text-ink/60">Today · {props.dayText}</p>
+          <p className="caps text-ink/70">Today · {props.dayText}</p>
           <h1 className="title">Leaderboard</h1>
         </div>
         <span className="caps flex items-center gap-1.5 border-3 border-ink bg-white px-2 py-1 text-[10px]" title="Updates by itself when someone finishes">

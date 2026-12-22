@@ -43,6 +43,7 @@ import {
   historyAnswer,
 } from "./gameLogicModel.js";
 import { buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
+import { playerError } from "./loadErrorModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
 
 // A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
@@ -186,6 +187,7 @@ export const model = {
   pickedSuggestion: null,
   // Dish names for the suggestions, loaded ONCE from Firestore (not per letter!)
   dishNamesPromiseState: {},
+  loadTry: 0, // how often "Try again" was tapped after a loading error (not saved)
 
   // ===== Leaderboard & friends ===============================================
   leaderboardScope: "everyone", // "everyone" or "friends"
@@ -435,6 +437,12 @@ export const model = {
 
   setPostResults(yes) {
     this.postResults = yes;
+  },
+
+  // "Try again" after a loading error: loadingService.js notices the new number
+  // and repeats the requests that failed.
+  retryLoading() {
+    this.loadTry += 1;
   },
 
   // ===== Starting games ======================================================
@@ -775,8 +783,8 @@ export const model = {
   // loadingService.js calls this with the profile that has the code (or null).
   // An error thrown here is shown under the friend-code box.
   friendFound(profile) {
-    if (!profile) throw new Error("No player has that friend code.");
-    if (profile.uid === this.user.uid) throw new Error("That is your own code!");
+    if (!profile) throw playerError("No player has that friend code.");
+    if (profile.uid === this.user.uid) throw playerError("That is your own code!");
     function sameUidCB(f) {
       return f.uid === profile.uid;
     }
@@ -805,6 +813,7 @@ export const modelActions = {
   setLoginError: action,
   openHowToPlay: action,
   closeHowToPlay: action,
+  retryLoading: action,
   startDailyGame: action,
   startFreeGame: action,
   startDrinkGame: action,

@@ -26,6 +26,8 @@ import { PRICE_COLORS } from "./priceScaleView.jsx";
 // arrives directly or wrapped in { default }. This line works for both.
 const ReactCardFlip = ReactCardFlipPackage.default || ReactCardFlipPackage;
 
+// (max-[359px]: = smaller texts on very small phones, where a tile is only about 60px wide)
+
 // Colour of a REVEALED tile: ingredients mustard, clues sky.
 const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
 const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink text-center";
@@ -116,17 +118,17 @@ export function CardGridView(props) {
           <span className="flex w-full min-h-0 grow flex-col items-center justify-center px-0.5">
             {!card.tooExpensive && (
               // smaller (gone on phones) when the old price takes a line too, so a two-line label still fits
-              <span className={card.oldPriceText ? "hidden text-sm leading-none font-black sm:inline" : "mb-0.5 text-base font-black leading-none sm:text-xl"}>{card.emoji}</span>
+              <span className={card.oldPriceText ? "hidden text-sm leading-none font-black sm:inline" : "mb-0.5 text-base font-black leading-none max-[359px]:text-xs sm:text-xl"}>{card.emoji}</span>
             )}
-            <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
-            {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
-            {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
-            {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight">{card.waitText}</span>}
+            <span className="text-[10px] font-bold uppercase leading-tight max-[359px]:text-[8px]">{card.label}</span>
+            {card.oldPriceText && <span className="text-[10px] font-bold leading-none line-through opacity-75">{card.oldPriceText}</span>}
+            {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight max-[359px]:text-[8px]">Not enough money</span>}
+            {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight max-[359px]:text-[8px]">{card.waitText}</span>}
           </span>
           {/* the price, on white so it reads well on every colour */}
           <span
             className={
-              "mb-0.5 border-2 border-ink bg-white px-1.5 text-base font-black leading-tight text-ink sm:mb-1 sm:text-lg" + (card.tooExpensive ? " line-through" : "")
+              "mb-0.5 border-2 border-ink bg-white px-1.5 text-base font-black leading-tight text-ink max-[359px]:text-xs sm:mb-1 sm:text-lg" + (card.tooExpensive ? " line-through" : "")
             }
           >
             {card.priceText}
@@ -145,9 +147,9 @@ export function CardGridView(props) {
         ) : (
           <div className={TILE + " relative p-1 " + BACK_COLOR[card.type]}>
             {mysteryMark(card)}
-            {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-60">{card.label}</span>}
+            {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-75 max-[359px]:text-[8px]">{card.label}</span>}
             {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
-            <span className="text-xs font-bold uppercase leading-tight break-words">{card.text}</span>
+            <span className="max-w-full text-xs font-bold uppercase leading-tight break-words max-[359px]:text-[9px]">{card.text}</span>
           </div>
         )}
       </ReactCardFlip>

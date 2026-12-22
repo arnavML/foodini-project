@@ -21,6 +21,7 @@ import { db } from "./firebaseService.js";
 import { fetchDishById } from "./foodService.js";
 import { rememberDish, getDishList, findDishWithIngredients, buildDishDatabase } from "./dishCacheService.js";
 import { pickDish, dishAnswer } from "../model/gameLogicModel.js";
+import { playerError } from "../model/loadErrorModel.js";
 
 // Every dish that has already been a daily dish.
 function getUsedDishes() {
@@ -54,7 +55,7 @@ function chooseNewDailyDish() {
   }
   function fetchFirstDish(list) {
     // Brand-new database: nothing is ready yet, so fetch one dish (2 requests).
-    if (list.length === 0) throw new Error("The dish database is empty. Try again in a minute!");
+    if (list.length === 0) throw playerError("The dish database is empty. Try again in a minute!");
     const fallback = list[Math.floor(Math.random() * list.length)];
     return fetchDishById(fallback.id).then(function saveACB(dish) {
       rememberDish(dish).catch(console.error);

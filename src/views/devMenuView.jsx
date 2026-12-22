@@ -96,7 +96,7 @@ export function DevMenuView(props) {
   function renderFactCB(fact) {
     return (
       <div key={fact[0]} className="contents">
-        <dt className="text-ink/60">{fact[0]}</dt>
+        <dt className="text-ink/70">{fact[0]}</dt>
         <dd className="text-right font-bold">{fact[1]}</dd>
       </div>
     );
@@ -206,7 +206,7 @@ export function DevMenuView(props) {
         <p className="mt-3 min-h-4 text-xs font-bold text-hit" aria-live="polite">
           {props.lastAction}
         </p>
-        <p className="mt-1 text-[11px] text-ink/60">
+        <p className="mt-1 text-[11px] text-ink/70">
           Changes are saved to your account. The leaderboard keeps the first score you posted today.
         </p>
         <button className="caps mt-3 underline" onClick={turnOffClickedACB}>

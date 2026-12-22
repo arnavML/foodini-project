@@ -35,7 +35,9 @@ export function resolvePromise(prms, promiseState) {
     if (promiseState.promise === prms) promiseState.data = result;
   });
   const saveErrorACB = action(function saveErrorACB(err) {
-    if (promiseState.promise === prms) promiseState.error = err;
+    if (promiseState.promise !== prms) return;
+    promiseState.error = err;
+    if (!err.forPlayer) console.error(err); // the player sees a plain text, so keep the real one here
   });
 
   prms.then(saveDataACB).catch(saveErrorACB);
