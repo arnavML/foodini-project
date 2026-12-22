@@ -247,7 +247,7 @@ export function PizzaWheelView(props) {
     let look = "border-ink bg-paper text-ink";
     if (slice.jackpot) look = "border-ink bg-mustard text-ink";
     if (slice.mood === "hurt") look = "border-ink bg-paper text-miss";
-    if (slice.mood === "blank") look = "border-ink/40 bg-paper/90 text-ink/50";
+    if (slice.mood === "blank") look = "border-ink/40 bg-paper/90 text-ink/65";
     const active = index === props.activeIndex && (props.spinning || props.landed);
     if (active) look = "border-ink bg-ink text-mustard";
     const cutDone = ((index % (props.slices.length / 2)) + 1) * CUT_STAGGER_S + CUT_S * 0.5;
@@ -449,7 +449,7 @@ export function PizzaWheelView(props) {
       </div>
       {/* the centre: a SPIN button like the little "pizza saver" in a delivery box */}
       <button
-        className="absolute left-1/2 top-1/2 z-10 flex h-[20%] w-[20%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-3 border-ink bg-white text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_var(--color-ink)] enabled:hover:bg-mustard disabled:cursor-default disabled:text-ink/40"
+        className="absolute left-1/2 top-1/2 z-10 flex h-[20%] w-[20%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-3 border-ink bg-white text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_var(--color-ink)] enabled:hover:bg-mustard disabled:cursor-default disabled:text-ink/65"
         onClick={spinClickedACB}
         disabled={!props.canSpin || props.spinning || props.landed}
         aria-label="Spin the pizza wheel"

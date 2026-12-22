@@ -61,9 +61,9 @@ export const ReactRoot = observer(function ReactRootRender(props) {
   });
 
   // "promise" just has to be truthy here so SuspenseView shows the loading animation.
-  if (!props.model.authChecked) return <SuspenseView promise={true} />;
+  if (!props.model.authChecked) return <SuspenseView promise={true} loadingText="Opening Foodini…" />;
   if (!props.model.user) return <Login model={props.model} />;
-  if (!props.model.ready) return <SuspenseView promise={true} />;
+  if (!props.model.ready) return <SuspenseView promise={true} loadingText="Getting your saved games…" />;
 
   return <RouterProvider router={router} />;
 });

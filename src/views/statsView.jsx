@@ -24,7 +24,7 @@
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 
 const INK = "#111111";
-const DAY_LOOK = { won: "bg-hit text-white", lost: "bg-miss text-white", none: "bg-white text-ink/40" };
+const DAY_LOOK = { won: "bg-hit text-white", lost: "bg-miss text-white", none: "bg-white text-ink/65" };
 
 function dollarsCB(value) {
   return "$" + value;
@@ -55,7 +55,7 @@ export function StatsView(props) {
     props.onSelectBar(index);
   }
   function renderBarCB(point, index) {
-    return <Cell key={index} fill={index === props.selectedBar ? "#8ab4ff" : point.won ? "#ffcf33" : "#e8432e"} />;
+    return <Cell key={index} fill={index === props.selectedBar ? "#8ab4ff" : point.won ? "#ffcf33" : "#cf321f"} />;
   }
   const mostFlips = Math.max(1, ...props.flips.map(countCB));
   function countCB(row) {
@@ -89,7 +89,7 @@ export function StatsView(props) {
         )}
         <div className="p-2">
           <p className="line-clamp-2 text-xs font-bold leading-tight">{dish.title}</p>
-          <p className="mt-1 text-[10px] text-ink/60">{dish.meta}</p>
+          <p className="mt-1 text-[10px] text-ink/70">{dish.meta}</p>
         </div>
       </li>
     );
@@ -123,7 +123,7 @@ export function StatsView(props) {
 
           <section className="panel">
             <h2 className="caps">Daily scores</h2>
-            <p className="text-xs text-ink/60">Money left each day. Click a bar to see that day's dish.</p>
+            <p className="text-xs text-ink/70">Money left each day. Click a bar to see that day's dish.</p>
             <ResponsiveContainer width="100%" height={200}>
               <BarChart data={props.scoreChart} margin={{ top: 12, right: 4, left: 0, bottom: 0 }}>
                 <XAxis dataKey="day" tickLine={false} stroke={INK} tick={{ fontSize: 11 }} />
@@ -151,7 +151,7 @@ export function StatsView(props) {
       <section className="flex flex-col gap-2">
         <h2 className="caps">Solved dishes · {props.solvedCount}</h2>
         {props.solvedDishes.length === 0 ? (
-          <p className="panel text-sm text-ink/60">None yet. Your solved dishes will collect here.</p>
+          <p className="panel text-sm text-ink/70">None yet. Your solved dishes will collect here.</p>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">{props.solvedDishes.map(renderDishCB)}</ul>
         )}

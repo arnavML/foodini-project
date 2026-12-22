@@ -20,8 +20,8 @@
   --color-paper: #f3f0e8;
   --color-mustard: #ffcf33;
   --color-sky: #8ab4ff;
-  --color-hit: #2fa65a;
-  --color-miss: #e8432e;
+  --color-hit: #1f7f43;
+  --color-miss: #cf321f;
   /* card prices, cheap to expensive: only on face-down cards (priceScaleView.jsx) */
   --color-price-1: #1fae62;
   --color-price-2: #a4e33b;
@@ -180,7 +180,7 @@ body {
   }
 
   .field {
-    @apply w-full border-3 border-ink bg-white px-3 py-2.5 outline-none placeholder:text-ink/40 focus:bg-mustard/20;
+    @apply w-full border-3 border-ink bg-white px-3 py-2.5 outline-none placeholder:text-ink/65 focus:bg-mustard/20;
   }
 }
 

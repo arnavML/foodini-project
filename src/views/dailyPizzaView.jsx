@@ -129,7 +129,7 @@ export function DailyPizzaView(props) {
             </span>
           )}
         </span>
-        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/60")}>{props.locked ? "Unlock" : ready ? "Spin" : "New in " + props.nextText}</span>
+        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/70")}>{props.locked ? "Unlock" : ready ? "Spin" : "New in " + props.nextText}</span>
       </button>
     </div>
   );

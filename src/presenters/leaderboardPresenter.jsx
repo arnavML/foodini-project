@@ -13,7 +13,8 @@ import { observer } from "mobx-react-lite";
 import { useSearchParams } from "react-router-dom";
 import { LeaderboardView } from "../views/leaderboardView.jsx";
 import { FriendsView } from "../views/friendsView.jsx";
-import { SuspenseView } from "../views/suspenseView.jsx";
+import { Loading } from "./loadingPresenter.jsx";
+import { loadErrorTexts } from "../model/loadErrorModel.js";
 import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
 import { formatMoney, formatDay } from "../model/gameLogicModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
@@ -40,7 +41,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
 
   // ----- leaderboard -----
   const board = model.leaderboardPromiseState;
-  const loadingContent = board.data ? null : <SuspenseView promise={board.promise} error={board.error} />;
+  const loadingContent = board.data ? null : <Loading model={model} promiseState={board} loadingText="Loading the leaderboard…" />;
 
   function toRowCB(entry) {
     return {
@@ -73,7 +74,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
   let message = "";
   if (friendState.promise && friendState.error) {
     status = "error";
-    message = friendState.error.message;
+    message = loadErrorTexts(friendState.error).text;
   } else if (friendState.promise && friendState.data) {
     status = "added";
     message = friendState.data.name + " is now your friend!";

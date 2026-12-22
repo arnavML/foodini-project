@@ -2,7 +2,7 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the game page (the daily dish, free play OR the drink
 // challenge: model.activeMode decides).
-//   dish still loading  -> SuspenseView
+//   dish still loading  -> Loading (loadingPresenter.jsx)
 //   otherwise           -> GameBoardView with StatusView, the daily bonus
 //                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
 //
@@ -16,7 +16,7 @@
 // -----------------------------------------------------------------------------
 import { useState, useEffect } from "react";
 import { observer } from "mobx-react-lite";
-import { SuspenseView } from "../views/suspenseView.jsx";
+import { Loading } from "./loadingPresenter.jsx";
 import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
@@ -41,6 +41,9 @@ function soundOn() {
 
 // Every kind of game gets its own fresh board (the key), so the display state
 // of one (the lottery, "Sure?") never leaks into another.
+// What the player reads while the dish or drink loads.
+const LOADING_TEXTS = { daily: "Setting today's table…", drink: "Mixing today's drink…", free: "Picking a dish for you…" };
+
 export const Game = observer(function GameRender(props) {
   const model = props.model;
   const [spinNext, setSpinNext] = useState(false); // open the pizza wheel when the daily board comes back?
@@ -135,7 +138,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   const dishState = model.currentDishPromiseState;
   const game = model.currentGame;
   if (!game || !dishState.data) {
-    return <SuspenseView promise={dishState.promise} error={dishState.error} />;
+    return <Loading model={model} promiseState={dishState} loadingText={LOADING_TEXTS[model.activeMode]} />;
   }
 
   const finished = model.currentStatus !== "playing";

@@ -56,7 +56,7 @@ export function DailyBonusView(props) {
       >
         <div className="flex items-start justify-between gap-2">
           <div>
-            <p className="caps text-ink/60">{props.kicker}</p>
+            <p className="caps text-ink/70">{props.kicker}</p>
             <h2 id="bonus-title" className="title">
               {props.title}
             </h2>

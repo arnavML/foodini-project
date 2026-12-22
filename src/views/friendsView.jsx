@@ -12,7 +12,7 @@
 //   codeCopied, linkCopied
 //   onCopyCode(), onCopyLink(), onAddFriend(code), onRemoveFriend(uid)
 // -----------------------------------------------------------------------------
-const TODAY_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink/60" };
+const TODAY_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink/70" };
 
 export function FriendsView(props) {
   function copyCodeClickedACB() {
@@ -40,19 +40,19 @@ export function FriendsView(props) {
         </span>
         <span className="min-w-0 flex-1 truncate font-bold">{friend.name}</span>
         <span className={"border-2 border-ink px-1.5 py-0.5 text-[11px] font-bold uppercase " + TODAY_LOOK[friend.todayMood]}>{friend.todayText}</span>
-        <button className="px-1 text-lg font-black text-ink/40 hover:text-miss" onClick={removeClickedACB} title={"Remove " + friend.name} aria-label={"Remove " + friend.name}>
+        <button className="px-1 text-lg font-black text-ink/65 hover:text-miss" onClick={removeClickedACB} title={"Remove " + friend.name} aria-label={"Remove " + friend.name}>
           ×
         </button>
       </li>
     );
   }
-  const messageColor = props.status === "error" ? "text-miss" : props.status === "added" ? "text-hit" : "text-ink/60";
+  const messageColor = props.status === "error" ? "text-miss" : props.status === "added" ? "text-hit" : "text-ink/70";
 
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-end justify-between">
         <h2 className="title text-xl">Friends</h2>
-        <span className="caps text-ink/60">{props.friends.length} added</span>
+        <span className="caps text-ink/70">{props.friends.length} added</span>
       </div>
 
       {props.friends.length === 0 ? (

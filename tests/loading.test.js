@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "../src/model/FoodiniModel.js";
 import { makeDish } from "../src/model/gameLogicModel.js";
+import { loadErrorTexts } from "../src/model/loadErrorModel.js";
 import { drinkOfDay } from "../src/model/drinkLogicModel.js";
 import { connectLoading } from "../src/services/loadingService.js";
 import { findDishWithIngredients } from "../src/services/dishCacheService.js";
@@ -112,6 +113,40 @@ test("opening the drink challenge loads the drink, and again only after an error
   );
 });
 
+test("Try again repeats what failed, and only that", () => {
+  let broken = true;
+  let dishTries = 0;
+  let listTries = 0;
+  const changes = {
+    getDailyDish() {
+      dishTries++;
+      return broken ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve(dish);
+    },
+    getDishList() {
+      listTries++;
+      return Promise.resolve([]);
+    },
+  };
+  const realError = console.error;
+  console.error = () => {}; // the real error is printed for developers
+  return withConnectedModel(async (m) => {
+    const texts = loadErrorTexts(m.currentDishPromiseState.error);
+    assert.doesNotMatch(texts.text, /fetch/);
+    assert.equal(texts.canRetry, true);
+    broken = false;
+    m.retryLoading();
+    await settle();
+    assert.equal(m.currentDish.title, dish.title);
+    assert.equal(m.currentDishPromiseState.error, null);
+    m.retryLoading();
+    await settle();
+    assert.equal(dishTries, 2);
+    assert.equal(listTries, 1);
+  }, changes).finally(() => {
+    console.error = realError;
+  });
+});
+
 test("every free-play game loads a dish that isn't today's", () =>
   withConnectedModel(async (m, calls) => {
     m.startFreeGame();
@@ -126,6 +161,7 @@ test("every free-play game loads a dish that isn't today's", () =>
     m.startFreeGame();
     await settle();
     assert.match(m.currentDishPromiseState.error.message, /No dish in our database/);
+    assert.equal(loadErrorTexts(m.currentDishPromiseState.error).canRetry, false);
   }));
 
 test("the leaderboard is live and follows the scope, the friends and the login", () =>

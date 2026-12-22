@@ -5,6 +5,8 @@
 // "1" in the address is its free public key, and it allows calls from any
 // site, so the browser can call it directly. One request per player and day.
 // -----------------------------------------------------------------------------
+import { playerError } from "../model/loadErrorModel.js";
+
 const API_URL = "https://www.thecocktaildb.com/api/json/v1/1/";
 const INGREDIENT_IMAGE_URL = "https://www.thecocktaildb.com/images/ingredients/";
 const MAX_INGREDIENTS = 15; // the API has strIngredient1 ... strIngredient15
@@ -36,14 +38,14 @@ export function toDrink(data, entry) {
 export function getDrink(entry) {
   const query = new URLSearchParams({ i: entry.id });
   function gotResponseACB(response) {
-    if (response.status !== 200) throw new Error("The drinks API answered " + response.status + ". Tap Daily to go back, then try again in a minute.");
+    if (response.status !== 200) throw playerError("The drinks service isn't answering (" + response.status + "). Wait a minute, then try again.");
     return response.json();
   }
   function noAnswerACB() {
-    throw new Error("The drinks API can't be reached. Tap Daily to go back, then try again.");
+    throw playerError("The drinks service can't be reached. Check your internet connection, then try again.");
   }
   function gotDataACB(data) {
-    if (!data.drinks || !data.drinks.length) throw new Error("Today's drink could not be found.");
+    if (!data.drinks || !data.drinks.length) throw playerError("Today's drink could not be found.");
     return toDrink(data.drinks[0], entry);
   }
   return fetch(API_URL + "lookup.php?" + query).catch(noAnswerACB).then(gotResponseACB).then(gotDataACB);

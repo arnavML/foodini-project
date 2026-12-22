@@ -24,6 +24,7 @@
 //   stage 2: response.json() reads the body and turns it into JS objects
 // -----------------------------------------------------------------------------
 import { makeDish } from "../model/gameLogicModel.js";
+import { playerError } from "../model/loadErrorModel.js";
 
 // Milliseconds between two requests (the free plan allows 1 per second).
 const MIN_TIME_BETWEEN_REQUESTS = 1100;
@@ -70,7 +71,7 @@ function withoutEmptyValues(params) {
 // Stage 2 of fetch. Throwing here makes the promise REJECT, so the error
 // ends up in promiseState.error and the SuspenseView shows it.
 function gotResponseACB(response) {
-  if (response.status === 402) throw new Error("Today's Spoonacular quota is used up. Try again tomorrow!");
+  if (response.status === 402) throw playerError("Today's Spoonacular quota is used up. Try again tomorrow!");
   if (response.status !== 200) throw new Error("Spoonacular problem: HTTP " + response.status);
   return response.json();
 }

@@ -11,7 +11,7 @@
 //   onBack()
 // -----------------------------------------------------------------------------
 const BAR = { help: "bg-hit", hurt: "bg-miss", blank: "bg-ink/25" };
-const HEADING = { help: "text-hit", hurt: "text-miss", blank: "text-ink/50" };
+const HEADING = { help: "text-hit", hurt: "text-miss", blank: "text-ink/65" };
 
 export function PrizeGuideView(props) {
   function backClickedACB() {
