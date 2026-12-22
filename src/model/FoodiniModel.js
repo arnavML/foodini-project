@@ -651,9 +651,16 @@ export const model = {
     if (this.activeMode === "drink") this.activeMode = "daily";
   },
   // Today's drink can be played again from the start (the pizza is locked again).
+  // The drink only shows while the daily game is going and a spin is left, so
+  // a used spin is given back, and a finished daily game starts over too.
   devResetDrink() {
-    this.drinkGame = this.activeMode === "drink" ? newGameProgress("drink", this.today) : null;
+    const onDrinkBoard = this.activeMode === "drink";
+    this.activeMode = "daily";
+    if (this.currentStatus !== "playing") this.devResetDailyGame();
+    else if (this.spinsLeft === 0) this.devResetSpin();
+    this.drinkGame = null;
     this.clearGuessBox();
+    if (onDrinkBoard) this.startDrinkGame();
   },
   // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
   devSetNextReward(rewardId) {
