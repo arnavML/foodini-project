@@ -35,7 +35,6 @@ function stampFor(percent) {
   if (percent > 0) return { text: "½ PRICE", good: true };
   return { text: "×2 PRICE", good: false };
 }
-const MYSTERY_EMOJI = { cookie: "🥠", scratch: "🎟️" };
 function soundOn() {
   return window.localStorage.getItem("foodiniSound") !== "off"; // same switch as the bonus pop-up
 }
@@ -223,8 +222,6 @@ const GameBoard = observer(function GameBoardRender(props) {
       canFlip,
       // the daily mystery tile, once it is turned over (face down it looks like any card)
       mystery: flipped && Boolean(mysteryTile) && mysteryTile.cardId === card.id,
-      // what pops out of it while its prize waits to be opened ("" = nothing)
-      mysteryEmoji: model.mysteryWaiting && mysteryTile.cardId === card.id ? MYSTERY_EMOJI[mysteryTile.kind] : "",
       // face down, but you can't pay for it: say why (on phones there is no hover)
       tooExpensive: !flipped && !model.canFlip(card) && model.cardAvailable(card),
       // the Origin card of a dish without a known origin: say why it can't be flipped

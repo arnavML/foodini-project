@@ -38,7 +38,6 @@ import {
   playWin,
   playLose,
   playBlank,
-  playMysteryTile,
 } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
@@ -76,7 +75,7 @@ const DAMPING = 16;
 const SLICE_SOUND_GAP_MS = 240; // = CUT_STAGGER_S in pizzaWheelView.jsx
 const COOKIE_TAPS = 5; // knocks that break the fortune cookie
 const COOKIE_SLIP_MS = 650; // the halves fall apart, then the slip comes out
-const MYSTERY_DELAY_MS = 2100; // the tile turns over, shakes and pops (index.css), then its show opens
+const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
 const SOUND_KEY = "foodiniSound";
 
 // Where on the pizza (0-360, clockwise from its own top) the pointer is.
@@ -250,7 +249,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const [cardKey, setCardKey] = useState(0);
   const [justLanded, setJustLanded] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false); // the prize guide (the ? button)
-  const [mysteryOpened, setMysteryOpened] = useState(false); // the tile's animation is over: the corner button may show
   // The clock, for "new pizza in 5h 12m": ticks every 30 seconds.
   const [now, setNow] = useState(Date.now);
 
@@ -368,11 +366,8 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   showNow.current = show;
   useEffect(
     function openMysteryLaterACB() {
-      setMysteryOpened(false);
       if (!mysteryWaiting) return undefined;
-      sound(playMysteryTile);
       const timer = window.setTimeout(function openMysteryACB() {
-        setMysteryOpened(true);
         if (showNow.current !== null) return; // something else is open
         resetRound(); // a fresh scratch card / cookie
         setShow("mystery");
@@ -622,7 +617,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         wonToday={wonToday}
         nextText={nextText}
         helpText={pizzaHelp}
-        mysteryWaiting={mysteryWaiting && mysteryOpened}
+        mysteryWaiting={mysteryWaiting}
         onOpenWheel={openWheelACB}
         onOpenMystery={openMysteryACB}
       />

@@ -12,7 +12,6 @@
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
-//            mysteryEmoji: the mystery tile opens now: it shakes and this pops out ("" = no)
 //            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
 //            landed = the lottery just stopped here, dim = the lottery runs but not here,
 //            stamp = { text, good } on the card a price prize changed (else null)
@@ -100,7 +99,7 @@ export function CardGridView(props) {
       <ReactCardFlip
         key={card.id}
         isFlipped={card.flipped}
-        containerClassName={"card-holder relative aspect-square" + (card.lit || card.landed ? " z-10" : "") + (card.mysteryEmoji ? " z-10 mystery-shake" : "")}
+        containerClassName={"card-holder relative aspect-square" + (card.lit || card.landed ? " z-10" : "")}
         containerStyle={card.landed ? { animation: "lottery-bump 0.5s ease-out both" } : undefined}
       >
         {/* FRONT: what kind of tile it is, and its price */}
@@ -148,7 +147,6 @@ export function CardGridView(props) {
         ) : (
           <div className={TILE + " relative p-1 " + BACK_COLOR[card.type]}>
             {mysteryMark(card)}
-            {card.mysteryEmoji && <span className="mystery-pop pointer-events-none absolute z-20 text-5xl">{card.mysteryEmoji}</span>}
             {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-75 max-[359px]:text-[8px]">{card.label}</span>}
             {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
             <span className="max-w-full text-xs font-bold uppercase leading-tight break-words max-[359px]:text-[9px]">{card.text}</span>

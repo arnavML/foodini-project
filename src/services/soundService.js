@@ -154,13 +154,6 @@ export function playBlank() {
   tone(440, 160, "triangle", 0.04);
 }
 
-// The mystery tile opens: six knocks while it shakes, then a pop (the delays
-// match the mystery animations in index.css).
-export function playMysteryTile() {
-  for (let i = 0; i < 6; i++) sweep(170 + i * 22, 80, 70, "sine", 0.1 + i * 0.025, 700 + i * 110);
-  sweep(220, 1100, 130, "triangle", 0.16, 1400);
-}
-
 // One hop of the card lottery: a short click that gets lower as it slows down.
 export function playLotteryHop(progress) {
   tone(1500 - 700 * progress, 30, "square", 0.03);

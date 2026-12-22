@@ -204,7 +204,7 @@ export function ScratchCardView(props) {
   }
 
   return (
-    <div className="mystery-grow flex h-60 flex-col items-center justify-center gap-3">
+    <div className="mystery-zoom flex h-60 flex-col items-center justify-center gap-3">
       {/* the ticket: a stub on the left, torn off along the dotted line */}
       <div className="flex w-full max-w-[21rem] border-3 border-ink bg-[#fffaf0] shadow-[5px_5px_0_var(--color-ink)]">
         <div className="flex w-10 shrink-0 flex-col items-center justify-between border-r-2 border-dashed border-ink/40 bg-mustard py-2">
