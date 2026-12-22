@@ -24,7 +24,7 @@ import { CardGridView } from "../views/cardGridView.jsx";
 import { DrinkResultView } from "../views/drinkResultView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
-import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogicModel.js";
+import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice, priceLevel } from "../model/gameLogicModel.js";
 import { playLotteryHop, playStamp, playWin, playLose } from "../services/soundService.js";
 
 const LOTTERY_START_MS = 550; // time to scroll the board into view first
@@ -212,6 +212,7 @@ const GameBoard = observer(function GameBoardRender(props) {
     return {
       ...card,
       priceText: price === 0 ? "Free" : formatMoney(price),
+      priceLevel: priceLevel(price),
       oldPriceText: priceChange ? formatMoney(card.price) : "",
       priceChange,
       flipped,
