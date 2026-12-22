@@ -193,7 +193,7 @@ export function buildCards(dish, seedText) {
       type: "ingredient",
       kind: "ingredient",
       label: "Ingredient",
-      emoji: "?", // the same for all: what it is stays a secret until it is flipped
+      emoji: "📝", // the same for all: what it is stays a secret until it is flipped
       price: ingredientCardPrice(ingredient.price, totalCents),
       text: ingredient.name,
       image: ingredient.image,
