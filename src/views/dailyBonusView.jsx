@@ -16,14 +16,8 @@
 //   actionText   -> text of the big button, or "" for no button
 //   actionDisabled
 //   guide        -> the rendered prize guide, or null when it is closed
-//   flyFrom      -> { x, y, size } of the mystery tile on the screen while the
-//                   show still flies out of it, else null. Until it lands, only
-//                   the show itself is visible, not the box around it.
-//   onLanded()   -> it has landed
 //   onAction(), onToggleGuide(), onToggleSound(), onClose()
 // -----------------------------------------------------------------------------
-import { useLayoutEffect, useRef } from "react";
-
 const RESULT_LOOK = {
   help: "bg-hit text-white",
   hurt: "bg-miss text-white",
@@ -31,26 +25,11 @@ const RESULT_LOOK = {
 };
 
 export function DailyBonusView(props) {
-  const homeRef = useRef(null); // where the show belongs in the box
-  const flying = Boolean(props.flyFrom);
-  // The way from the show's place to the tile, for the mystery-fly animation (index.css).
-  function aimACB() {
-    if (!props.flyFrom) return;
-    const home = homeRef.current;
-    const box = home.getBoundingClientRect();
-    home.style.setProperty("--fly-x", props.flyFrom.x - (box.left + box.width / 2) + "px");
-    home.style.setProperty("--fly-y", props.flyFrom.y - (box.top + box.height / 2) + "px");
-    home.style.setProperty("--fly-scale", String(props.flyFrom.size / box.width));
-  }
-  useLayoutEffect(aimACB, [props.flyFrom]);
-  function animationEndedACB(event) {
-    if (event.animationName === "mystery-fly") props.onLanded();
-  }
   function closeClickedACB() {
     props.onClose();
   }
   function backdropClickedACB(event) {
-    if (event.target === event.currentTarget && !flying) props.onClose(); // only clicks OUTSIDE the box
+    if (event.target === event.currentTarget) props.onClose(); // only clicks OUTSIDE the box
   }
   function actionClickedACB() {
     props.onAction();
@@ -63,20 +42,19 @@ export function DailyBonusView(props) {
   }
   return (
     <div
-      className={"fixed inset-0 z-50 flex items-center justify-center p-4 transition-colors duration-300 " + (flying ? "bg-transparent" : "bg-ink/60")}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4"
       onClick={backdropClickedACB}
     >
       <div
         className={
-          "panel relative flex max-h-[96dvh] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full max-w-sm flex-col gap-4 transition-colors duration-200 " +
-          (flying ? "border-transparent bg-transparent shadow-none " : "overflow-y-auto overflow-x-hidden ") +
+          "panel relative flex max-h-[96dvh] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden w-full max-w-sm flex-col gap-4 overflow-y-auto overflow-x-hidden " +
           (props.shake ? "animate-shake" : "")
         }
         role="dialog"
         aria-modal="true"
         aria-labelledby="bonus-title"
       >
-        <div className={"flex items-start justify-between gap-2 transition-opacity duration-200 " + (flying ? "invisible opacity-0" : "")}>
+        <div className="flex items-start justify-between gap-2">
           <div>
             <p className="caps text-ink/70">{props.kicker}</p>
             <h2 id="bonus-title" className="title">
@@ -118,11 +96,7 @@ export function DailyBonusView(props) {
         {props.guide}
         {/* hidden, not removed, while the guide is open: a half-scratched card keeps its foil */}
         <div className={props.guide ? "hidden" : "flex flex-col gap-4"}>
-          <div ref={homeRef} className="pt-8">
-            <div className={flying ? "mystery-flying" : ""} onAnimationEnd={animationEndedACB}>
-              {props.game}
-            </div>
-          </div>
+          <div className="pt-8">{props.game}</div>
 
           <div aria-live="polite">
             {props.result && (

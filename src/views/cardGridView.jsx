@@ -12,10 +12,10 @@
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
+//            mysteryEmoji: the mystery tile opens now: it shakes and this pops out ("" = no)
 //            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
 //            landed = the lottery just stopped here, dim = the lottery runs but not here,
 //            stamp = { text, good } on the card a price prize changed (else null)
-//   mysteryPhase -> the turned-over mystery tile now does this: "shake", "burst" or "" (nothing)
 //   lotteryText -> the line shown over the board while the lottery runs ("" = none)
 //   lotteryGood -> true for a good prize (free / half), false for double
 //   onFlipCard(cardId)
@@ -28,14 +28,6 @@ import { PRICE_COLORS } from "./priceScaleView.jsx";
 const ReactCardFlip = ReactCardFlipPackage.default || ReactCardFlipPackage;
 
 // (max-[359px]: = smaller texts on very small phones, where a tile is only about 60px wide)
-
-// The 14-pointed star behind the bursting mystery tile.
-function burstPointCB(_, i) {
-  const angle = (i / 28) * Math.PI * 2;
-  const radius = i % 2 ? 62 : 92;
-  return (Math.cos(angle) * radius).toFixed(1) + "," + (Math.sin(angle) * radius).toFixed(1);
-}
-const BURST_POINTS = Array.from({ length: 28 }, burstPointCB).join(" ");
 
 // Colour of a REVEALED tile: ingredients mustard, clues sky.
 const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
@@ -54,27 +46,6 @@ export function CardGridView(props) {
         ?
       </span>
     );
-  }
-  // Behind the mystery tile when it bursts: a flat star, like in a comic.
-  function burst(card) {
-    if (!card.mystery || props.mysteryPhase !== "burst") return null;
-    return (
-      <svg
-        className="pointer-events-none absolute -inset-[45%] h-[190%] w-[190%]"
-        viewBox="-100 -100 200 200"
-        style={{ animation: "mystery-burst 0.6s ease-out both" }}
-        aria-hidden="true"
-      >
-        <polygon points={BURST_POINTS} fill="#ffffff" stroke="#111111" strokeWidth="5" strokeLinejoin="miter" />
-      </svg>
-    );
-  }
-  // How the whole tile moves (the lottery's bump, or the mystery tile opening).
-  function tileMotion(card) {
-    if (card.landed) return { animation: "lottery-bump 0.5s ease-out both" };
-    if (card.mystery && props.mysteryPhase === "shake") return { animation: "mystery-shake 0.7s ease-in-out both" };
-    if (card.mystery && props.mysteryPhase === "burst") return { animation: "mystery-recoil 0.45s ease-out both" };
-    return undefined;
   }
   // The stamp on a card a price prize changed: big and slammed on when the
   // lottery lands, then a small tag in the corner for as long as it lasts.
@@ -129,8 +100,8 @@ export function CardGridView(props) {
       <ReactCardFlip
         key={card.id}
         isFlipped={card.flipped}
-        containerClassName={"card-holder relative aspect-square" + (card.lit || card.landed || (card.mystery && props.mysteryPhase) ? " z-10" : "")}
-        containerStyle={tileMotion(card)}
+        containerClassName={"card-holder relative aspect-square" + (card.lit || card.landed ? " z-10" : "") + (card.mysteryEmoji ? " z-10 mystery-shake" : "")}
+        containerStyle={card.landed ? { animation: "lottery-bump 0.5s ease-out both" } : undefined}
       >
         {/* FRONT: what kind of tile it is, and its price */}
         <button
@@ -175,14 +146,12 @@ export function CardGridView(props) {
             />
           </div>
         ) : (
-          <div id={card.mystery ? "mystery-tile" : undefined} className="relative h-full w-full">
-            {burst(card)}
-            <div className={TILE + " relative p-1 " + BACK_COLOR[card.type]}>
-              {mysteryMark(card)}
-              {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-75 max-[359px]:text-[8px]">{card.label}</span>}
-              {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
-              <span className="max-w-full text-xs font-bold uppercase leading-tight break-words max-[359px]:text-[9px]">{card.text}</span>
-            </div>
+          <div className={TILE + " relative p-1 " + BACK_COLOR[card.type]}>
+            {mysteryMark(card)}
+            {card.mysteryEmoji && <span className="mystery-pop pointer-events-none absolute z-20 text-5xl">{card.mysteryEmoji}</span>}
+            {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-75 max-[359px]:text-[8px]">{card.label}</span>}
+            {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
+            <span className="max-w-full text-xs font-bold uppercase leading-tight break-words max-[359px]:text-[9px]">{card.text}</span>
           </div>
         )}
       </ReactCardFlip>
