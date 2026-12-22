@@ -404,7 +404,10 @@ export const model = {
     this.friends = saved.friends;
     this.seenHowToPlay = saved.seenHowToPlay;
     this.postResults = saved.postResults !== false;
-    if (saved.drinkGame) this.drinkGame = saved.drinkGame;
+    // Also when it is null (the drink was reset there). Keeping the old one here
+    // would save it straight back, and undo the reset in both copies.
+    this.drinkGame = saved.drinkGame || null;
+    if (!this.drinkGame && this.activeMode === "drink") this.activeMode = "daily";
     if (saved.dailyGame) {
       this.dailyGame = saved.dailyGame;
       this.checkNewDay(true); // the other copy may already be playing a new day's dish
@@ -626,7 +629,7 @@ export const model = {
     this.today = today;
     this.history = this.history.filter(notTodayCB);
     this.dailyGame = newGameProgress("daily", today);
-    this.drinkGame = null; // the drink challenge too
+    this.drinkGame = newGameProgress("drink", today); // the drink challenge too
     this.scoreToPost = null;
     this.activeMode = "daily";
     this.clearGuessBox();
@@ -658,7 +661,7 @@ export const model = {
     this.activeMode = "daily";
     if (this.currentStatus !== "playing") this.devResetDailyGame();
     else if (this.spinsLeft === 0) this.devResetSpin();
-    this.drinkGame = null;
+    this.drinkGame = newGameProgress("drink", this.today);
     this.clearGuessBox();
     if (onDrinkBoard) this.startDrinkGame();
   },
