@@ -70,6 +70,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   const [seenCount, setSeenCount] = useState(null);
   const [lottery, setLottery] = useState(null);
   const [bonusOpen, setBonusOpen] = useState(false); // is the daily bonus pop-up open?
+  const [mysteryPhase, setMysteryPhase] = useState(""); // the mystery tile opens: "shake", then "burst" (dailyBonusPresenter.jsx)
   const bonuses = model.priceBonusList;
   const bonusCount = model.priceBonusCount;
   const loaded = Boolean(model.currentGame && model.currentDishPromiseState.data);
@@ -242,7 +243,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   if (isDaily) {
     title = "Daily · " + formatDay(game.dateKey);
     note = "";
-    corner = <DailyBonus model={model} startOpen={props.openWheel} onOpenChange={bonusOpenChangeACB} />;
+    corner = <DailyBonus model={model} startOpen={props.openWheel} onOpenChange={bonusOpenChangeACB} onMysteryPhase={setMysteryPhase} />;
   }
   if (isDrink) {
     title = "Drink · " + formatDay(game.dateKey);
@@ -298,6 +299,7 @@ const GameBoard = observer(function GameBoardRender(props) {
       cardGrid={
         <CardGridView
           cards={model.currentCards.map(prepareCardCB)}
+          mysteryPhase={mysteryPhase}
           lotteryText={lotteryText}
           lotteryGood={Boolean(lottery) && lottery.percent > 0}
           onFlipCard={flipCardACB}

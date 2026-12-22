@@ -83,6 +83,10 @@
 body {
   @apply bg-paper font-mono text-ink antialiased;
 }
+/* the mystery tile's burst may stick out at the side: no sideways scrolling */
+#root {
+  overflow-x: clip;
+}
 
 /* The pizza wheel's slicing (pizzaWheelView.jsx): each cut is drawn from one
    edge to the other while a small pizza cutter rolls along it. Units inside
@@ -124,6 +128,86 @@ body {
     transform: translateY(6%);
     opacity: 1;
   }
+}
+
+/* The mystery tile: it shakes harder and harder, bursts, and the scratch card
+   or fortune cookie jumps out of it and flies to its place in the pop-up
+   (dailyBonusView.jsx sets --fly-x, --fly-y and --fly-scale: from here to the tile). */
+@keyframes mystery-shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  12% {
+    transform: rotate(-3deg);
+  }
+  24% {
+    transform: rotate(3deg);
+  }
+  38% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  52% {
+    transform: rotate(6deg) scale(1.06);
+  }
+  66% {
+    transform: rotate(-9deg) scale(1.1);
+  }
+  80% {
+    transform: rotate(9deg) scale(1.12);
+  }
+  92% {
+    transform: scale(0.88); /* ducks down just before the pop */
+  }
+}
+@keyframes mystery-recoil {
+  0% {
+    transform: scale(0.82);
+  }
+  45% {
+    transform: scale(1.1);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes mystery-burst {
+  0% {
+    transform: scale(0.4) rotate(-12deg);
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.15) rotate(6deg);
+    opacity: 0;
+  }
+}
+@keyframes mystery-fly {
+  0% {
+    transform: translate(var(--fly-x), var(--fly-y)) scale(calc(var(--fly-scale) * 0.3)) rotate(-30deg);
+    animation-timing-function: cubic-bezier(0.15, 0.8, 0.4, 1);
+  }
+  32% {
+    transform: translate(var(--fly-x), calc(var(--fly-y) - 64px)) scale(calc(var(--fly-scale) * 1.5)) rotate(14deg);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  }
+  80% {
+    transform: translate(0, -10px) scale(1.1) rotate(-5deg);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+.mystery-flying {
+  animation: mystery-fly 0.95s both;
+  pointer-events: none;
+}
+/* only the object itself flies, not the line of text under it */
+.mystery-flying p.caps {
+  opacity: 0;
 }
 
 /* react-card-flip wraps the two card faces in its own divs.

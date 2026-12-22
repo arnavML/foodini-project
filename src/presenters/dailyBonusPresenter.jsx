@@ -9,7 +9,7 @@
 //                      the button opens that (model.startDrinkGame)
 //   the mystery tile - one ordinary-looking card hides a bonus; flip it and
 //                      it opens as a scratch card (ScratchCardView) or a
-//                      fortune cookie (FortuneCookieView)
+//                      fortune cookie (FortuneCookieView) that pops out of the tile
 // The MODEL draws and saves the prize (model.spinDailyWheel / model.openMystery)
 // the moment the player commits (spin / first scratch / last tap); the shows
 // only differ in how they reveal it. This presenter keeps the UI state of the
@@ -38,6 +38,8 @@ import {
   playWin,
   playLose,
   playBlank,
+  playMysteryShake,
+  playMysteryPop,
 } from "../services/soundService.js";
 
 // ----- The pizza wheel's motion -----------------------------------------------
@@ -75,7 +77,8 @@ const DAMPING = 16;
 const SLICE_SOUND_GAP_MS = 240; // = CUT_STAGGER_S in pizzaWheelView.jsx
 const COOKIE_TAPS = 5; // knocks that break the fortune cookie
 const COOKIE_SLIP_MS = 650; // the halves fall apart, then the slip comes out
-const MYSTERY_DELAY_MS = 700; // let the flipped card be seen before its show opens
+const MYSTERY_DELAY_MS = 700; // let the flipped card be seen first ...
+const MYSTERY_SHAKE_MS = 700; // ... then it shakes (= mystery-shake in cardGridView.jsx) and its show pops out
 const SOUND_KEY = "foodiniSound";
 
 // Where on the pizza (0-360, clockwise from its own top) the pointer is.
@@ -249,6 +252,9 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const [cardKey, setCardKey] = useState(0);
   const [justLanded, setJustLanded] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false); // the prize guide (the ? button)
+  // The mystery tile's place on the screen while its show flies out of it, else null.
+  const [flyFrom, setFlyFrom] = useState(null);
+  const [mysteryClosed, setMysteryClosed] = useState(false); // its pop-up was closed (or never opened): show the button to open it
   // The clock, for "new pizza in 5h 12m": ticks every 30 seconds.
   const [now, setNow] = useState(Date.now);
 
@@ -353,7 +359,6 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     },
     [slicing],
   );
-  // Flipping the mystery tile opens its show, once the card has turned over.
   // Tell the game page when the pop-up opens or closes (the board's card
   // lottery waits until it is closed).
   function reportOpenACB() {
@@ -361,19 +366,44 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   }
   useEffect(reportOpenACB, [show]);
 
+  // Flipping the mystery tile opens its show: once the card has turned over it
+  // shakes, and then the scratch card or cookie jumps out of it. The board shows
+  // the tile's part ("shake", then "burst"), this presenter's pop-up the rest.
   const mysteryWaiting = model.mysteryWaiting;
   const showNow = useRef(show); // the timer below reads the CURRENT show, not the one from when it started
   showNow.current = show;
   useEffect(
     function openMysteryLaterACB() {
+      setMysteryClosed(false);
       if (!mysteryWaiting) return undefined;
-      const timer = window.setTimeout(function openMysteryACB() {
-        if (showNow.current !== null) return; // something else is open
+      let timer = window.setTimeout(function shakeACB() {
+        if (showNow.current !== null) {
+          setMysteryClosed(true); // something else is open
+          return;
+        }
+        props.onMysteryPhase("shake");
+        sound(playMysteryShake);
+        timer = window.setTimeout(popOutACB, MYSTERY_SHAKE_MS);
+      }, MYSTERY_DELAY_MS);
+      function popOutACB() {
+        if (showNow.current !== null) {
+          props.onMysteryPhase("");
+          setMysteryClosed(true);
+          return;
+        }
+        const tile = document.getElementById("mystery-tile");
+        if (tile) {
+          const box = tile.getBoundingClientRect();
+          setFlyFrom({ x: box.left + box.width / 2, y: box.top + box.height / 2, size: box.width });
+        }
+        props.onMysteryPhase("burst");
+        sound(playMysteryPop);
         resetRound(); // a fresh scratch card / cookie
         setShow("mystery");
-      }, MYSTERY_DELAY_MS);
+      }
       return function cancelACB() {
         window.clearTimeout(timer);
+        props.onMysteryPhase("");
       };
     },
     [mysteryWaiting, model.devMysteryOpens], // (devMysteryOpens: the developer menu's "open it now")
@@ -412,7 +442,13 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setGuideOpen(false);
     setShow("mystery");
   }
+  function landedInPopUpACB() {
+    setFlyFrom(null);
+    props.onMysteryPhase("");
+  }
   function closeACB() {
+    if (show === "mystery") setMysteryClosed(true);
+    setFlyFrom(null);
     if (spin) {
       // closed mid-spin: jump to the end
       setAngle(spin.settled);
@@ -595,6 +631,8 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         game={mysteryGame}
         result={landed ? toPrize(latest) : null}
         shake={landed && justLanded && latest && moodOf(latest) === "hurt"}
+        flyFrom={flyFrom}
+        onLanded={landedInPopUpACB}
         actionText={landed ? "Back to the game" : ""}
         actionDisabled={false}
         guide={guide}
@@ -617,7 +655,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
         wonToday={wonToday}
         nextText={nextText}
         helpText={pizzaHelp}
-        mysteryWaiting={mysteryWaiting}
+        mysteryWaiting={mysteryWaiting && mysteryClosed}
         onOpenWheel={openWheelACB}
         onOpenMystery={openMysteryACB}
       />
