@@ -10,6 +10,8 @@ import {
   WRONG_GUESS_PENALTY,
   MAX_INGREDIENT_CARDS,
   INGREDIENT_PRICE_POOL,
+  CHEAP_PRICE,
+  EXPENSIVE_PRICE,
   MIN_INGREDIENT_PRICE,
   MAX_INGREDIENT_PRICE,
   CLUE_CARDS,
@@ -481,6 +483,16 @@ export function computeBalance(cards, flippedIds, guesses, bonusMoney = 0, paidP
 // A price with a discount in percent, in whole cents: (1000, 50) -> 500
 export function discountedPrice(price, percent) {
   return Math.round((price * (100 - percent)) / 100);
+}
+
+// How expensive a price is, from 0 (cheap) to 100 (expensive). The views turn
+// it into a colour from green to red. The square root gives the many low prices
+// more room: $2, $4 and $8 get clearly different colours, not almost the same.
+export function priceLevel(cents) {
+  const low = Math.sqrt(CHEAP_PRICE);
+  const high = Math.sqrt(EXPENSIVE_PRICE);
+  const level = (Math.sqrt(Math.max(cents, 0)) - low) / (high - low);
+  return Math.round(Math.min(Math.max(level, 0), 1) * 100);
 }
 
 // The daily spin: which slice of SPIN_REWARDS a random number from 0 up to 1

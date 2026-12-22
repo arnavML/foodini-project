@@ -36,6 +36,7 @@ import {
   isWonCB,
   isWrongCB,
   discountedPrice,
+  priceLevel,
   pickSpinReward,
   pickMysteryTile,
   lotteryPath,
@@ -300,6 +301,15 @@ test("pickMysteryTile: same day -> same tile, never the photo, scratch or cookie
   }
   assert.equal(kinds.size, 2); // both kinds show up over a month
   assert.equal(pickMysteryTile([{ id: "clue-photo", kind: "photo" }], "2026-12-21"), null);
+});
+
+test("priceLevel goes from 0 (cheap) to 100 (expensive) and never outside that", () => {
+  assert.equal(priceLevel(0), 0); // a free card
+  assert.equal(priceLevel(200), 0);
+  assert.equal(priceLevel(3000), 100);
+  assert.equal(priceLevel(6000), 100); // the photo at double price
+  const levels = [200, 400, 600, 800, 1600, 1800, 2000, 3000].map(priceLevel);
+  for (let i = 1; i < levels.length; i++) assert.ok(levels[i] - levels[i - 1] >= 5); // every clue price has its own colour
 });
 
 test("computeBalance adds the spin bonus and uses what was really paid for discounted cards", () => {

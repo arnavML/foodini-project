@@ -26,6 +26,11 @@ export const INGREDIENT_PRICE_POOL = 6000;
 export const MIN_INGREDIENT_PRICE = 200; // $2
 export const MAX_INGREDIENT_PRICE = 1800; // $18
 
+// The two ends of the price colours (see priceLevel in gameLogicModel.js):
+// $2 and less is green, $30 and more is red.
+export const CHEAP_PRICE = 200;
+export const EXPENSIVE_PRICE = 3000;
+
 // Clue cards have fixed prices chosen by us (the app).
 // "kind" tells gameLogicModel.js what to show on the card.
 export const CLUE_CARDS = [

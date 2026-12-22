@@ -7,7 +7,7 @@
 import { observer } from "mobx-react-lite";
 import { HowToPlayView } from "../views/howToPlayView.jsx";
 import { START_BUDGET, WRONG_GUESS_PENALTY, CLUE_CARDS, MAX_SPIN_BONUS } from "../model/gameRulesModel.js";
-import { formatMoney } from "../model/gameLogicModel.js";
+import { formatMoney, priceLevel } from "../model/gameLogicModel.js";
 
 export const HowToPlay = observer(function HowToPlayRender(props) {
   if (!props.model.showHowToPlay) return null;
@@ -19,7 +19,7 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
     props.model.setPostResults(yes);
   }
   function toExampleCB(clue) {
-    return { emoji: clue.emoji, label: clue.label, priceText: formatMoney(clue.price) };
+    return { emoji: clue.emoji, label: clue.label, priceText: formatMoney(clue.price), priceLevel: priceLevel(clue.price) };
   }
   return (
     <HowToPlayView

@@ -6,6 +6,7 @@
 //
 // Props:
 //   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive, waitText }]
+//            priceLevel: 0 (cheap) to 100 (expensive) -> the colour behind the price
 //            tooExpensive: face down but you can't afford it -> the tile says so
 //            waitText: "No set origin" on an Origin card that can't be flipped (else "")
 //            priceChange: "down" / "up" when today's spin changed the price (else "");
@@ -19,6 +20,7 @@
 //   onFlipCard(cardId)
 // -----------------------------------------------------------------------------
 import ReactCardFlipPackage from "react-card-flip";
+import { priceColor } from "./priceColorView.js";
 
 // react-card-flip is an older "CommonJS" package: depending on the bundler it
 // arrives directly or wrapped in { default }. This line works for both.
@@ -26,7 +28,7 @@ const ReactCardFlip = ReactCardFlipPackage.default || ReactCardFlipPackage;
 
 // Colour of a REVEALED tile: ingredients mustard, clues sky.
 const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
-const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink p-1 text-center";
+const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink text-center";
 // Ink colour of a stamp: green for a good prize, red for a bad one.
 function stampColor(stamp) {
   return stamp.good ? "border-hit text-hit" : "border-miss text-miss";
@@ -112,20 +114,28 @@ export function CardGridView(props) {
           title={card.canFlip ? "Flip for " + card.priceText : card.tooExpensive ? "Not enough money" : card.waitText}
         >
           {stampMark(card)}
-          {!card.tooExpensive && (
-            // smaller when the old price takes a line too, so a two-line label still fits
-            <span className={card.oldPriceText ? "text-sm leading-none" : "text-xl"}>{card.emoji}</span>
-          )}
-          <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
-          {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
-          <span className={"text-lg font-black leading-none" + (card.tooExpensive ? " line-through" : "")}>{card.priceText}</span>
-          {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
-          {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight">{card.waitText}</span>}
+          <span className="flex w-full min-h-0 grow flex-col items-center justify-center px-0.5">
+            {!card.tooExpensive && (
+              // smaller when the old price takes a line too, so a two-line label still fits
+              <span className={card.oldPriceText ? "text-xs leading-none sm:text-sm" : "text-base leading-tight sm:text-xl"}>{card.emoji}</span>
+            )}
+            <span className="text-[10px] font-bold uppercase leading-tight">{card.label}</span>
+            {card.oldPriceText && <span className="text-[10px] font-bold line-through opacity-60">{card.oldPriceText}</span>}
+            {card.tooExpensive && <span className="text-[9px] font-bold uppercase leading-tight">Not enough money</span>}
+            {card.waitText && <span className="text-[9px] font-bold uppercase leading-tight">{card.waitText}</span>}
+          </span>
+          {/* the price tag: green = cheap, red = expensive */}
+          <span
+            className={"w-full border-t-3 border-ink text-base font-black leading-tight text-ink sm:py-0.5 sm:text-lg" + (card.tooExpensive ? " line-through" : "")}
+            style={{ backgroundColor: priceColor(card.priceLevel) }}
+          >
+            {card.priceText}
+          </span>
         </button>
 
         {/* BACK: the revealed ingredient or clue */}
         {card.kind === "photo" && card.image ? (
-          <div className={TILE + " relative overflow-hidden p-0"}>
+          <div className={TILE + " relative overflow-hidden"}>
             <img
               className="blurred-photo h-full w-full object-cover"
               src={card.image}
@@ -133,7 +143,7 @@ export function CardGridView(props) {
             />
           </div>
         ) : (
-          <div className={TILE + " relative " + BACK_COLOR[card.type]}>
+          <div className={TILE + " relative p-1 " + BACK_COLOR[card.type]}>
             {mysteryMark(card)}
             {card.type === "clue" && <span className="text-[9px] font-bold uppercase opacity-60">{card.label}</span>}
             {card.image && <img className="h-9 w-9 object-contain mix-blend-multiply" src={card.image} alt="" />}
