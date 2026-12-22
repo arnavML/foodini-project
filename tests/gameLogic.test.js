@@ -29,7 +29,7 @@ import {
   simpleDishName,
   findDishFamily,
   isSimpleDish,
-  firstLetters,
+  firstLetterClue,
   dishAnswer,
   dishGroup,
   editDistance,
@@ -197,11 +197,15 @@ test("suggestions match every typed word and skip duplicates", () => {
     { id: 4, title: "spaghetti carbonara" },
   ];
   assert.deepEqual(
-    suggestDishNames(names, "spag carb", 6).map((n) => n.id),
+    suggestDishNames(names, "spag carb").map((n) => n.id),
     [1],
   );
-  assert.equal(suggestDishNames(names, "spaghetti", 6).length, 2);
-  assert.deepEqual(suggestDishNames(names, "s", 6), []); // too short
+  assert.equal(suggestDishNames(names, "spaghetti").length, 2);
+  assert.equal(suggestDishNames(names, "s").length, 2); // one letter is enough
+  assert.deepEqual(suggestDishNames(names, "g"), []); // ... but it must start a word
+  assert.deepEqual(suggestDishNames(names, " "), []);
+  const order = [{ id: 7, title: "Beef Curry" }, { id: 8, title: "Curry Soup" }];
+  assert.deepEqual(suggestDishNames(order, "c").map((n) => n.id), [8, 7]); // names that begin with it come first
 });
 
 test("money is shown from cents", () => {
@@ -390,7 +394,7 @@ test("everyday names: long recipe titles become names people can guess", () => {
   assert.ok(isSimpleDish("Instant Pot Beef Stew"));
   assert.ok(!isSimpleDish(long)); // 4 words: too specific for the daily dish
   assert.ok(!isSimpleDish("Garlicky Kale")); // not a well-known kind of dish
-  assert.equal(firstLetters("Mac and Cheese"), "M•• and C•••••");
+  assert.equal(firstLetterClue("Mac and Cheese"), "M… · 3 words");
 });
 
 test("naming the dish well enough counts as right", () => {
@@ -433,7 +437,7 @@ test("suggestions show each everyday name once", () => {
     { id: 1, title: "Crockpot Beef Stew" },
     { id: 2, title: "Easy Beef Stew with Carrots" },
   ];
-  assert.deepEqual(suggestDishNames(names, "stew", 6), [{ id: 1, title: "Beef Stew" }]);
+  assert.deepEqual(suggestDishNames(names, "stew"), [{ id: 1, title: "Beef Stew" }]);
 });
 
 test("hand-checked answers win over the automatic name", () => {

@@ -74,6 +74,10 @@ export const DevMenu = observer(function DevMenuRender(props) {
     model.devResetSpin();
     done("Today's bonus draws are back.");
   }
+  function solveDrinkACB() {
+    model.devSolveDrink();
+    done("The pizza spin is unlocked.");
+  }
   function addMoneyACB() {
     model.devAddMoney(EXTRA_MONEY);
     done(formatMoney(EXTRA_MONEY) + " added to the game on the board.");
@@ -121,6 +125,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
 
   const game = model.currentGame;
   const dish = model.currentDish;
+  const answer = dish && (model.activeMode === "drink" ? dish.title : dishAnswer(dish) + " · " + dish.title);
   // Where today's mystery tile is (for testing), and what became of it.
   function mysteryFact() {
     const tile = model.mysteryTile;
@@ -161,7 +166,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       open={open}
       facts={[
         ["Day", model.today],
-        ["Board", model.activeMode === "daily" ? "Daily" : "Free play"],
+        ["Board", { daily: "Daily", free: "Free play", drink: "Drink challenge" }[model.activeMode]],
         ["Money", formatMoney(model.currentBalance)],
         ["Status", model.currentStatus],
         ["Bonus", model.spinRewards.map(labelCB).join(", ") + " (" + model.spinsLeft + " left)"],
@@ -170,7 +175,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
         ["Shield/curse", effectFact()],
         ["Games saved", String(model.history.length)],
       ]}
-      answerText={showAnswer ? (dish ? dishAnswer(dish) + " · " + dish.title + " (#" + dish.id + ")" : "No dish loaded yet") : ""}
+      answerText={showAnswer ? (dish ? answer + " (#" + dish.id + ")" : "No dish loaded yet") : ""}
       hasGame={Boolean(game)}
       prizeChoices={PRIZE_CHOICES}
       nextPrizeId={model.devNextRewardId || ""}
@@ -185,6 +190,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
       onClose={closeACB}
       onResetDaily={resetDailyACB}
       onResetSpin={resetSpinACB}
+      onSolveDrink={solveDrinkACB}
       onAddMoney={addMoneyACB}
       onAddStreakDay={addStreakDayACB}
       onNextPrize={nextPrizeACB}

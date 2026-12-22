@@ -129,7 +129,7 @@ export function CardGridView(props) {
             <img
               className="blurred-photo h-full w-full object-cover"
               src={card.image}
-              alt="Blurred photo of the dish"
+              alt="Blurred photo of the answer"
             />
           </div>
         ) : (

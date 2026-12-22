@@ -1,6 +1,7 @@
 // gamePresenter.jsx
 // -----------------------------------------------------------------------------
-// PRESENTER for the game page (daily OR free play: model.activeMode decides).
+// PRESENTER for the game page (the daily dish, free play OR the drink
+// challenge: model.activeMode decides).
 //   dish still loading  -> SuspenseView
 //   otherwise           -> GameBoardView with StatusView, the daily bonus
 //                          (dailyBonusPresenter.jsx, daily only), GuessBoxView, CardGridView
@@ -20,6 +21,7 @@ import { GameBoardView } from "../views/gameBoardView.jsx";
 import { StatusView } from "../views/statusView.jsx";
 import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
+import { DrinkResultView } from "../views/drinkResultView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
 import { formatMoney, formatDay, plural, moneyBlocks, isWrongCB, lotteryPath, lotteryHopMs, discountedPrice } from "../model/gameLogicModel.js";
@@ -37,7 +39,22 @@ function soundOn() {
   return window.localStorage.getItem("foodiniSound") !== "off"; // same switch as the bonus pop-up
 }
 
+// Every kind of game gets its own fresh board (the key), so the display state
+// of one (the lottery, "Sure?") never leaks into another.
 export const Game = observer(function GameRender(props) {
+  const model = props.model;
+  const [spinNext, setSpinNext] = useState(false); // open the pizza wheel when the daily board comes back?
+  function leaveDrinkACB() {
+    setSpinNext(model.drinkResult === "won");
+    model.startDailyGame();
+  }
+  function wheelOpenedACB() {
+    setSpinNext(false);
+  }
+  return <GameBoard key={model.activeMode} model={model} openWheel={spinNext} onWheelOpened={wheelOpenedACB} onLeaveDrink={leaveDrinkACB} />;
+});
+
+const GameBoard = observer(function GameBoardRender(props) {
   const model = props.model;
   // Tiny UI-only state (is the "Sure?" question showing?), so it lives here,
   // not in the model.
@@ -122,6 +139,7 @@ export const Game = observer(function GameRender(props) {
   }
 
   const finished = model.currentStatus !== "playing";
+  const isDrink = game.mode === "drink";
 
   const lotteryRunning = Boolean(lottery);
   // A prize the board shows: the lottery already landed on it (or it is landing now).
@@ -133,12 +151,18 @@ export const Game = observer(function GameRender(props) {
   const shownBonuses = bonuses.filter(shownCB);
 
   // ----- Event handlers -------------------------------------------------------
+  // The end of a game: the result page, or for a drink the box above its board.
+  function showEnd() {
+    if (isDrink) window.scrollTo({ top: 0, behavior: "smooth" });
+    else window.location.hash = "#/result";
+  }
   function flipCardACB(cardId) {
     if (lotteryRunning) return;
     model.flipCard(cardId);
   }
   function bonusOpenChangeACB(isOpen) {
     setBonusOpen(isOpen);
+    if (isOpen) props.onWheelOpened();
   }
   function guessTextACB(text) {
     model.setGuessText(text);
@@ -148,7 +172,7 @@ export const Game = observer(function GameRender(props) {
   }
   function guessACB() {
     model.submitGuess();
-    if (model.currentStatus !== "playing") window.location.hash = "#/result";
+    if (model.currentStatus !== "playing") showEnd();
   }
   function giveUpACB() {
     if (!confirmGiveUp) {
@@ -157,7 +181,7 @@ export const Game = observer(function GameRender(props) {
     }
     setConfirmGiveUp(false);
     model.giveUp();
-    window.location.hash = "#/result";
+    showEnd();
   }
   function cancelGiveUpACB() {
     setConfirmGiveUp(false);
@@ -208,6 +232,23 @@ export const Game = observer(function GameRender(props) {
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;
   const isDaily = game.mode === "daily";
+  let title = "Free play";
+  let note = "Free play: no streak, no leaderboard.";
+  let corner = null;
+  if (isDaily) {
+    title = "Daily · " + formatDay(game.dateKey);
+    note = "";
+    corner = <DailyBonus model={model} startOpen={props.openWheel} onOpenChange={bonusOpenChangeACB} />;
+  }
+  if (isDrink) {
+    title = "Drink · " + formatDay(game.dateKey);
+    note = finished ? "" : "Drink challenge: guess today's drink to unlock your pizza spin. One try a day, and the money left doesn't count.";
+    corner = finished ? null : (
+      <button className="btn-plain px-2 text-sm whitespace-nowrap" onClick={props.onLeaveDrink}>
+        ← Dish
+      </button>
+    );
+  }
   let lotteryText = "";
   if (lottery) {
     const prize = stampFor(lottery.percent).text.toLowerCase();
@@ -216,16 +257,21 @@ export const Game = observer(function GameRender(props) {
 
   return (
     <GameBoardView
+      result={
+        isDrink && finished ? (
+          <DrinkResultView solved={model.drinkResult === "won"} canSpin={model.spinsLeft > 0} drink={model.currentDish} onContinue={props.onLeaveDrink} />
+        ) : null
+      }
       status={
         <StatusView
-          title={isDaily ? "Daily · " + formatDay(game.dateKey) : "Free play"}
+          title={title}
           moneyText={formatMoney(model.currentBalance)}
           blocks={moneyBlocks(model.currentBalance, START_BUDGET)}
           summary={plural(game.flippedIds.length, "card") + " · " + wrongGuesses + " wrong"}
           guesses={game.guesses}
-          note={isDaily ? "" : "Free play: no streak, no leaderboard."}
-          finished={finished}
-          corner={isDaily ? <DailyBonus model={model} onOpenChange={bonusOpenChangeACB} /> : null}
+          note={note}
+          finished={finished && !isDrink}
+          corner={corner}
           onShowResult={showResultACB}
         />
       }
@@ -234,6 +280,8 @@ export const Game = observer(function GameRender(props) {
           text={model.guessText}
           suggestions={model.guessSuggestions}
           disabled={finished}
+          placeholder={isDrink ? "Name the drink..." : "Name the dish..."}
+          giveUpText={isDrink ? "No spin today?" : "Score $0?"}
           penaltyText={formatMoney(model.nextWrongGuessCost)}
           confirmGiveUp={confirmGiveUp}
           onTextChange={guessTextACB}

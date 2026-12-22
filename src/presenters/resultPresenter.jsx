@@ -59,7 +59,7 @@ export const Result = observer(function ResultRender(props) {
   }
   return (
     <ResultView
-      finished={model.currentStatus !== "playing"}
+      finished={model.currentStatus !== "playing" && model.currentGame.mode !== "drink" /* a drink has no result page */}
       won={won}
       isDaily={model.currentGame.mode === "daily"}
       gaveUp={model.currentGame.gaveUp}

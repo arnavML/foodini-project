@@ -3,7 +3,7 @@
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebasePersistence.js).
 //
-//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, seenHowToPlay, postResults }
+//   Firestore layout:  users/{uid} -> { history, friends, dailyGame, drinkGame, seenHowToPlay, postResults }
 //                      leaderboards/{dateKey}/scores/{uid} (see leaderboardService.js)
 //
 // Flow:
@@ -46,6 +46,7 @@ export function modelToPersistence(model) {
     history: JSON.parse(JSON.stringify(model.history)),
     friends: JSON.parse(JSON.stringify(model.friends)),
     dailyGame: model.dailyGame ? JSON.parse(JSON.stringify(model.dailyGame)) : null,
+    drinkGame: model.drinkGame ? JSON.parse(JSON.stringify(model.drinkGame)) : null,
     seenHowToPlay: model.seenHowToPlay,
     postResults: model.postResults,
   };
@@ -59,6 +60,7 @@ function cleanSavedData(data) {
     friends: saved.friends || [],
     // Only restore the daily game if it is from TODAY.
     dailyGame: saved.dailyGame && saved.dailyGame.dateKey === todayKey() ? saved.dailyGame : null,
+    drinkGame: saved.drinkGame && saved.drinkGame.dateKey === todayKey() ? saved.drinkGame : null, // (the drink challenge too)
     seenHowToPlay: Boolean(saved.seenHowToPlay),
     postResults: saved.postResults !== false, // on, unless the player turned it off
   };
@@ -146,6 +148,7 @@ export function connectToFirebase(model, watchFunction) {
   // means the effect runs whenever any of these values changes.
   function checkACB() {
     const game = model.dailyGame;
+    const drink = model.drinkGame;
     return [
       model.ready,
       model.history.length,
@@ -160,6 +163,10 @@ export function connectToFirebase(model, watchFunction) {
       game && game.priceBonuses && game.priceBonuses.length, // price prizes left (one goes when its card is flipped)
       game && game.bonusMoney, // the spin, or the developer menu's "add money"
       game && game.guessEffects && game.guessEffects.length, // shields and curses
+      drink && drink.dateKey, // the drink challenge
+      drink && drink.flippedIds.length,
+      drink && drink.guesses.length,
+      drink && drink.result,
       model.seenHowToPlay,
       model.postResults,
     ];

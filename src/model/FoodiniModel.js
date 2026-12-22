@@ -45,7 +45,9 @@ import {
   dishAnswer,
   historyAnswer,
 } from "./gameLogicModel.js";
+import { drinkOfDay, buildDrinkCards, isCorrectDrink, suggestDrinks } from "./drinkLogicModel.js";
 import { START_BUDGET, MIN_AFTER_SPIN, WRONG_GUESS_PENALTY } from "./gameRulesModel.js";
+import { getDrink } from "../services/drinkService.js";
 import { getDailyDish } from "../services/dailyDishService.js";
 import { getDishList, getSavedDish } from "../services/dishCacheService.js";
 import { postToDiscord } from "../services/discordService.js";
@@ -56,7 +58,7 @@ import { watchDailyLeaderboard, findProfile } from "../services/leaderboardServi
 let stopLeaderboard = null;
 let stopFriendScores = null;
 
-// A fresh, empty game. "mode" is "daily" or "free".
+// A fresh, empty game. "mode" is "daily", "free" or "drink" (the drink challenge).
 // Ids of the daily-bonus draws of a game. (Games saved before draws became a
 // list have a single spinRewardId.)
 function spinIdsOf(game) {
@@ -168,11 +170,15 @@ export const model = {
 
   // ===== The games ==========================================================
   today: todayKey(),
-  activeMode: "daily", // which game the board shows: "daily" or "free"
+  activeMode: "daily", // which game the board shows: "daily", "free" or "drink"
   dailyGame: null, // progress of today's daily game (saved, so a reload can't cheat)
   scoreToPost: null, // a finished daily game whose score must go to the leaderboard (firebasePersistence.js posts it)
   dailyDishPromiseState: {},
   discordPromiseState: { promise: null, data: null, error: null }, // posting today's result, see discordEffect
+  // The drink challenge: the same game with a drink. Solving it unlocks today's
+  // pizza spin. Saved like the daily game. When it ends it gets a "result".
+  drinkGame: null,
+  drinkPromiseState: {},
   freeGame: null, // progress of the current free-play game (not saved)
   freeDishPromiseState: {},
   freePlayFilters: { cuisine: "", diet: "" },
@@ -201,9 +207,11 @@ export const model = {
 
   // ===== Computed values (read-only, calculated from the state above) =======
   get currentGame() {
+    if (this.activeMode === "drink") return this.drinkGame;
     return this.activeMode === "daily" ? this.dailyGame : this.freeGame;
   },
   get currentDishPromiseState() {
+    if (this.activeMode === "drink") return this.drinkPromiseState;
     return this.activeMode === "daily" ? this.dailyDishPromiseState : this.freeDishPromiseState;
   },
   get currentDish() {
@@ -211,6 +219,7 @@ export const model = {
   },
   get currentCards() {
     if (!this.currentDish || !this.currentGame) return [];
+    if (this.currentGame.mode === "drink") return buildDrinkCards(this.currentDish, this.currentGame.dateKey);
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
   },
@@ -310,9 +319,22 @@ export const model = {
       this.currentStatus === "playing"
     );
   },
-  // Can the player draw right now? Only on the daily board, only while that
-  // game is still going, and only while draws are left today.
+  // How today's drink challenge ended: "won", "lost", or null (not finished).
+  get drinkResult() {
+    const game = this.drinkGame;
+    return (game && game.dateKey === this.today && game.result) || null;
+  },
+  // Is there a spin on this board that the drink challenge can still unlock?
+  get spinLocked() {
+    return this.spinPossible && !this.drinkResult;
+  },
+  // Can the player draw right now? Only once today's drink is solved.
   get canSpin() {
+    return this.spinPossible && this.drinkResult === "won";
+  },
+  // A draw makes sense: we are on the daily board, that game is still going,
+  // and draws are left today.
+  get spinPossible() {
     return (
       this.activeMode === "daily" &&
       Boolean(this.dailyGame) &&
@@ -327,11 +349,15 @@ export const model = {
   // (If the list failed to load we show nothing: a list holding ONLY the
   // answer would give it away!)
   get guessSuggestions() {
+    if (this.activeMode === "drink") {
+      const chosen = this.pickedSuggestion && this.pickedSuggestion.title === this.guessText;
+      return chosen ? [] : suggestDrinks(this.guessText);
+    }
     if (!this.dishNamesPromiseState.data) return [];
     if (this.pickedSuggestion && this.pickedSuggestion.title === this.guessText) return []; // already chosen
     const names = [...this.dishNamesPromiseState.data];
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
-    return suggestDishNames(names, this.guessText, 6);
+    return suggestDishNames(names, this.guessText);
   },
   // How many dishes in our database are ready to play (shown on Free play).
   get readyDishCount() {
@@ -360,6 +386,7 @@ export const model = {
     this.history = data.history || [];
     this.friends = data.friends || [];
     this.dailyGame = data.dailyGame || null;
+    this.drinkGame = data.drinkGame || null;
     this.seenHowToPlay = Boolean(data.seenHowToPlay);
     this.postResults = data.postResults !== false; // (on, unless the player turned it off)
     this.scoreToPost = null;
@@ -373,6 +400,7 @@ export const model = {
     this.friends = saved.friends;
     this.seenHowToPlay = saved.seenHowToPlay;
     this.postResults = saved.postResults !== false;
+    if (saved.drinkGame) this.drinkGame = saved.drinkGame;
     if (saved.dailyGame) {
       this.dailyGame = saved.dailyGame;
       this.checkNewDay(true); // the other copy may already be playing a new day's dish
@@ -420,6 +448,20 @@ export const model = {
     this.clearGuessBox();
   },
 
+  // Opens the drink challenge (from the locked pizza). One drink a day, the
+  // same for everyone; its progress is saved, so a reload can't start it over.
+  startDrinkGame() {
+    if (!this.spinLocked) return;
+    if (!this.drinkGame || this.drinkGame.dateKey !== this.today) this.drinkGame = newGameProgress("drink", this.today);
+    const state = this.drinkPromiseState;
+    if (state.dateKey !== this.today || state.error) {
+      state.dateKey = this.today;
+      resolvePromise(getDrink(drinkOfDay(this.today)), state);
+    }
+    this.activeMode = "drink";
+    this.clearGuessBox();
+  },
+
   // Loads the guess-box names once per visit (from Firestore, see dishCacheService.js).
   loadDishNames() {
     if (this.dishNamesPromiseState.promise) return;
@@ -463,10 +505,10 @@ export const model = {
   // still counts for its own day.
   checkNewDay(cameBack) {
     if (!this.ready || this.today === todayKey()) return;
-    const game = this.dailyGame;
-    const busy = Boolean(game) && this.activeMode === "daily" && this.currentStatus === "playing" && game.flippedIds.length + game.guesses.length > 0;
+    const game = this.currentGame;
+    const busy = Boolean(game) && game.mode !== "free" && this.currentStatus === "playing" && game.flippedIds.length + game.guesses.length > 0;
     if (busy && !cameBack) return;
-    if (this.activeMode === "daily") this.startDailyGame();
+    if (this.activeMode !== "free") this.startDailyGame();
     else this.today = todayKey(); // free play goes on; the Daily tab starts the new game
   },
 
@@ -564,7 +606,7 @@ export const model = {
     const picked = this.pickedSuggestion;
     const recipeId = picked && picked.title === this.guessText ? picked.id : null;
     const guess = { text, recipeId };
-    guess.correct = isCorrectGuess(guess, this.currentDish);
+    guess.correct = this.currentGame.mode === "drink" ? isCorrectDrink(guess, this.currentDish) : isCorrectGuess(guess, this.currentDish);
     this.currentGame.guesses.push(guess);
     this.clearGuessBox();
     if (this.currentStatus !== "playing") this.finishGame();
@@ -583,6 +625,10 @@ export const model = {
   finishGame() {
     const game = this.currentGame;
     const won = this.currentStatus === "won";
+    if (game.mode === "drink") {
+      game.result = won ? "won" : "lost"; // no score, history or leaderboard: it only unlocks the spin
+      return;
+    }
     const entry = {
       dateKey: game.dateKey,
       mode: game.mode,
@@ -615,6 +661,7 @@ export const model = {
     this.today = today;
     this.history = this.history.filter(notTodayCB);
     this.dailyGame = newGameProgress("daily", today);
+    this.drinkGame = null; // the drink challenge too
     this.scoreToPost = null;
     this.activeMode = "daily";
     this.clearGuessBox();
@@ -632,6 +679,11 @@ export const model = {
     game.priceBonusCount = priceBonusCountOf(game);
     game.guessEffect = null;
     game.guessEffects = [];
+  },
+  // Skip the drink challenge: today's spin is unlocked right away.
+  devSolveDrink() {
+    this.drinkGame = { ...newGameProgress("drink", this.today), result: "won" };
+    if (this.activeMode === "drink") this.activeMode = "daily";
   },
   // The next draw gives this prize (id from SPIN_REWARDS; null = random again).
   devSetNextReward(rewardId) {
@@ -829,6 +881,8 @@ export const modelActions = {
   startDailyGame: action,
   loadDishNames: action,
   startFreeGame: action,
+  startDrinkGame: action,
+  devSolveDrink: action,
   setActiveMode: action,
   setFreePlayFilter: action,
   flipCard: action,

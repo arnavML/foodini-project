@@ -151,7 +151,7 @@ function clueText(kind, dish) {
     if (group) return group;
     return dish.dishTypes.length ? dish.dishTypes.slice(0, 2).join(", ") : "Unknown";
   }
-  if (kind === "letters") return firstLetters(dishAnswer(dish));
+  if (kind === "letters") return firstLetterClue(dishAnswer(dish));
   if (kind === "diet") return dish.diets.length ? dish.diets.join(", ") : "No special diet";
   if (kind === "time") return dish.readyInMinutes ? dish.readyInMinutes + " minutes" : "Unknown";
   if (kind === "photo") return ""; // the photo itself is the clue
@@ -306,13 +306,9 @@ export function dishGroup(name) {
   return Object.keys(MAIN_INGREDIENT_GROUPS).find(inNameCB) || null;
 }
 
-// The "First letters" clue: "Chicken Tikka Masala" -> "C•••••• T•••• M•••••"
-export function firstLetters(name) {
-  function maskCB(word) {
-    if (word === word.toLowerCase()) return word; // "and", "with"
-    return word[0] + "•".repeat(word.length - 1);
-  }
-  return name.split(" ").map(maskCB).join(" ");
+// The "First letter" clue: "Chicken Tikka Masala" -> "C… · 3 words"
+export function firstLetterClue(name) {
+  return name[0].toUpperCase() + "… · " + plural(name.split(" ").length, "word");
 }
 
 // ---------------------------------------------------------------------------
@@ -328,30 +324,49 @@ export function normalizeTitle(text) {
     .trim();
 }
 
-// Guess-box suggestions: EVERYDAY names (simpleDishName) that contain EVERY
-// typed word. names: [{ id, title }]. Returns at most "max" { id, title }, no
-// duplicates, so 20 different "... Chicken Curry" recipes show up once.
-export function suggestDishNames(names, typedText, max) {
-  const words = normalizeTitle(typedText).split(" ").filter(Boolean);
-  if (words.length === 0 || normalizeTitle(typedText).length < 2) return [];
+// "Piña" -> "Pina", so it can be typed on any keyboard
+export function plainLetters(text) {
+  return (text || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+}
+
+// Guess-box suggestions, from the first letter: every name that has all the
+// typed words in it. One letter must START a word ("c" gives "Chicken Curry",
+// not "Tacos"). Names that begin with what you typed come first, then A to Z.
+// names: [{ id, title }]. No duplicates.
+export function suggestNames(names, typedText) {
+  const typed = normalizeTitle(plainLetters(typedText));
+  if (!typed) return [];
+  const words = typed.split(" ");
   const seenTitles = {};
+  function toSearchableCB(name) {
+    const search = normalizeTitle(plainLetters(name.title));
+    return { name: { id: name.id, title: name.title }, search, first: search.startsWith(typed) };
+  }
+  function matchesCB(item) {
+    if (seenTitles[item.search]) return false;
+    function inTitleCB(word) {
+      return word.length === 1 ? (" " + item.search).includes(" " + word) : item.search.includes(word);
+    }
+    if (!words.every(inTitleCB)) return false;
+    seenTitles[item.search] = true;
+    return true;
+  }
+  function byRelevanceCB(a, b) {
+    return b.first - a.first || a.search.localeCompare(b.search);
+  }
+  function toNameCB(item) {
+    return item.name;
+  }
+  return names.map(toSearchableCB).filter(matchesCB).sort(byRelevanceCB).map(toNameCB);
+}
+
+// The same for dishes: their EVERYDAY names (dishAnswer), so 20 different
+// "... Chicken Curry" recipes show up once.
+export function suggestDishNames(names, typedText) {
   function toEverydayCB(name) {
     return { id: name.id, title: dishAnswer(name) };
   }
-  function matchesCB(name) {
-    const title = normalizeTitle(name.title);
-    if (seenTitles[title]) return false;
-    function inTitleCB(word) {
-      return title.includes(word);
-    }
-    if (!words.every(inTitleCB)) return false;
-    seenTitles[title] = true;
-    return true;
-  }
-  function byTitleCB(a, b) {
-    return a.title.localeCompare(b.title);
-  }
-  return names.map(toEverydayCB).filter(matchesCB).sort(byTitleCB).slice(0, max);
+  return suggestNames(names.map(toEverydayCB), typedText);
 }
 
 // Words that don't change WHICH dish it is. "Easy Homemade Chicken Curry"
@@ -408,7 +423,7 @@ export function editDistance(a, b) {
 }
 
 // Do two cores match, allowing about one typo for every 6 letters (at most 3)?
-function closeEnough(guessCore, dishCore) {
+export function closeEnough(guessCore, dishCore) {
   if (!guessCore || !dishCore) return false;
   const allowedTypos = Math.min(3, Math.floor(dishCore.length / 6));
   return editDistance(guessCore, dishCore) <= allowedTypos;

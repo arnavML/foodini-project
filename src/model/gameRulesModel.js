@@ -31,9 +31,20 @@ export const MAX_INGREDIENT_PRICE = 1800; // $18
 export const CLUE_CARDS = [
   { kind: "cuisine", label: "Origin", emoji: "🌍", price: 1600 },
   { kind: "dishType", label: "Dish type", emoji: "🍽️", price: 800 },
-  { kind: "letters", label: "First letters", emoji: "🔤", price: 2000 },
+  { kind: "letters", label: "First letter", emoji: "🔤", price: 2000 },
   { kind: "diet", label: "Diet", emoji: "🥦", price: 600 },
   { kind: "time", label: "Cooking time", emoji: "⏱️", price: 400 },
+  { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
+];
+
+// The drink challenge (drinkLogicModel.js): same start money and penalty as
+// the dish. All cards together cost more than $100 for a drink with many
+// ingredients, so you can't just flip everything.
+export const DRINK_INGREDIENT_PRICES = [2400, 1800, 1400, 1000, 800, 600, 400, 400]; // first ingredient = most telling
+export const DRINK_CLUE_CARDS = [
+  { kind: "glass", label: "Glass", emoji: "🍸", price: 800 },
+  { kind: "alcohol", label: "Alcohol?", emoji: "🍹", price: 400 },
+  { kind: "letters", label: "First letter", emoji: "🔤", price: 2000 },
   { kind: "photo", label: "Blurred photo", emoji: "📷", price: 3000 },
 ];
 

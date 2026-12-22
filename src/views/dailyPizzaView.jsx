@@ -7,12 +7,14 @@
 // from its start edge as the day goes by, and is full at midnight, when the
 // next board (and the next pizza) comes. Won today? Then it fills baked.
 //   spins left  -> a mustard badge with the number; tap the pizza to spin
+//   locked      -> a cocktail badge and "Unlock"; tap to play the drink challenge
 //   none left   -> the pizza is greyed and says when the next one comes
 //                  (at midnight, when the next daily board starts)
 //   mystery     -> a second button, the mystery tile, while its prize is
 //                  waiting to be opened
 // Props:
 //   spinsLeft      -> 0, 1 or 2 (0 also when the game is over)
+//   locked         -> there is a spin, but the drink challenge isn't solved yet
 //   slices         -> how many slices the pizza has (3)
 //   baked          -> slices baked before today (the streak up to yesterday)
 //   dayDone        -> how much of today has passed, 0 to 1 (the clock)
@@ -50,7 +52,7 @@ export function DailyPizzaView(props) {
   function mysteryClickedACB() {
     props.onOpenMystery();
   }
-  const ready = props.spinsLeft > 0;
+  const ready = props.spinsLeft > 0 || props.locked;
 
   // Today's slice: which one, and how far round its clock is. With the whole
   // pizza already baked, the clock runs on the slice of the day in the cycle.
@@ -123,11 +125,11 @@ export function DailyPizzaView(props) {
           </svg>
           {ready && (
             <span className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full border-3 border-ink bg-mustard text-xs font-black">
-              {props.spinsLeft}
+              {props.locked ? "🍸" : props.spinsLeft}
             </span>
           )}
         </span>
-        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/60")}>{ready ? "Spin" : "New in " + props.nextText}</span>
+        <span className={"caps whitespace-nowrap text-[9px] " + (ready ? "" : "text-ink/60")}>{props.locked ? "Unlock" : ready ? "Spin" : "New in " + props.nextText}</span>
       </button>
     </div>
   );

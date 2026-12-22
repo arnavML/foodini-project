@@ -4,7 +4,9 @@
 // a prize from SPIN_REWARDS in gameRulesModel.js:
 //   the pizza wheel  - once a day (twice with a 3-day streak), from the
 //                      pizza button in the corner of the board, next to the
-//                      money (DailyPizzaView, which also shows the streak)
+//                      money (DailyPizzaView, which also shows the streak).
+//                      Locked until today's drink challenge is solved: then
+//                      the button opens that (model.startDrinkGame)
 //   the mystery tile - one ordinary-looking card hides a bonus; flip it and
 //                      it opens as a scratch card (ScratchCardView) or a
 //                      fortune cookie (FortuneCookieView)
@@ -207,7 +209,7 @@ const GUIDE_GROUPS = [
   guideGroup("blank", "Nothing", "blank", ""),
 ];
 const GUIDE_INTRO =
-  "Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza for 2 spins a day.";
+  "Solve the drink challenge to unlock the spin. Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza for 2 spins a day.";
 // "5h 12m" / "12m" until the next day starts.
 function countdownText(ms) {
   const minutes = Math.max(1, Math.ceil(ms / 60000));
@@ -225,7 +227,9 @@ const MYSTERY_NAME = { scratch: "a scratch card", cookie: "a fortune cookie" };
 export const DailyBonus = observer(function DailyBonusRender(props) {
   const model = props.model;
   // Which show is open: null (none), "wheel" or "mystery".
-  const [show, setShow] = useState(null);
+  // startOpen: just back from the drink challenge, so the wheel opens at once.
+  const startWithWheel = Boolean(props.startOpen) && model.canSpin;
+  const [show, setShow] = useState(startWithWheel ? "wheel" : null);
   const [soundOn, setSoundOn] = useState(soundOnAtStart);
   // One round = one draw. "idle" (not drawn yet) -> "running" (drawn, the show
   // is on) -> "landed" (the result is showing).
@@ -238,7 +242,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const [pointerTilt, setPointerTilt] = useState(0);
   const [popping, setPopping] = useState(false); // the spin is over, the pizza pops back
   const [lift, setLift] = useState(0); // the prize slice lifted out, 0 to 1
-  const [slicing, setSlicing] = useState(false); // the pizza is being sliced (when the wheel opens)
+  const [slicing, setSlicing] = useState(startWithWheel); // the pizza is being sliced (when the wheel opens)
   // fortune cookie
   const [taps, setTaps] = useState(0);
   // scratch card (a new key = a fresh card with new foil)
@@ -393,6 +397,11 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setCardKey(cardKey + 1);
   }
   function openWheelACB() {
+    if (model.spinLocked) {
+      model.startDrinkGame();
+      window.scrollTo(0, 0);
+      return;
+    }
     resetRound();
     setGuideOpen(false);
     setShow("wheel");
@@ -495,7 +504,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   const wonToday = model.history.some(wonTodayCB);
   const baked = Math.min(model.streak - (wonToday ? 1 : 0), STREAK_FOR_EXTRA_SPIN);
   const dayDone = Math.min(1, Math.max(0, 1 - msUntilTomorrow(new Date(now)) / 86400000));
-  let pizzaHelp = "Pizza wheel: " + (model.canSpin ? spinsText : "next pizza in " + countdownText(msUntilTomorrow(new Date(now)))) + ". ";
+  let pizzaHelp = "Pizza wheel: " + (model.spinLocked ? "guess today's drink to unlock it" : model.canSpin ? spinsText : "next pizza in " + countdownText(msUntilTomorrow(new Date(now)))) + ". ";
   pizzaHelp +=
     baked >= STREAK_FOR_EXTRA_SPIN
       ? "Your streak baked the whole pizza: 2 spins a day."
@@ -600,6 +609,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
   return (
     <>
       <DailyPizzaView
+        locked={model.spinLocked}
         spinsLeft={model.canSpin ? model.spinsLeft : 0}
         slices={STREAK_FOR_EXTRA_SPIN}
         baked={baked}

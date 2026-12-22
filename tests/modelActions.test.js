@@ -68,7 +68,8 @@ test("a whole daily game changes the model only through actions", () => {
   }
 });
 
-// A fresh observable model with today's daily game started.
+// A fresh observable model with today's daily game started and the pizza spin
+// unlocked (as if the drink challenge is solved).
 function startedDailyModel() {
   const m = observable(model, modelActions);
   m.restoreSavedData({ history: [], friends: [], dailyGame: null, seenHowToPlay: true });
@@ -76,6 +77,7 @@ function startedDailyModel() {
     m.dailyDishPromiseState = { dateKey: m.today, promise: Promise.resolve(dish), data: dish };
   });
   m.startDailyGame();
+  m.devSolveDrink();
   return m;
 }
 function sliceStart(rewardId) {
@@ -226,6 +228,7 @@ test("a 3-day streak earns a second daily-bonus draw", () => {
     m.dailyDishPromiseState = { dateKey: m.today, promise: Promise.resolve(dish), data: dish };
   });
   m.startDailyGame();
+  m.devSolveDrink();
   assert.equal(m.streak, 3);
   assert.equal(m.spinsLeft, 2);
   m.spinDailyWheel(sliceStart("money5"));

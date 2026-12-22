@@ -6,7 +6,7 @@
 // Spoonacular titles are recipe names, not dish names: "Easy Slow Cooker
 // Chicken Tortilla Soup" or "Pan Seared Lamb Loin With Chimichurri & Roasted
 // Trio Squash Salad...". Each dish here got the name a normal person would
-// say ("Chicken Tortilla Soup"). That name is the answer, the "First letters"
+// say ("Chicken Tortilla Soup"). That name is the answer, the "First letter"
 // clue and what the guess box suggests.
 //
 // DROPPED_DISHES are recipes nobody could guess (a side dish with no name,
