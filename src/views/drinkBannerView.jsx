@@ -3,8 +3,7 @@
 // The invitation on the daily board to play the drink game, which unlocks the
 // pizza wheel. It is one big button. It shows until today's drink is over.
 // Props:
-//   started      -> the drink game has already begun today
-//   maxBonusText -> "$25" (the most money one spin can give)
+//   started  -> the drink game has already begun today
 //   onPlay()
 // -----------------------------------------------------------------------------
 export function DrinkBannerView(props) {
@@ -19,7 +18,7 @@ export function DrinkBannerView(props) {
       <span className="text-4xl">🍸</span>
       <span className="min-w-0 flex-1">
         <span className="block font-black uppercase leading-tight">Guess the drink, spin the wheel</span>
-        <span className="mt-1 block text-xs">Name today's drink to earn a spin. Win up to {props.maxBonusText} for your dish game.</span>
+        <span className="mt-1 block text-xs">Name today's drink to earn a spin and a chance at an advantage in the dish game.</span>
       </span>
       <span className="shrink-0 bg-ink px-3 py-2 text-sm font-bold uppercase text-paper">{props.started ? "Go on" : "Play"}</span>
     </button>
