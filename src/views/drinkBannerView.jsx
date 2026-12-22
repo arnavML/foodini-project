@@ -19,7 +19,7 @@ export function DrinkBannerView(props) {
       <span className="text-4xl">🍸</span>
       <span className="min-w-0 flex-1">
         <span className="block font-black uppercase leading-tight">Guess the drink, spin the wheel</span>
-        <span className="mt-1 block text-xs">Bonus game: win a pizza wheel spin for up to {props.maxBonusText} extra.</span>
+        <span className="mt-1 block text-xs">Name today's drink to earn a spin. Win up to {props.maxBonusText} for your dish game.</span>
       </span>
       <span className="shrink-0 bg-ink px-3 py-2 text-sm font-bold uppercase text-paper">{props.started ? "Go on" : "Play"}</span>
     </button>
