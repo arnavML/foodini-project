@@ -7,24 +7,19 @@
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { SuspenseView } from "../views/suspenseView.jsx";
-import { loadErrorTexts } from "../model/loadErrorModel.js";
+import { loadErrorText } from "../model/loadErrorModel.js";
 
 export const Loading = observer(function LoadingRender(props) {
-  const error = loadErrorTexts(props.promiseState.error);
-
   function retryACB() {
     props.model.retryLoading();
-  }
-  function changeFiltersACB() {
-    window.location.hash = "#/free";
   }
   return (
     <SuspenseView
       promise={props.promiseState.promise}
       loadingText={props.loadingText}
-      errorText={error.text}
-      actionText={error.canRetry ? "Try again" : "Change filters"} // (only free play has an error that a retry can't fix)
-      onAction={error.canRetry ? retryACB : changeFiltersACB}
+      errorText={loadErrorText(props.promiseState.error)}
+      actionText="Try again"
+      onAction={retryACB}
     />
   );
 });

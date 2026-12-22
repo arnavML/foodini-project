@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "../src/model/FoodiniModel.js";
 import { makeDish } from "../src/model/gameLogicModel.js";
-import { loadErrorTexts } from "../src/model/loadErrorModel.js";
+import { loadErrorText } from "../src/model/loadErrorModel.js";
 import { drinkOfDay } from "../src/model/drinkLogicModel.js";
 import { connectLoading } from "../src/services/loadingService.js";
 import { findDishWithIngredients } from "../src/services/dishCacheService.js";
@@ -135,9 +135,9 @@ test("Try again repeats what failed, and only that", () => {
   const realError = console.error;
   console.error = () => {}; // the real error is printed for developers
   return withConnectedModel(async (m) => {
-    const texts = loadErrorTexts(m.currentDishPromiseState.error);
-    assert.doesNotMatch(texts.text, /fetch/);
-    assert.equal(texts.canRetry, true);
+    const text = loadErrorText(m.currentDishPromiseState.error);
+    assert.match(text, /internet connection/);
+    assert.doesNotMatch(text, /fetch/);
     broken = false;
     m.retryLoading();
     await settle();
@@ -162,11 +162,10 @@ test("every free-play game loads a dish that isn't today's", () =>
     assert.deepEqual(saved, [["savedDish", 7], ["savedDish", 7]]);
     assert.equal(m.currentDish.title, soup.title);
 
-    m.setFreePlayFilter("cuisine", "Italian"); // nothing in the list is Italian
+    m.giveUp(); // now every dish in the list has been played: it may come back
     m.startFreeGame();
     await settle();
-    assert.match(m.currentDishPromiseState.error.message, /No dish in our database/);
-    assert.equal(loadErrorTexts(m.currentDishPromiseState.error).canRetry, false);
+    assert.equal(m.currentDish.title, soup.title);
   }));
 
 test("the leaderboard is live and follows the scope, the friends and the login", () =>
@@ -250,22 +249,14 @@ test("dishes without ingredients are skipped", async () => {
     async (m) => {
       m.startFreeGame();
       await settle();
-      assert.match(m.currentDishPromiseState.error.message, /No dish in our database/);
+      assert.match(m.currentDishPromiseState.error.message, /database is empty/);
     },
     { getDishList, getSavedDish },
   );
 });
 
-test("free play: the dish count follows the filters, and only an unfinished game can be resumed", () =>
+test("only an unfinished free game can be resumed", () =>
   withConnectedModel(async (m) => {
-    await settle();
-    const all = m.matchingDishCount;
-    assert.ok(all > 0);
-    m.setFreePlayFilter("cuisine", "Italian"); // nothing in the list is Italian
-    assert.equal(m.matchingDishCount, 0);
-    m.setFreePlayFilter("cuisine", "");
-    assert.equal(m.matchingDishCount, all);
-
     m.startFreeGame();
     await settle();
     assert.equal(m.freeGameOver, false);

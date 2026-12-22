@@ -22,8 +22,7 @@
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
 import { todayKey } from "./dateModel.js";
-import { buildCards, computeBalance, computeStatus, makeShareText } from "./gameLogicModel.js";
-import { fitsFilters } from "./pickDishModel.js";
+import { buildCards, computeBalance, computeStatus, isReadyCB, makeShareText } from "./gameLogicModel.js";
 import { discountedPrice, findSpinReward, guessEffectsState, pickMysteryTile, pickSpinReward, spinsPerDay } from "./bonusLogicModel.js";
 import { dishAnswer, historyAnswer, isCorrectGuess, suggestDishNames } from "./dishNameModel.js";
 import { computeStats, computeStreak } from "./statsLogicModel.js";
@@ -63,7 +62,6 @@ export const model = {
   freeGame: null, // progress of the current free-play game (not saved)
   freeGameOver: false, // is that game finished? (then there is nothing to resume)
   freeDishPromiseState: {},
-  freePlayFilters: { cuisine: "", diet: "" },
   // Developer menu only (not saved): the prize the next draw (wheel or mystery
   // tile) gives instead of a random one, an id from SPIN_REWARDS, or null.
   devNextRewardId: null,
@@ -240,29 +238,25 @@ export const model = {
     if (this.currentDish) names.push({ id: this.currentDish.id, title: this.currentDish.title });
     return suggestDishNames(names, this.guessText);
   },
-  // How many dishes match the free-play filters (null = the list isn't loaded).
-  get matchingDishCount() {
-    const filters = this.freePlayFilters;
-    function fitsCB(entry) {
-      return fitsFilters(entry, filters);
-    }
+  // How many dishes in our database are ready to play (null = not loaded yet).
+  get readyDishCount() {
     const list = this.dishNamesPromiseState.data;
-    return list ? list.filter(fitsCB).length : null;
+    return list ? list.filter(isReadyCB).length : null;
   },
-  // What the next free-play dish must be like: it matches the filters, you
-  // haven't played it, and it isn't today's daily dish.
-  get freeDishWishes() {
+  // What the next free-play dish should NOT be: a dish you played before, or
+  // today's daily dish.
+  get freeDishLimits() {
     function playedIdCB(entry) {
       return entry.dishId;
     }
-    const excludeIds = this.history.map(playedIdCB);
-    const playedAnswers = this.history.map(historyAnswer);
     const dailyDish = this.dailyDishPromiseState.data;
-    if (dailyDish) {
-      excludeIds.push(dailyDish.id);
-      playedAnswers.push(dishAnswer(dailyDish));
-    }
-    return { filters: { ...this.freePlayFilters }, excludeIds, playedAnswers };
+    const dailyIds = dailyDish ? [dailyDish.id] : [];
+    const dailyAnswers = dailyDish ? [dishAnswer(dailyDish)] : [];
+    return {
+      dailyIds,
+      playedIds: this.history.map(playedIdCB),
+      usedAnswers: [...this.history.map(historyAnswer), ...dailyAnswers],
+    };
   },
   get streak() {
     return computeStreak(this.history, this.today);
@@ -357,7 +351,7 @@ export const model = {
     this.clearGuessBox();
   },
 
-  // A random dish that matches the filters (see freeDishWishes).
+  // A random dish (loadingService.js picks it, see freeDishLimits).
   startFreeGame() {
     this.activeMode = "free";
     this.freeGame = newGameProgress("free", todayKey());
@@ -381,10 +375,6 @@ export const model = {
   setActiveMode(mode) {
     if (mode === "free" && !this.freeGame) return; // nothing to show yet
     this.activeMode = mode;
-  },
-
-  setFreePlayFilter(name, value) {
-    this.freePlayFilters[name] = value;
   },
 
   // ===== Playing =============================================================
@@ -597,7 +587,6 @@ export const modelActions = {
   startFreeGame: action,
   startDrinkGame: action,
   setActiveMode: action,
-  setFreePlayFilter: action,
   flipCard: action,
   spinDailyWheel: action,
   openMystery: action,

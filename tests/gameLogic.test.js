@@ -41,7 +41,7 @@ import {
   priceLevel,
   priceScaleTexts,
 } from "../src/model/gameLogicModel.js";
-import { fitsFilters, pickDish } from "../src/model/pickDishModel.js";
+import { pickDish } from "../src/model/pickDishModel.js";
 import { computeBestStreak, makeCalendarData, makeFlipDistribution, computeStreak, computeStats } from "../src/model/statsLogicModel.js";
 import {
   START_BUDGET,
@@ -52,7 +52,6 @@ import {
   MAX_SPIN_BONUS,
   MAX_BONUS_DRAWS,
   MYSTERY_KINDS,
-  DIET_OPTIONS,
 } from "../src/model/gameRulesModel.js";
 
 const dish = makeDish(
@@ -233,7 +232,7 @@ test("money blocks: one per tenth of the budget, rounded up", () => {
   assert.equal(moneyBlocks(50, 10000).length, 10);
 });
 
-test("pickDish only picks ready dishes that are not excluded and match the filters", () => {
+test("pickDish only picks ready dishes that are not excluded", () => {
   const list = [
     { id: 1, title: "Lasagna", cuisines: ["Italian"], diets: [], ready: true },
     {
@@ -252,18 +251,10 @@ test("pickDish only picks ready dishes that are not excluded and match the filte
       ready: false,
     },
   ];
-  const any = { cuisine: "", diet: "" };
-  assert.equal(pickDish(list, [1, 3], any, 0).id, 2);
-  assert.equal(pickDish(list, [1, 3], any, 0.99).id, 2); // 4 is not ready yet
-  assert.equal(pickDish(list, [], any, 0.99).id, 3);
-  assert.equal(pickDish(list, [1, 2, 3], any, 0.5), null);
-  assert.equal(pickDish(list, [], { cuisine: "Italian", diet: "" }, 0.99).id, 1);
-  assert.equal(pickDish(list, [], { cuisine: "", diet: "vegetarian" }, 0).id, 2);
-  assert.equal(pickDish(list, [], { cuisine: "Thai", diet: "vegan" }, 0), null);
-  assert.ok(fitsFilters(list[1], { cuisine: "Thai", diet: "vegetarian" }));
-  assert.ok(!fitsFilters(list[3], { cuisine: "Italian", diet: "" })); // not ready yet
-  // The filter must be spelled like Spoonacular's own diet names, or it never finds a dish.
-  assert.ok(DIET_OPTIONS.includes("pescatarian"));
+  assert.equal(pickDish(list, [1, 3], 0).id, 2);
+  assert.equal(pickDish(list, [1, 3], 0.99).id, 2); // 4 is not ready yet
+  assert.equal(pickDish(list, [], 0.99).id, 3);
+  assert.equal(pickDish(list, [1, 2, 3], 0.5), null);
 });
 
 test("daily spin: every random number lands on a reward, each slice equally wide", () => {
@@ -438,9 +429,8 @@ test("the daily pick prefers easy-to-name dishes", () => {
       ready: true,
     },
   ];
-  const any = { cuisine: "", diet: "" };
-  assert.equal(pickDish(list, [], any, 0).id, 2);
-  assert.equal(pickDish(list, [2], any, 0).id, 1); // no easy dish left: any dish
+  assert.equal(pickDish(list, [], 0).id, 2);
+  assert.equal(pickDish(list, [2], 0).id, 1); // no easy dish left: any dish
 });
 
 test("suggestions show each everyday name once", () => {
@@ -469,9 +459,8 @@ test("hand-checked answers win over the automatic name", () => {
       ready: true,
     }, // dropped
   ];
-  const any = { cuisine: "", diet: "" };
-  assert.equal(pickDish(list, [], any, 0.99).id, 715392); // checked dishes first
-  assert.equal(pickDish(list, [715392], any, 0.99).id, 1); // never the dropped one
+  assert.equal(pickDish(list, [], 0.99).id, 715392); // checked dishes first
+  assert.equal(pickDish(list, [715392], 0.99).id, 1); // never the dropped one
 });
 
 test("the daily pick never repeats an ANSWER while others are left", () => {
@@ -480,8 +469,7 @@ test("the daily pick never repeats an ANSWER while others are left", () => {
     { id: 2, title: "Easy Roast Chicken", ready: true },
     { id: 3, title: "Beef Stew", ready: true },
   ];
-  const any = { cuisine: "", diet: "" };
-  for (const number of [0, 0.5, 0.99]) assert.equal(pickDish(list, [1], any, number, ["Roast Chicken"]).id, 3);
+  for (const number of [0, 0.5, 0.99]) assert.equal(pickDish(list, [1], number, ["Roast Chicken"]).id, 3);
   // nothing new left: a repeat is better than no game
-  assert.equal(pickDish(list, [1, 3], any, 0, ["Roast Chicken", "Beef Stew"]).id, 2);
+  assert.equal(pickDish(list, [1, 3], 0, ["Roast Chicken", "Beef Stew"]).id, 2);
 });

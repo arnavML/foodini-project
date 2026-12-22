@@ -43,10 +43,9 @@ async function chooseNewDailyDish() {
   const [list, usedDishes] = await Promise.all([getDishList(), getUsedDishes()]); // both at the same time
   const usedIds = usedDishes.map(idCB);
   const usedAnswers = usedDishes.map(dishAnswer);
-  const anyDish = { cuisine: "", diet: "" };
   function pickCB(rejectedIds) {
-    const newDish = pickDish(list, [...usedIds, ...rejectedIds], anyDish, Math.random(), usedAnswers);
-    return newDish || pickDish(list, rejectedIds, anyDish, Math.random()); // all used: repeats are allowed again
+    const newDish = pickDish(list, [...usedIds, ...rejectedIds], Math.random(), usedAnswers);
+    return newDish || pickDish(list, rejectedIds, Math.random()); // all used: repeats are allowed again
   }
   const dish = await findDishWithIngredients(pickCB);
   return dish || fetchFirstDish(list);

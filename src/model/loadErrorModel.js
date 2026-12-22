@@ -7,17 +7,14 @@
 // -----------------------------------------------------------------------------
 const PLAIN_TEXT = "We couldn't load this. Check your internet connection, then try again.";
 
-// canRetry: false when trying again would give the same answer (no dish fits the filters).
-export function playerError(text, canRetry = true) {
+export function playerError(text) {
   const error = new Error(text);
   error.forPlayer = true;
-  error.canRetry = canRetry;
   return error;
 }
 
-// The text to show for any error, and if a "Try again" button makes sense.
-export function loadErrorTexts(error) {
-  if (!error) return { text: "", canRetry: false };
-  if (error.forPlayer) return { text: error.message, canRetry: error.canRetry };
-  return { text: PLAIN_TEXT, canRetry: true };
+// The text to show for any error ("" = no error).
+export function loadErrorText(error) {
+  if (!error) return "";
+  return error.forPlayer ? error.message : PLAIN_TEXT;
 }
