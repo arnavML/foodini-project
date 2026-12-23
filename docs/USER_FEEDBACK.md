@@ -15,8 +15,8 @@ Parts 1 and 2 come from our group's own feedback document. Two people each playe
 
 | Phase | Who | When | How long | What they did |
 |---|---|---|---|---|
-| Prototype | A friend of Radoa's | Between the proposal (25 Nov) and the mid review (9 Dec) | 40 minutes | Tested the early prototype. Played the whole daily game and tried the other features of that time: free play, the stats and the leaderboard. Ran into the search and the blurred photo, among other things (1.2 and 1.3) |
-| Formative | A friend of Arnav's | Between the mid review (9 Dec) and the final hand-in (23 Dec) | 45 minutes | Tested the working app. Played the whole daily game and tried the other features of that version. The drink challenge was missed (2.2) |
+| Prototype | A friend of Radoa's: Cristel | Between the proposal (25 Nov) and the mid review (9 Dec): 30th Nov | 40 minutes | Tested the early prototype. Played the whole daily game and tried the other features of that time: free play, the stats and the leaderboard. Ran into the search and the blurred photo, among other things (1.2 and 1.3) |
+| Formative | A friend of Arnav's: Maxym | Between the mid review (9 Dec) and the final hand-in (23 Dec): 19th Dec | 45 minutes | Tested the working app. Played the whole daily game and tried the other features of that version. The drink challenge was missed (2.2) |
 
 We also got shorter, informal feedback. These are not test sessions:
 - **Friends:** a few friends tried the app for about 5 minutes each and told us what they thought. They also mentioned the search and the blurred photo (1.2 and 1.3), just like the first tester. Nobody took notes at the time, so we wrote those two points down from memory on 22 Dec.
