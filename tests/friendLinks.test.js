@@ -1,4 +1,5 @@
 // tests/friendLinks.test.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Checks the rules of friendLinksModel.js: the newest decision counts for both.
 // -----------------------------------------------------------------------------

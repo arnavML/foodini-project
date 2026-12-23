@@ -1,4 +1,5 @@
 // functions/api/spoonacular/[[path]].js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // OUR OWN API PROXY, running on Cloudflare (a "Pages Function").
 //

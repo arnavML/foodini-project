@@ -1,4 +1,5 @@
 // leaderboardPresenter.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // PRESENTER for the leaderboard page: LeaderboardView + FriendsView, placed
 // side by side by LeaderboardPageView.

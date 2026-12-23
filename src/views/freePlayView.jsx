@@ -1,4 +1,5 @@
 // freePlayView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // Free play: one button that deals a random dish. While a free game is still
 // going on, the button to resume it comes first.

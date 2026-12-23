@@ -1,4 +1,5 @@
 // foodService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Everything that talks to SPOONACULAR lives here (like dishSource.js in the
 // Dinner Planner lab). Every exported function returns a PROMISE.

@@ -1,4 +1,5 @@
 // drinkResultView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The end of the drink challenge, shown on top of its board: which drink it
 // was, and whether its pizza spin is unlocked. No score: it doesn't count.

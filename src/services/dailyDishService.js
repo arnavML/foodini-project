@@ -1,4 +1,5 @@
 // dailyDishService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // "Same dish for everyone today", cached in Firestore.
 //

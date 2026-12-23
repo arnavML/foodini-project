@@ -1,4 +1,5 @@
 // howToPlayPresenter.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // PRESENTER for the "How to play" pop-up. It renders nothing (null) unless
 // model.showHowToPlay is true. That flag is set on a player's FIRST visit

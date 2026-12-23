@@ -1,4 +1,5 @@
 // tests/settings.test.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Checks the settings of this browser (sound, developer menu) with a fake
 // localStorage: old saved values are read into the model, and a change in the

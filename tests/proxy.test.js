@@ -1,4 +1,5 @@
 // tests/proxy.test.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Checks our Cloudflare Pages Function (the Spoonacular proxy) WITHOUT the
 // internet: we replace fetch() and Cloudflare's cache with small fakes.

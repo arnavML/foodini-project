@@ -1,4 +1,5 @@
 // statsView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // Your statistics. Uses the 3rd-party chart library RECHARTS for the score chart.
 //   big numbers   -> played, win %, streak (with a best streak and averages)

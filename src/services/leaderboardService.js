@@ -1,4 +1,5 @@
 // leaderboardService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Daily leaderboard + friends, stored in Firestore.
 //

@@ -1,4 +1,5 @@
 // dishCacheService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // OUR OWN DISH DATABASE in Firestore. Playing NEVER calls Spoonacular: the
 // daily dish and free play are picked from here. All our API points go into

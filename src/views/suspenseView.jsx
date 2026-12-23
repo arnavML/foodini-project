@@ -1,4 +1,5 @@
 // suspenseView.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Shown while we WAIT for a promise (the course's SuspenseView pattern).
 //   no promise        -> "no data"

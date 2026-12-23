@@ -1,4 +1,5 @@
 // statusView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The top of the game page: money left as a row of blocks, and the guesses.
 // Props:

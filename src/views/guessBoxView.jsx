@@ -1,4 +1,5 @@
 // guessBoxView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // Type a dish name (or click a suggestion to fill it in), then press Guess.
 // Clicking a suggestion does NOT guess yet, so a misclick costs nothing.

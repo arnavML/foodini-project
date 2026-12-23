@@ -1,4 +1,5 @@
 // gameRulesModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // ALL the numbers that decide how the game feels, in one place.
 // Want the game easier or harder? Change the numbers here and nowhere else.

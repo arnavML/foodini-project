@@ -1,4 +1,5 @@
 // fortuneCookieView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // Mystery tile show: the FORTUNE COOKIE. Tap it again and again: every tap
 // knocks it (it squashes and crumbs fly off) and a jagged crack spreads a bit

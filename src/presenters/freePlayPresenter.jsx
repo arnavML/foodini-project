@@ -1,4 +1,5 @@
 // freePlayPresenter.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // PRESENTER for the free play page. The game itself is played on the game page
 // ("#/", gamePresenter.jsx), so both buttons set the mode and go there.

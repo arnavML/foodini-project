@@ -1,4 +1,5 @@
 // devMenuView.jsx
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // The developer menu: a small 🛠 button in the bottom-right corner, and a
 // panel with testing tools. Only shown when developer mode is on

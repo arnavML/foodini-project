@@ -1,4 +1,5 @@
 // navbarPresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the top bar (shown on every page).
 // useLocation() comes from react-router: it tells us which page is open so

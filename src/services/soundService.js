@@ -1,4 +1,5 @@
 // soundService.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // Short sound effects (and phone vibration) for the bonus games, made with the
 // browser's Web Audio API, so there are no sound files to download.

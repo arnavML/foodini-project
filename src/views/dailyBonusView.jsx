@@ -1,4 +1,5 @@
 // dailyBonusView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The pop-up for a daily-bonus show: the pizza wheel, or the mystery tile's
 // scratch card / fortune cookie. This view is the frame around the show:

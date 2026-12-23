@@ -1,4 +1,5 @@
 // gameLogicModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The RULES of Foodini as small "pure" functions: the cards, the money and when
 // a game ends. Pure = they only use their parameters and return a result. They

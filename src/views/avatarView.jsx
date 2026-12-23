@@ -1,4 +1,5 @@
 // avatarView.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // A square with the first letter of a player's name, for the leaderboard and the
 // friends list.

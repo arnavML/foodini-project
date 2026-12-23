@@ -1,4 +1,5 @@
 // prizeGuideView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // "What can I win?": every daily-bonus prize as a small tile, opened with the
 // ? button in the bonus pop-up. Grouped into the prizes that help you, the

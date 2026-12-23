@@ -1,4 +1,5 @@
 // howToPlayView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // "How to play" pop-up: shown on a player's first visit and from the "?" button.
 // Three short steps; the rest is folded away under "All the rules".

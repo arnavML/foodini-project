@@ -1,4 +1,5 @@
 // friendLinksModel.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Friendship works BOTH ways, but a player may only write their own data in
 // Firestore. So each player publishes their own decisions in their profile:

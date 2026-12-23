@@ -1,4 +1,5 @@
 // loadErrorModel.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // What the player reads when loading fails.
 // The browser's and Firebase's own messages ("Failed to fetch") mean nothing to

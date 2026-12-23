@@ -1,4 +1,5 @@
 // scratchCardView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // Mystery tile show: the SCRATCH CARD, a paper ticket with a silver foil window.
 // The prize lies under the foil. The foil is a <canvas>: a drawing made of

@@ -1,4 +1,5 @@
 // pizzaWheelPresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the pizza wheel's pop-up. The MODEL picks and saves the prize
 // the moment the player spins (model.spinDailyWheel); everything here is only the

@@ -1,4 +1,5 @@
 // leaderboardView.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Today's top scores, for everyone or only friends. It updates LIVE (the model
 // listens to Firestore), so there is no reload button. The top three stand on

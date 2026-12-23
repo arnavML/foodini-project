@@ -1,4 +1,5 @@
 // gameBoardView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // LAYOUT of the game page: one narrow column, top to bottom:
 //   status (money + guesses, with the daily pizza in its corner)  ->

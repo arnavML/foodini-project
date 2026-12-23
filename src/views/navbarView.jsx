@@ -1,4 +1,5 @@
 // navbarView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The top bar on every page: logo, streak, help, log out, and 4 page tabs.
 // Props:

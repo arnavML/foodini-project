@@ -1,4 +1,5 @@
 // firebaseService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Starts Firebase ONCE and shares the two services we use:
 //   auth -> who is logged in (Google sign-in)

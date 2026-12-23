@@ -1,4 +1,5 @@
 // devToolsModel.js
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // The DEVELOPER TOOLS of the model, for testing only (the menu in
 // devMenuPresenter.jsx calls them). FoodiniModel.js adds these methods to the

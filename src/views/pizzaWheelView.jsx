@@ -1,4 +1,5 @@
 // pizzaWheelView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The daily spin: a pizza with a prize tag on every slice, and a pizza server on
 // top as the pointer. The presenter (pizzaWheelPresenter.jsx) turns the pizza by

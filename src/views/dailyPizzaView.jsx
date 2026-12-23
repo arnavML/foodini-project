@@ -1,4 +1,5 @@
 // dailyPizzaView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The daily bonus button: a small pizza in the corner of the daily board, next
 // to the money. It has one slice per day of the streak needed for an extra
