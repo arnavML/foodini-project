@@ -173,7 +173,7 @@ export const DESCRIBING_WORDS = [
 // A name before "'s" is someone's recipe ("Jean's Seafood Gumbo" -> "Seafood Gumbo"),
 // except in these dish names.
 export const KEEP_BEFORE_APOSTROPHE = ["shepherd", "fisherman", "general", "baker", "farmer", "hunter"];
-// The most words an everyday name may have to count as easy (easy dishes are picked first).
+// The most words an everyday name may have to count as easy (see isSimpleDish).
 export const SIMPLE_NAME_MAX_WORDS = 3;
 
 // When a name has no kind of dish from DISH_FAMILIES ("Lemon Garlic Chicken"),
