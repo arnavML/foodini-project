@@ -42,7 +42,7 @@ export const Game = observer(function GameRender(props) {
   const model = props.model;
   const [spinNext, setSpinNext] = useState(false); // open the pizza wheel when the daily board comes back?
   function leaveDrinkACB() {
-    setSpinNext(model.drinkResult === "won");
+    setSpinNext(Boolean(model.drinkResult) && model.spinsLeft > 0); // (not when the drink isn't finished)
     model.startDailyGame();
   }
   function wheelOpenedACB() {
@@ -170,7 +170,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   }
   if (isDrink) {
     title = "Drink · " + formatDay(game.dateKey);
-    note = finished ? "" : "Drink challenge: guess today's drink to unlock your pizza spin. One try a day, and the money left doesn't count.";
+    note = finished ? "" : "Drink challenge: guess today's drink to unlock a pizza spin. One try a day, and the money left doesn't count.";
     corner = finished ? null : <BackToDishView onBack={props.onLeaveDrink} />;
   }
   // The line over the board while the card lottery runs.
@@ -211,7 +211,7 @@ const GameBoard = observer(function GameBoardRender(props) {
           suggestions={model.guessSuggestions}
           disabled={finished}
           placeholder={isDrink ? "Name the drink..." : "Name the dish..."}
-          giveUpText={isDrink ? "No spin today?" : "Score $0?"}
+          giveUpText={isDrink ? "Lose this spin?" : "Score $0?"}
           penaltyText={formatMoney(model.nextWrongGuessCost)}
           confirmGiveUp={confirmGiveUp}
           onTextChange={guessTextACB}

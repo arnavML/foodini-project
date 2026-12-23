@@ -91,7 +91,8 @@ export function pickMysteryTile(cards, seedText) {
   return { cardId: card.id, kind };
 }
 
-// Daily bonus draws allowed today: 1, or 2 with a streak of STREAK_FOR_EXTRA_SPIN days.
+// The most spins a player can get today: 1 for the drink, and 1 more that is
+// free with a streak of STREAK_FOR_EXTRA_SPIN days.
 export function spinsPerDay(streak) {
   return streak >= STREAK_FOR_EXTRA_SPIN ? 2 : 1;
 }

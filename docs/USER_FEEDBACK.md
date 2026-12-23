@@ -106,7 +106,7 @@ Found by us on 21–22 Dec. The entry (a number or a letter) points to `docs/PRO
 
 The TA asked for more features (point 14). What to build was our own choice:
 - **The daily pizza wheel.** One of us proposed it, chose 6 good prizes and made the first version with AI. It now has 12 slices: 7 help, 4 hurt and 1 is blank. It has sound with a mute button, and vibration on phones.
-- **More to do every day:** the drink challenge that unlocks the wheel, a second spin after a streak of three days, and a scratch card or fortune cookie hidden behind one of the cards.
+- **More to do every day:** the drink challenge that unlocks the wheel, a free extra spin after a streak of three days, and a scratch card or fortune cookie hidden behind one of the cards.
 - **Friends:** a live leaderboard with a podium, invitation links, and friends who see each other's scores.
 - **Following your progress:** a calendar of four weeks and your best streak on the stats page, and your streak, your rank today and the time until the next dish on the result page.
 - **Playing on more than one device:** the game is saved and synced, and a new day starts at midnight.

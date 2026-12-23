@@ -71,7 +71,7 @@ The bar above the guess box took a lot of space, so it became a small pizza in t
 ![The way in to the bonus, version by version](development/10-bonus-button.png)
 
 ### What the streak pizza shows
-Every day you win in a row bakes one slice.
+Every day you win in a row bakes one slice. A full pizza gives a free spin every day.
 
 ![What the streak pizza shows, version by version](development/11-streak.png)
 

@@ -599,7 +599,8 @@ export const SPIN_REWARDS = [
 // The jackpot: the most money one draw can give.
 export const MAX_SPIN_BONUS = 2500;
 export const MIN_AFTER_SPIN = 100; // $1: a money loss can't end your game
-// One draw a day; a daily streak of this many days (or more) earns a second one.
+// Today's drink unlocks one spin; a daily streak of this many days (or more) also
+// gives a free one, without the drink.
 export const STREAK_FOR_EXTRA_SPIN = 3;
 // The mystery tile: each day one ordinary-looking card on the daily board
 // hides a bonus. Flipping it opens a scratch card or a fortune cookie (which

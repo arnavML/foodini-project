@@ -155,6 +155,57 @@ test("losing the drink means no spin today, also after a reload", () => {
   assert.equal(later.drinkResult, null, "a new day, a new drink");
 });
 
+// A daily board with a full streak: the three days before today were won.
+function streakModel() {
+  const m = dailyModel();
+  m.devAddStreakDay();
+  m.devAddStreakDay();
+  m.devAddStreakDay();
+  assert.equal(m.streak, 3);
+  return m;
+}
+
+test("a full streak gives a free spin, and losing the drink only loses the other one", () => {
+  const m = streakModel();
+  assert.equal(m.spinsLeft, 1, "free, before the drink is played");
+  assert.equal(m.canSpin, true);
+  assert.equal(m.spinLocked, true, "the drink can unlock one more");
+  m.startDrinkGame();
+  m.giveUp();
+  m.startDailyGame();
+  assert.equal(m.spinsLeft, 1, "the free spin is still there");
+  assert.equal(m.spinLocked, false);
+  m.spinDailyWheel(0);
+  m.spinDailyWheel(0); // does nothing
+  assert.equal(m.spinRewards.length, 1);
+  assert.equal(m.canSpin, false);
+});
+
+test("with a full streak, the free spin and the drink's spin work in any order, never more than two", () => {
+  const first = streakModel();
+  first.spinDailyWheel(0); // the free spin first
+  assert.equal(first.canSpin, false);
+  assert.equal(first.spinLocked, true, "the drink still has a spin");
+  first.startDrinkGame();
+  first.setGuessText("mojito");
+  first.submitGuess();
+  first.startDailyGame();
+  assert.equal(first.spinsLeft, 1);
+
+  const second = streakModel();
+  second.devSolveDrink(); // the drink first
+  assert.equal(second.spinsLeft, 2);
+
+  for (const m of [first, second]) {
+    for (let i = 0; i < 4; i++) m.spinDailyWheel(0);
+    assert.equal(m.spinRewards.length, 2);
+    assert.equal(m.spinLocked, false);
+    m.devResetDrink();
+    assert.equal(m.spinRewards.length, 0, "the developer menu gives both back");
+    assert.equal(m.spinsLeft, 1);
+  }
+});
+
 test("the developer menu can start the drink over, without touching the dish", () => {
   const m = dailyModel();
   m.flipCard(m.currentCards[0].id);
@@ -241,4 +292,19 @@ test("a drink reset in one open copy isn't undone by another copy", () => {
   a.syncSavedData({ ...modelToPersistence(a), drinkGame: null });
   assert.equal(a.activeMode, "daily");
   assert.equal(a.drinkGame, null);
+});
+
+test("a used free spin is used in every open copy", () => {
+  const { copies, act } = twoCopies();
+  const [a, b] = copies;
+  for (let i = 0; i < 3; i++) act(0, (m) => m.devAddStreakDay());
+  assert.equal(b.spinsLeft, 1);
+  act(0, (m) => m.spinDailyWheel(0));
+  assert.equal(b.spinsLeft, 0);
+  assert.equal(b.spinLocked, true);
+  act(1, (m) => m.devSolveDrink());
+  assert.equal(a.spinsLeft, 1);
+  act(1, (m) => m.spinDailyWheel(0));
+  assert.equal(a.spinsLeft, 0);
+  assert.equal(a.spinRewards.length, 2);
 });

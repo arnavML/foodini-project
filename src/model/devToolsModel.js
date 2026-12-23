@@ -37,19 +37,19 @@ export const devTools = {
     game.priceBonuses = []; // (priceBonusCount stays, so a new prize gets a new number)
     game.guessEffects = [];
   },
-  // Skip the drink challenge: today's spin is unlocked right away.
+  // Skip the drink challenge: its spin is unlocked right away.
   devSolveDrink() {
     this.drinkGame = { ...newGameProgress("drink", this.today), result: "won" };
     if (this.activeMode === "drink") this.activeMode = "daily";
   },
-  // Today's drink can be played again from the start (the pizza is locked again).
-  // The drink only shows while the daily game is going and a spin is left, so
-  // a used spin is given back, and a finished daily game starts over too.
+  // Today's drink can be played again from the start (its spin is locked again).
+  // The drink only shows while the daily game is going and its spin isn't used, so
+  // used spins are given back, and a finished daily game starts over too.
   devResetDrink() {
     const onDrinkBoard = this.activeMode === "drink";
     this.activeMode = "daily";
     if (this.currentStatus !== "playing") this.devResetDailyGame();
-    else if (this.spinsLeft === 0) this.devResetSpin();
+    else if (this.spinRewards.length >= this.spinsAllowed) this.devResetSpin();
     this.drinkGame = newGameProgress("drink", this.today);
     this.clearGuessBox();
     if (onDrinkBoard) this.startDrinkGame();

@@ -152,8 +152,10 @@ export const PizzaWheel = observer(function PizzaWheelRender(props) {
   if (moving) actionText = "Spinning";
 
   let kicker = "Next pizza in " + props.nextText;
+  if (model.spinLocked) kicker = "Guess the drink for one more spin";
   if (model.canSpin) kicker = plural(model.spinsLeft, "spin") + " left";
-  if (model.canSpin && model.spinsAllowed > 1) kicker += " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus";
+  // (the free spin of the streak is used first)
+  if (model.canSpin && model.spinsAllowed > 1 && !model.spinRewards.length) kicker += " · " + STREAK_FOR_EXTRA_SPIN + "-day streak bonus";
 
   return (
     <BonusPopup

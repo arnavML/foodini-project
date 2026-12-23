@@ -2,9 +2,10 @@
 // -----------------------------------------------------------------------------
 // PRESENTER for the daily bonus in the corner of the daily board. There are two
 // ways to win (or lose) a prize from SPIN_REWARDS in gameRulesModel.js:
-//   the pizza wheel  - once a day (twice with a 3-day streak). Locked until
-//                      today's drink is guessed: then the pizza button opens
-//                      the drink game instead (model.startDrinkGame)
+//   the pizza wheel  - one spin for guessing today's drink, and a free one
+//                      with a 3-day streak. No spin ready, but the drink isn't
+//                      played yet? Then the pizza button opens the drink game
+//                      instead (model.startDrinkGame)
 //   the mystery tile - one ordinary-looking card hides a scratch card or a
 //                      fortune cookie; it opens when that card is flipped
 // This file shows the pizza button (DailyPizzaView) and decides which pop-up is
@@ -29,6 +30,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const DailyBonus = observer(function DailyBonusRender(props) {
   const model = props.model;
+  const needsDrink = model.spinLocked && !model.canSpin; // no spin yet, but the drink can give one
   const [open, setOpen] = useState(props.startOpen && model.canSpin ? "wheel" : null); // null, "wheel" or "mystery"
   const [now, setNow] = useState(new Date()); // for "New in 5h 12m"
 
@@ -66,7 +68,7 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
     setOpen("mystery");
   }
   function openWheelACB() {
-    if (model.spinLocked) {
+    if (needsDrink) {
       model.startDrinkGame();
       window.scrollTo(0, 0);
     } else setOpen("wheel");
@@ -86,13 +88,13 @@ export const DailyBonus = observer(function DailyBonusRender(props) {
 
   let helpText = "Pizza wheel: next pizza in " + nextText + ". ";
   if (model.canSpin) helpText = "Pizza wheel: " + plural(model.spinsLeft, "spin") + " left. ";
-  if (model.spinLocked) helpText = "Pizza wheel: guess today's drink to unlock it. ";
-  helpText += "Streak " + baked + "/" + STREAK_FOR_EXTRA_SPIN + ": win " + STREAK_FOR_EXTRA_SPIN + " days in a row for a 2nd spin.";
+  if (needsDrink) helpText = "Pizza wheel: guess today's drink to unlock a spin. ";
+  helpText += "Streak " + baked + "/" + STREAK_FOR_EXTRA_SPIN + ": win " + STREAK_FOR_EXTRA_SPIN + " days in a row for a free spin every day.";
 
   return (
     <>
       <DailyPizzaView
-        locked={model.spinLocked}
+        locked={needsDrink}
         spinsLeft={model.canSpin ? model.spinsLeft : 0}
         slices={STREAK_FOR_EXTRA_SPIN}
         baked={baked}

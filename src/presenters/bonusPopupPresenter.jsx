@@ -52,7 +52,7 @@ const GUIDE_GROUPS = [
   guideGroup("blank", "Nothing", ""),
 ];
 const GUIDE_INTRO =
-  "Solve the drink challenge to unlock the spin. Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza for 2 spins a day.";
+  "Guess today's drink to unlock a spin. Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza: then you also get a free spin every day, without the drink.";
 
 export const BonusPopup = observer(function BonusPopupRender(props) {
   const model = props.model;

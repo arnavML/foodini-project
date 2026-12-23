@@ -3,7 +3,7 @@
 // The daily bonus button: a small pizza in the corner of the daily board, next
 // to the money. It has one slice per day of the streak needed for an extra
 // spin (STREAK_FOR_EXTRA_SPIN, 3): each won day in a row bakes one slice, and
-// a full pizza = 2 spins a day. TODAY's slice is also a clock: it fills up
+// a full pizza = a free spin every day, without the drink. TODAY's slice is also a clock: it fills up
 // from its start edge as the day goes by, and is full at midnight, when the
 // next board (and the next pizza) comes. Won today? Then it fills baked.
 //   spins left  -> a mustard badge with the number; tap the pizza to spin
@@ -14,7 +14,7 @@
 //                  waiting to be opened
 // Props:
 //   spinsLeft      -> 0, 1 or 2 (0 also when the game is over)
-//   locked         -> there is a spin, but the drink challenge isn't solved yet
+//   locked         -> no spin is ready, but the drink challenge can still unlock one
 //   slices         -> how many slices the pizza has (3)
 //   baked          -> slices baked before today (the streak up to yesterday)
 //   dayDone        -> how much of today has passed, 0 to 1 (the clock)

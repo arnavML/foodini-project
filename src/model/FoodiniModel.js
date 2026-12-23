@@ -142,12 +142,16 @@ export const model = {
     const rewards = this.spinRewards;
     return rewards.length ? rewards[rewards.length - 1] : null;
   },
-  // Draws allowed today (a streak earns an extra one) and how many are left.
+  // The most spins there can be today: one for the drink, and a free one with a
+  // full streak.
   get spinsAllowed() {
     return spinsPerDay(this.streak);
   },
+  // The spins that can be used right now. The free one is always ready; the
+  // other one only counts once the drink is solved.
   get spinsLeft() {
-    return Math.max(0, this.spinsAllowed - this.spinRewards.length);
+    const unlocked = this.drinkResult === "won" ? this.spinsAllowed : this.spinsAllowed - 1;
+    return Math.max(0, unlocked - this.spinRewards.length);
   },
   // What the NEXT wrong guess costs ($0 if a shield is waiting for it,
   // double if a curse is). Shown next to the guess box.
@@ -220,21 +224,20 @@ export const model = {
     return (game && game.dateKey === this.today && game.result) || null;
   },
   // Is there a spin on this board that the drink challenge can still unlock?
+  // (Also true while the free spin of a full streak is waiting.)
   get spinLocked() {
-    return this.spinPossible && !this.drinkResult;
+    return this.spinPossible && !this.drinkResult && this.spinRewards.length < this.spinsAllowed;
   },
-  // Can the player draw right now? Only once today's drink is solved.
+  // Can the player spin right now?
   get canSpin() {
-    return this.spinPossible && this.drinkResult === "won";
+    return this.spinPossible && this.spinsLeft > 0;
   },
-  // A draw makes sense: we are on the daily board, that game is still going,
-  // and draws are left today.
+  // A spin makes sense: we are on the daily board and that game is still going.
   get spinPossible() {
     return (
       this.activeMode === "daily" &&
       Boolean(this.dailyGame) &&
       this.dailyGame.dateKey === this.today &&
-      this.spinsLeft > 0 &&
       this.currentStatus === "playing"
     );
   },
@@ -374,7 +377,7 @@ export const model = {
     this.clearGuessBox();
   },
 
-  // Opens the drink challenge (from the locked pizza). One drink a day, the
+  // Opens the drink challenge (from the banner or the locked pizza). One drink a day, the
   // same for everyone; its progress is saved, so a reload can't start it over.
   startDrinkGame() {
     if (!this.spinLocked) return;

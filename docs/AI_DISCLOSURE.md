@@ -15,7 +15,7 @@ The folder [`ai/`](../ai/README.md) has the short answers the course asks for: w
 
 ## Prompt log
 
-[`PROMPT_LOG.md`](PROMPT_LOG.md) has the major prompts one by one, and the small ones grouped by topic (89 requests and fixes in total, without the last small edits to the documentation). For each it says what we asked, the result, whose choice it was, and the commits. The prompts are rewritten in clearer wording and are not word-for-word quotes. The original messages are kept in our Claude project and can be shown on request.
+[`PROMPT_LOG.md`](PROMPT_LOG.md) has the major prompts one by one, and the small ones grouped by topic (90 requests and fixes in total, without the last small edits to the documentation). For each it says what we asked, the result, whose choice it was, and the commits. The prompts are rewritten in clearer wording and are not word-for-word quotes. The original messages are kept in our Claude project and can be shown on request.
 
 | # | Date | Major prompt | Result |
 |---|---|---|---|

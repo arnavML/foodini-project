@@ -60,7 +60,7 @@ export function HowToPlayView(props) {
             <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-4">
               <li>Everyone gets the same dish. Giving up scores $0.</li>
               <li>Only the kind of dish (“curry”) is too vague.</li>
-              <li>The drink's own score doesn't count. Win 3 days in a row for a second spin.</li>
+              <li>The drink's own score doesn't count. Win 3 days in a row and you also get a free spin every day, without the drink.</li>
               <li>
                 One card hides a mystery tile. Bonuses give up to <b>{props.maxSpinBonusText}</b>, but some cost you money.
               </li>

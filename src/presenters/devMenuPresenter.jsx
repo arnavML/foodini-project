@@ -79,12 +79,12 @@ export const DevMenu = observer(function DevMenuRender(props) {
   // (Compares before and after, to tell if the reset gave more back than the drink.)
   function resetDrinkACB() {
     const startedAt = model.dailyGame ? model.dailyGame.startedAt : null;
-    const spins = model.spinsLeft;
+    const used = model.spinRewards.length;
     model.devResetDrink();
     window.location.hash = "#/";
     let extra = "";
     if (model.dailyGame && model.dailyGame.startedAt !== startedAt) extra = " Today's game was finished, so it starts over too.";
-    else if (model.spinsLeft > spins) extra = " You get your spin back too.";
+    else if (model.spinRewards.length < used) extra = " Your used spins are back too.";
     done("Today's drink starts over." + extra);
   }
   function addMoneyACB() {
