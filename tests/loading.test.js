@@ -1,4 +1,5 @@
 // tests/loading.test.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Checks the reactions in loadingService.js: changing the model's state is
 // enough to load the right thing. The services are fakes that write down every

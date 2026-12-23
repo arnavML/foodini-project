@@ -1,4 +1,5 @@
 // drinkLogicModel.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The rules of the DRINK CHALLENGE as pure functions. It is the same game as
 // the daily dish (same board, money and guess box, see FoodiniModel.js) with a

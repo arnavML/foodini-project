@@ -1,4 +1,5 @@
 // firestore.rules
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // WHO may read/write WHAT in our Firestore database. Publish by pasting this
 // file into Firebase console -> Firestore Database -> Rules -> Publish.

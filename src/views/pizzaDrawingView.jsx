@@ -1,4 +1,5 @@
 // pizzaDrawingView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The pizza of the wheel, drawn as SVG shapes around the point (0, 0): crust,
 // sauce, cheese and the toppings of every slice. Only a drawing: the cuts, the

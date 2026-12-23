@@ -1,4 +1,5 @@
 // bonusLogicModel.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The rules of the DAILY BONUS as pure functions: the wheel's prizes, shields
 // and curses, the mystery tile and the card lottery.

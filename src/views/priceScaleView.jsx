@@ -1,4 +1,5 @@
 // priceScaleView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The price colours: five clearly different colours from cheap to expensive,
 // and the bar that explains them in How to play.

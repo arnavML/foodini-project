@@ -1,4 +1,5 @@
 // loginView.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // The first screen: what Foodini is + "Sign in with Google".
 // Props:

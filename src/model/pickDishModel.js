@@ -1,4 +1,5 @@
 // pickDishModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // Picks the next dish from our own database. A pure function.
 // -----------------------------------------------------------------------------

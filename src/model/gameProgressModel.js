@@ -1,4 +1,5 @@
 // gameProgressModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The PROGRESS of one game (daily dish, free play or drink challenge): the plain
 // object that FoodiniModel.js keeps and Firestore saves, and the two things that

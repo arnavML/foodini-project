@@ -1,4 +1,5 @@
 // settingsPersistence.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // PERSISTENCE of the settings that belong to this BROWSER, not to the account:
 // is the sound on, and is the developer menu on. They are kept in localStorage.

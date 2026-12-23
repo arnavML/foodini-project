@@ -1,4 +1,5 @@
 // devMenuPresenter.jsx
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // PRESENTER for the developer menu: a 🛠 button in the corner that opens
 // testing tools (start today's game or drink over, skip the drink, spin again,

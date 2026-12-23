@@ -1,4 +1,5 @@
 // tests/modelActions.test.js
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // Checks that the model only changes through MobX ACTIONS.
 // We turn on MobX's strictest mode ("always") and record every warning MobX

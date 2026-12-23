@@ -1,4 +1,5 @@
 // friendsView.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Your friends and how they did today (live), and ways to add more: an invite
 // link (opening it adds you as a friend), your friend code, and a form to add

@@ -1,4 +1,5 @@
 // resolvePromiseModel.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // The course's promise-state helper (same idea as in the Dinner Planner lab).
 //

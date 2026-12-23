@@ -1,4 +1,5 @@
 // main.jsx
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // The STARTING POINT of the app (index.html loads this file).
 // It wires the parts together:

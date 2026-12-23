@@ -1,4 +1,5 @@
 // backToDishView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The small button in the corner of the drink board that goes back to the dish.
 // Props: onBack()

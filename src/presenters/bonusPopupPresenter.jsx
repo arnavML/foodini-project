@@ -1,4 +1,5 @@
 // bonusPopupPresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the frame around both bonus shows (pizzaWheelPresenter.jsx and
 // mysteryTilePresenter.jsx): the sound switch, the "What can I win?" guide

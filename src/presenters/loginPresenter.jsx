@@ -1,4 +1,5 @@
 // loginPresenter.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // PRESENTER for the login screen. Presenters connect the model to a view:
 //   - they READ the model and pass small props to the view

@@ -1,4 +1,5 @@
 // loadingService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // LOADING: every request the app makes because the model's STATE changed.
 //

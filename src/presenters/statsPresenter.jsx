@@ -1,4 +1,5 @@
 // statsPresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the stats/profile page. It turns the history in the model
 // into the small, display-ready arrays the view needs.

@@ -1,4 +1,5 @@
 // cardGridView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The grid of square tiles. Uses the 3rd-party component ReactCardFlip (npm
 // package "react-card-flip") for the flip animation. ReactCardFlip needs

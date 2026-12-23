@@ -1,4 +1,5 @@
 // formatModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // How the game writes money, dates and counts. Small pure functions.
 // -----------------------------------------------------------------------------

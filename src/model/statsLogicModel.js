@@ -1,4 +1,5 @@
 // statsLogicModel.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // Everything that is calculated from the HISTORY of finished games: the streak,
 // the numbers and the charts on the Stats page. Pure functions.

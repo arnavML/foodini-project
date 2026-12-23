@@ -1,4 +1,5 @@
 // FoodiniModel.js
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // THE MODEL: the single place where the app's STATE lives (the "M" in MVP).
 //

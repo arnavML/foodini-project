@@ -1,4 +1,5 @@
 // vite.config.js
+// Main contributors: Arnav, Radoa Ahmed and Jima Khadrou
 // -----------------------------------------------------------------------------
 // Vite is the build tool: it serves the app while we develop (npm run dev)
 // and bundles it into dist/ when we deploy (npm run build).

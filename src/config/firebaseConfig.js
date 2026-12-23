@@ -1,4 +1,5 @@
 // firebaseConfig.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Settings of OUR Firebase project (foodini-eeea6).
 // From: Firebase console -> Project settings -> Your apps -> Web app -> Config.

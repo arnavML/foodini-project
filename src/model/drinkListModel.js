@@ -1,4 +1,5 @@
 // drinkListModel.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The drinks of the drink challenge: well-known ones only, chosen by hand from
 // TheCocktailDB. id = the drink's number there (services/drinkService.js asks

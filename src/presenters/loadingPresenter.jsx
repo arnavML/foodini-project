@@ -1,4 +1,5 @@
 // loadingPresenter.jsx
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // PRESENTER for everything the player waits for: the dish, the drink, the
 // leaderboard. It turns ONE promise state into the texts of SuspenseView, and

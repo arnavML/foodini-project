@@ -1,4 +1,5 @@
 // resultView.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The end of a game: score, share text, and what the dish was.
 // Props:

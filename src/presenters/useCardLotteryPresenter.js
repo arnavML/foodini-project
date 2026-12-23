@@ -1,4 +1,5 @@
 // useCardLotteryPresenter.js
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The CARD LOTTERY, as a hook for gamePresenter.jsx. When a prize makes a card
 // free, half price or double price, the model has already picked the card. Here

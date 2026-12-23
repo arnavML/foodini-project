@@ -1,4 +1,5 @@
 // dailyBonusPresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the daily bonus in the corner of the daily board. There are two
 // ways to win (or lose) a prize from SPIN_REWARDS in gameRulesModel.js:

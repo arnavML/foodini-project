@@ -1,4 +1,5 @@
 // drinkBannerView.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // The invitation on the daily board to play the drink game, which unlocks the
 // pizza wheel. It is one big button. It shows until today's drink is over.

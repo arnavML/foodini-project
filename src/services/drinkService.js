@@ -1,4 +1,5 @@
 // drinkService.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // Our second web API: TheCocktailDB (https://www.thecocktaildb.com/api.php).
 // It gives the ingredients, glass and photo of the drink challenge's drink.

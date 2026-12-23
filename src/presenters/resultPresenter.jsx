@@ -1,4 +1,5 @@
 // resultPresenter.jsx
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // PRESENTER for the result screen.
 // "copied" is tiny UI-only state (did we just copy?), so it lives in the

@@ -1,4 +1,5 @@
 // mysteryTilePresenter.jsx
+// Main contributor: Radoa Ahmed
 // -----------------------------------------------------------------------------
 // PRESENTER for the mystery tile's pop-up: a scratch card or a fortune cookie
 // (the day decides which). The MODEL picks and saves the prize with the first

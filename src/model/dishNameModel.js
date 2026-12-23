@@ -1,4 +1,5 @@
 // dishNameModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The NAMES of dishes: the short everyday name of a recipe, the suggestions
 // under the guess box, and when a guess is right. Pure functions.

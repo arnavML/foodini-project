@@ -1,4 +1,5 @@
 // dishAnswersModel.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // The HAND-CHECKED answer for every playable dish (checked one by one on
 // 21 Dec 2026, when the database had 893 priced dishes).

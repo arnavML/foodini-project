@@ -1,4 +1,5 @@
 // tests/gameLogic.test.js
+// Main contributor: Arnav
 // -----------------------------------------------------------------------------
 // Automatic checks of the game rules. Run with:   npm test
 // Uses Node's built-in test runner, so nothing extra to install.

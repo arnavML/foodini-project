@@ -1,4 +1,5 @@
 // firebasePersistence.js
+// Main contributor: Jima Khadrou
 // -----------------------------------------------------------------------------
 // PERSISTENCE: keeps the model and Firestore in sync (same pattern as the
 // lab's firebasePersistence.js).
