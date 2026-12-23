@@ -6,15 +6,12 @@
 // hiss, for scratching and cracking). Presenters call the play... functions.
 // They do nothing when the player turned the sound off.
 // -----------------------------------------------------------------------------
-// Sound on or off is remembered in this browser (localStorage), not in the account.
-const SOUND_KEY = "foodiniSound";
 let audio = null; // the browser's sound output, made at the first sound
+let soundOn = true; // follows model.soundOn
 
-export function isSoundOn() {
-  return window.localStorage.getItem(SOUND_KEY) !== "off";
-}
+// Called by settingsPersistence.js when model.soundOn changes.
 export function setSoundOn(on) {
-  window.localStorage.setItem(SOUND_KEY, on ? "on" : "off");
+  soundOn = on;
 }
 
 // Plays a sound source: it starts after delayMs, then fades out in lengthMs.
@@ -31,7 +28,7 @@ function playSource(source, output, lengthMs, volume, delayMs) {
 }
 // Is sound on and possible? The first time, this also opens the sound output.
 function audioReady() {
-  if (!isSoundOn() || !window.AudioContext) return false;
+  if (!soundOn || !window.AudioContext) return false;
   if (!audio) audio = new AudioContext();
   audio.resume(); // browsers pause it until the player has clicked something
   return true;
@@ -61,7 +58,7 @@ function noise(pitchHz, lengthMs, volume, delayMs = 0) {
 }
 // Vibrates the phone. pattern = milliseconds, or a list: buzz, pause, buzz...
 function buzz(pattern) {
-  if (isSoundOn() && navigator.vibrate) navigator.vibrate(pattern);
+  if (soundOn && navigator.vibrate) navigator.vibrate(pattern);
 }
 
 // (The numbers below were chosen by ear: pitch in Hz, length in ms, volume 0 to 1,

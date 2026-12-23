@@ -157,6 +157,7 @@ export const PizzaWheel = observer(function PizzaWheelRender(props) {
 
   return (
     <BonusPopup
+      model={model}
       kicker={kicker}
       title="Pizza wheel"
       reward={landed ? reward : null}

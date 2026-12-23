@@ -12,6 +12,8 @@
 //   codeCopied, linkCopied
 //   onCopyCode(), onCopyLink(), onAddFriend(code), onRemoveFriend(uid)
 // -----------------------------------------------------------------------------
+import { AvatarView } from "./avatarView.jsx";
+
 // The colours of a friend's result today, by todayMood.
 const TODAY_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink/70" };
 
@@ -36,9 +38,7 @@ export function FriendsView(props) {
     }
     return (
       <li key={friend.uid} className="flex items-center gap-3 border-b-3 border-ink px-3 py-2 last:border-b-0">
-        <span className="flex h-8 w-8 shrink-0 items-center justify-center border-3 border-ink bg-sky text-sm font-black uppercase" aria-hidden="true">
-          {friend.initial}
-        </span>
+        <AvatarView initial={friend.initial} look="bg-sky" />
         <span className="min-w-0 flex-1 truncate font-bold">{friend.name}</span>
         <span className={"border-2 border-ink px-1.5 py-0.5 text-[11px] font-bold uppercase " + TODAY_LOOK[friend.todayMood]}>{friend.todayText}</span>
         <button className="px-1 text-lg font-black text-ink/65 hover:text-miss" onClick={removeClickedACB} title={"Remove " + friend.name} aria-label={"Remove " + friend.name}>

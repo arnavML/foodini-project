@@ -60,11 +60,11 @@ function renderCheeseSpotCB(n) {
   const spot = polar(8 + wobble(n + 11) * 66, wobble(n + 10) * 360);
   return <ellipse key={n} rx={4 + wobble(n + 13) * 4} ry="3" fill={n % 3 === 0 ? CHEESE_BROWN : CHEESE_LIGHT} opacity="0.6" transform={placeAt(spot, n * 40)} />;
 }
-// One slice of pepperoni. Props: spot = { x, y }, size (its radius), turn (degrees)
-function Pepperoni(props) {
+// One slice of pepperoni. spot = { x, y }, size = its radius, turn = degrees
+function renderPepperoni(spot, size, turn) {
   return (
-    <g transform={placeAt(props.spot, props.turn)}>
-      <circle r={props.size} fill={PEPPERONI} stroke={PEPPERONI_DARK} strokeWidth="1.1" />
+    <g transform={placeAt(spot, turn)}>
+      <circle r={size} fill={PEPPERONI} stroke={PEPPERONI_DARK} strokeWidth="1.1" />
       <circle cx="-2.4" cy="-1.6" r="1.2" fill={PEPPERONI_DARK} />
       <circle cx="2.2" cy="2" r="1" fill={PEPPERONI_DARK} />
       <circle cx="1.6" cy="-3" r="0.8" fill={PEPPERONI_DARK} />
@@ -88,8 +88,8 @@ export function PizzaDrawing(props) {
     }
     return (
       <g key={index}>
-        <Pepperoni spot={spot(64, -6.5)} size={8} turn={turn} />
-        <Pepperoni spot={spot(42, 3.5)} size={7} turn={turn + 90} />
+        {renderPepperoni(spot(64, -6.5), 8, turn)}
+        {renderPepperoni(spot(42, 3.5), 7, turn + 90)}
         <ellipse rx="3.3" ry="2.9" fill="none" stroke={OLIVE} strokeWidth="1.9" transform={placeAt(spot(36, -7), turn)} />
         {index % 3 === 1 && (
           <path d="M-5 0 a5 4.2 0 0 1 10 0 h-3 v3.5 h-4 v-3.5 Z" fill={MUSHROOM} stroke={MUSHROOM_DARK} strokeWidth="0.8" transform={placeAt(spot(71, 9), turn)} />

@@ -4,6 +4,7 @@
 // mysteryTilePresenter.jsx): the sound switch, the "What can I win?" guide
 // behind the ? button, and the result box.
 // Props:
+//   model
 //   kicker, title  -> the texts on top
 //   game           -> the show itself, already rendered
 //   reward         -> the prize (an entry of SPIN_REWARDS) once it may be seen, else null
@@ -11,11 +12,11 @@
 //   actionDisabled, onAction(), onClose()
 // -----------------------------------------------------------------------------
 import { useState } from "react";
+import { observer } from "mobx-react-lite";
 import { DailyBonusView } from "../views/dailyBonusView.jsx";
 import { PrizeGuideView } from "../views/prizeGuideView.jsx";
 import { SPIN_REWARDS, STREAK_FOR_EXTRA_SPIN } from "../model/gameRulesModel.js";
 import { moodOf, toPrize } from "../model/bonusLogicModel.js";
-import { isSoundOn, setSoundOn } from "../services/soundService.js";
 
 // The prize guide: money prizes share one tile (same effect, different
 // amounts); every other prize gets its own. Good ones first, then bad luck,
@@ -53,13 +54,12 @@ const GUIDE_GROUPS = [
 const GUIDE_INTRO =
   "Solve the drink challenge to unlock the spin. Every spin, scratch card and cookie lands on one of these. Win " + STREAK_FOR_EXTRA_SPIN + " days in a row to bake the whole pizza for 2 spins a day.";
 
-export function BonusPopup(props) {
-  const [sound, setSound] = useState(isSoundOn);
+export const BonusPopup = observer(function BonusPopupRender(props) {
+  const model = props.model;
   const [guideOpen, setGuideOpen] = useState(false);
 
   function toggleSoundACB() {
-    setSoundOn(!sound); // remembered in this browser
-    setSound(!sound);
+    model.setSoundOn(!model.soundOn); // saved by settingsPersistence.js
   }
   function toggleGuideACB() {
     setGuideOpen(!guideOpen);
@@ -69,7 +69,7 @@ export function BonusPopup(props) {
     <DailyBonusView
       kicker={props.kicker}
       title={props.title}
-      soundOn={sound}
+      soundOn={model.soundOn}
       game={props.game}
       result={result}
       shake={Boolean(result) && result.mood === "hurt"}
@@ -82,4 +82,4 @@ export function BonusPopup(props) {
       onClose={props.onClose}
     />
   );
-}
+});

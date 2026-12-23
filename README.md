@@ -41,6 +41,7 @@ npm run build                 # deployable version in dist/ (NOT minified, as th
 
 - **Model** (`src/model/`): all state lives in one MobX observable, `FoodiniModel.js`. State only changes inside **MobX actions** (`enforceActions` is on in `main.jsx`); the game rules are pure functions in the `...LogicModel.js` files, one subject per file.
 - **Persistence** runs as a **side effect of the model**: the model never calls Firestore. Reactions in `services/firebasePersistence.js` watch the model, save the fields that changed, and post a finished daily score to the leaderboard. The player's document is read with `onSnapshot`, so a change made in another tab or on another device shows up live.
+- **Settings of this browser** (sound, developer menu) are in the model too. A reaction in `services/settingsPersistence.js` saves them in `localStorage`.
 - **Loading** works the same way: the model imports no service. Reactions in `services/loadingService.js` watch the model and load the dishes, the drink, the leaderboard and friends.
 - **Presenters** (`src/presenters/`) read the model and pass small props to **views** (`src/views/`), which only render.
 
@@ -72,6 +73,7 @@ npm run build                 # deployable version in dist/ (NOT minified, as th
 | `src/services/firebaseService.js` | Starts Firebase once and shares `auth` and `db`. |
 | `src/services/soundService.js` | Sound effects (Web Audio, no files) and phone vibration for the daily bonus. |
 | `src/services/firebasePersistence.js` | Persistence: login/logout, keeping the model and the player's document in sync (live, both ways), and the reactions that save it and post daily scores. |
+| `src/services/settingsPersistence.js` | Reads and saves the settings of this browser (sound, developer menu) with reactions. |
 | `src/services/foodService.js` | Every Spoonacular call (through our proxy), rate-limited to 1 request per second. |
 | `src/services/loadingService.js` | Loading: the MobX reactions that watch the model and request what it needs. |
 | `src/services/drinkService.js` | TheCocktailDB: ingredients, glass and photo of today's drink. |
@@ -104,6 +106,7 @@ npm run build                 # deployable version in dist/ (NOT minified, as th
 | `src/views/statusView.jsx` | Money left, money bar and your guesses. |
 | `src/views/guessBoxView.jsx` | Guess input, suggestions, Guess and Give up buttons. |
 | `src/views/drinkBannerView.jsx` | The invitation on the daily board to play the drink game and win a spin. |
+| `src/views/backToDishView.jsx` | The small "← Dish" button on the drink board. |
 | `src/views/drinkResultView.jsx` | The end of the drink challenge: which drink it was and whether the spin is unlocked. |
 | `src/views/cardGridView.jsx` | The tiles, with the react-card-flip animation. |
 | `src/views/dailyPizzaView.jsx` | The streak pizza in the board's corner: spins left, a slice per streak day, the countdown to the next pizza, and "Open" for a waiting mystery tile. |
@@ -120,6 +123,7 @@ npm run build                 # deployable version in dist/ (NOT minified, as th
 | `src/views/leaderboardPageView.jsx` | Layout of the leaderboard page. |
 | `src/views/leaderboardView.jsx` | The live ranking with Everyone/Friends tabs, a podium for the top 3 and your place. |
 | `src/views/friendsView.jsx` | Your friends with their score today (live), an invite link, your code, adding and removing friends. |
+| `src/views/avatarView.jsx` | The square with a player's first letter, for the leaderboard and the friends list. |
 | `src/views/howToPlayView.jsx` | The rules pop-up. |
 | `src/views/priceScaleView.jsx` | The five price colours, from green (cheap) to red (expensive), and the bar that explains them. |
 | `src/views/devMenuView.jsx` | The 🛠 button and the developer panel: start today over, spin again, reset today's drink, pick the next prize, run the card lottery, open a scratch card or fortune cookie, flip the mystery tile, add money, show the answer, clear stats. |
@@ -130,6 +134,7 @@ npm run build                 # deployable version in dist/ (NOT minified, as th
 | `firestore.rules` | Who may read/write what in Firestore, including leaderboard score validation ($0 to $175: the budget plus the biggest possible bonuses). |
 | `tests/gameLogic.test.js` | Tests of the game rules. |
 | `tests/loading.test.js` | Checks that a change in the model loads the right thing, with fake services. |
+| `tests/settings.test.js` | Checks that the sound and developer menu settings are read and saved, and that login and logout go through the model. |
 | `tests/friendLinks.test.js` | Tests of the friendship rules. |
 | `tests/modelActions.test.js` | Plays a game with MobX's strictest mode and fails on any state change outside an action. |
 | `tests/drink.test.js` | Tests of the drink challenge with a fake drinks API. |

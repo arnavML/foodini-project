@@ -38,7 +38,7 @@ In short, we came up with the game ideas and concepts, chose the rules and made 
 
 - **Playing it.** We looked at the result of the changes in pictures, on a preview website or on the live site, and asked for changes when it was not right. Many requests in the prompt log are corrections of an earlier result.
 - **Asking before it goes live.** From 21 December, changes were put on the live site only after one of us said yes.
-- **Automatic tests.** 79 tests check the game rules, loading, friends, the drink game and our API proxy. One test plays a game in MobX's strictest mode and fails if anything changes the state outside an action. Claude wrote these tests too, so they are not independent proof.
+- **Automatic tests.** 83 tests check the game rules, loading, friends, the drink game, the settings and our API proxy. One test plays a game in MobX's strictest mode and fails if anything changes the state outside an action. Claude wrote these tests too, so they are not independent proof.
 - **Trying it in a browser.** Claude also ran the app itself: whole games, no network, small screens, and two copies open at the same time.
 - **A test copy of the database.** Saving, friends and the security rules were tried in the Firebase emulator, away from the real data.
 - **People outside the group.** Two peer groups and our TA reviewed the app and the code at the mid review.

@@ -18,6 +18,7 @@ import { GuessBoxView } from "../views/guessBoxView.jsx";
 import { CardGridView } from "../views/cardGridView.jsx";
 import { DrinkBannerView } from "../views/drinkBannerView.jsx";
 import { DrinkResultView } from "../views/drinkResultView.jsx";
+import { BackToDishView } from "../views/backToDishView.jsx";
 import { DailyBonus } from "./dailyBonusPresenter.jsx";
 import { START_BUDGET } from "../model/gameRulesModel.js";
 import { discountedPrice } from "../model/bonusLogicModel.js";
@@ -170,11 +171,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   if (isDrink) {
     title = "Drink · " + formatDay(game.dateKey);
     note = finished ? "" : "Drink challenge: guess today's drink to unlock your pizza spin. One try a day, and the money left doesn't count.";
-    corner = finished ? null : (
-      <button className="btn-plain px-2 text-sm whitespace-nowrap" onClick={props.onLeaveDrink}>
-        ← Dish
-      </button>
-    );
+    corner = finished ? null : <BackToDishView onBack={props.onLeaveDrink} />;
   }
   // The line over the board while the card lottery runs.
   let lotteryText = "";

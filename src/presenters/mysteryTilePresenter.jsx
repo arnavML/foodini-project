@@ -53,6 +53,7 @@ export const MysteryTile = observer(function MysteryTileRender(props) {
   const prize = reward ? toPrize(reward) : null;
   return (
     <BonusPopup
+      model={model}
       kicker={"That card hid " + (isCookie ? "a fortune cookie" : "a scratch card")}
       title="Mystery tile!"
       reward={landed ? reward : null}

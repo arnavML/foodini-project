@@ -5,14 +5,16 @@
 //   1. make the model reactive (MobX observable)
 //   2. connect it to Firebase (login + saving)
 //   3. connect it to the APIs (loading)
-//   4. start today's game when a new day begins
-//   5. show the React app on the page
+//   4. connect it to this browser's settings (sound, developer menu)
+//   5. start today's game when a new day begins
+//   6. show the React app on the page
 // -----------------------------------------------------------------------------
 import { createRoot } from "react-dom/client";
 import { configure, observable, reaction } from "mobx";
 import { model, modelActions } from "./model/FoodiniModel.js";
 import { connectToFirebase } from "./services/firebasePersistence.js";
 import { connectLoading } from "./services/loadingService.js";
+import { connectSettings } from "./services/settingsPersistence.js";
 import { msUntilTomorrow } from "./model/dateModel.js";
 import { ReactRoot } from "./presenters/ReactRootPresenter.jsx";
 
@@ -31,7 +33,10 @@ connectToFirebase(reactiveModel, reaction);
 // 3. Loading: the dishes, the drink, the leaderboard... (also reactions, see loadingService.js).
 connectLoading(reactiveModel, reaction);
 
-// 4. A new day: at midnight, and when the player comes back to an old tab.
+// 4. The settings of this browser (also reactions, see settingsPersistence.js).
+connectSettings(reactiveModel, reaction, import.meta.env.DEV);
+
+// 5. A new day: at midnight, and when the player comes back to an old tab.
 function midnightACB() {
   reactiveModel.checkNewDay(false);
   waitForMidnight();
@@ -48,7 +53,7 @@ function tabShownACB() {
 waitForMidnight();
 document.addEventListener("visibilitychange", tabShownACB);
 
-// 5. Show the app.
+// 6. Show the app.
 createRoot(document.getElementById("root")).render(<ReactRoot model={reactiveModel} />);
 
 // Handy for debugging: type  myModel  in the browser console.

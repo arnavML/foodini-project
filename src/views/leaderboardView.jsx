@@ -14,28 +14,14 @@
 //   loadingContent -> a SuspenseView while loading, otherwise null
 //   onScopeChange(scope)
 // -----------------------------------------------------------------------------
+import { AvatarView } from "./avatarView.jsx";
+
 // The podium: 2nd, 1st, 3rd from left to right, each with its own block height.
 const PODIUM = [
   { place: 1, block: "h-12", avatar: "bg-sky" },
   { place: 0, block: "h-20", avatar: "bg-mustard" },
   { place: 2, block: "h-8", avatar: "bg-paper" },
 ];
-
-// A square with the first letter of a player's name. big: for the winner.
-function Avatar(props) {
-  return (
-    <span
-      className={
-        "flex shrink-0 items-center justify-center border-3 border-ink font-black uppercase " +
-        (props.big ? "h-12 w-12 text-xl " : "h-8 w-8 text-sm ") +
-        props.look
-      }
-      aria-hidden="true"
-    >
-      {props.initial}
-    </span>
-  );
-}
 
 export function LeaderboardView(props) {
   function everyoneClickedACB() {
@@ -53,7 +39,7 @@ export function LeaderboardView(props) {
     if (!entry) return <div key={step.place} className="flex-1" />;
     return (
       <div key={step.place} className="flex min-w-0 flex-1 flex-col items-center gap-1">
-        <Avatar initial={entry.initial} look={entry.mine ? "bg-ink text-mustard" : step.avatar} big={step.place === 0} />
+        <AvatarView initial={entry.initial} look={entry.mine ? "bg-ink text-mustard" : step.avatar} big={step.place === 0} />
         <span className="w-full truncate text-center text-xs font-bold">{entry.mine ? "You" : entry.name}</span>
         <span className="text-lg font-black leading-none">{entry.scoreText}</span>
         <div className={"flex w-full items-start justify-center border-3 border-ink bg-ink pt-1 text-xl font-black text-paper " + step.block}>
@@ -70,7 +56,7 @@ export function LeaderboardView(props) {
         className={"flex items-center gap-3 border-b-3 border-ink px-3 py-2 last:border-b-0 " + (entry.mine ? "bg-mustard" : "bg-white")}
       >
         <span className="w-6 text-center font-black">{rank}</span>
-        <Avatar initial={entry.initial} look="bg-paper" />
+        <AvatarView initial={entry.initial} look="bg-paper" />
         <span className="min-w-0 flex-1 truncate font-bold">{entry.mine ? entry.name + " (you)" : entry.name}</span>
         <span className="hidden text-xs text-ink/70 sm:inline">{entry.flips} cards</span>
         <span className={"w-14 text-right font-black " + (entry.won ? "" : "text-miss")}>{entry.scoreText}</span>

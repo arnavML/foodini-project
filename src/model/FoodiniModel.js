@@ -12,8 +12,9 @@
 //   goes through these methods.
 // - The model never loads or saves anything itself (it imports no service). It
 //   only changes state (dailyGame, freeGame, scoreToPost...). MobX reactions watch
-//   that state: services/loadingService.js loads what the game needs, and
-//   services/firebasePersistence.js saves it (side effects of the model).
+//   that state: services/loadingService.js loads what the game needs,
+//   services/firebasePersistence.js saves it, and services/settingsPersistence.js
+//   saves the settings of this browser (side effects of the model).
 // - Getters ("get something()") become MobX "computed" values: calculated
 //   from the state and cached until the state they use changes.
 //
@@ -39,6 +40,11 @@ export const model = {
   authChecked: false, // false until Firebase told us if someone is logged in
   ready: false, // true once this user's saved data has been read from Firestore
   loginError: "", // shown on the login screen if signing in failed
+  loginRequest: null, // { type: "login" } or { type: "logout" }: a button was clicked (firebasePersistence.js does it)
+
+  // ===== Settings of this browser (saved by services/settingsPersistence.js) =====
+  soundOn: true, // sound effects and vibration
+  devMenuOn: false, // the developer menu
 
   // ===== "How to play" pop-up =================================================
   seenHowToPlay: false, // saved in Firestore: has this player seen it once?
@@ -325,6 +331,22 @@ export const model = {
   setLoginError(text) {
     this.loginError = text;
   },
+  // The player wants to log in or out. The model only remembers the request: a
+  // reaction in firebasePersistence.js sees it and asks Firebase. (A new object
+  // every time, so a second click counts too.)
+  requestLogin() {
+    this.loginError = "";
+    this.loginRequest = { type: "login" };
+  },
+  requestLogout() {
+    this.loginRequest = { type: "logout" };
+  },
+  setSoundOn(on) {
+    this.soundOn = on;
+  },
+  setDevMenuOn(on) {
+    this.devMenuOn = on;
+  },
   openHowToPlay() {
     this.showHowToPlay = true;
   },
@@ -602,6 +624,10 @@ export const modelActions = {
   restoreSavedData: action,
   savedDataReady: action,
   setLoginError: action,
+  requestLogin: action,
+  requestLogout: action,
+  setSoundOn: action,
+  setDevMenuOn: action,
   openHowToPlay: action,
   closeHowToPlay: action,
   retryLoading: action,

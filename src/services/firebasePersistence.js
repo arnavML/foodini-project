@@ -18,6 +18,8 @@
 //      a second REACTION posts it to the leaderboard.
 //   5. When my name or my friends change, a third REACTION saves my public
 //      profile.
+//   6. When the player clicks Login or Log out (model.loginRequest), a fourth
+//      REACTION asks Firebase to do it.
 //
 // So the model never calls Firestore: persistence is a SIDE EFFECT that runs
 // because the model changed. And this file never changes the model's state
@@ -32,15 +34,6 @@ import { doc, setDoc, onSnapshot } from "firebase/firestore";
 import { auth, db } from "./firebaseService.js";
 import { savePublicProfile, saveDailyScore } from "./leaderboardService.js";
 import { todayKey } from "../model/dateModel.js";
-
-// ----- Login / logout (called from the presenters' event handlers) ----------
-// Both return a promise. The result also reaches us through onAuthStateChanged below.
-export function loginWithGoogle() {
-  return signInWithPopup(auth, new GoogleAuthProvider());
-}
-export function logout() {
-  return signOut(auth);
-}
 
 // ----- Converting between model and Firestore -------------------------------
 // Firestore can't store "undefined" or MobX proxies, so we copy plain data.
@@ -215,4 +208,19 @@ export function connectToFirebase(model, watchFunction) {
     saveDailyScore(entry.dateKey, model.user, entry).then(postedACB).catch(console.error);
   }
   watchFunction(scoreToPostCB, postScoreACB);
+
+  // Logging in and out. When it worked, authChangedACB above tells the model.
+  function loginRequestCB() {
+    return model.loginRequest;
+  }
+  function loginFailedACB(error) {
+    // Closing the popup yourself is not worth an error message.
+    if (error.code === "auth/popup-closed-by-user" || error.code === "auth/cancelled-popup-request") return;
+    model.setLoginError("Login failed: " + (error.code || error.message));
+  }
+  function loginOrLogoutACB(request) {
+    if (request.type === "login") signInWithPopup(auth, new GoogleAuthProvider()).catch(loginFailedACB);
+    else signOut(auth).catch(console.error);
+  }
+  watchFunction(loginRequestCB, loginOrLogoutACB);
 }

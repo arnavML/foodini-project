@@ -10,7 +10,8 @@
 //   - running locally with  npm run dev, or
 //   - the page was opened once with ?dev in the address, e.g.
 //       https://foodini-8vd.pages.dev/?dev
-//     (remembered in this browser's localStorage until "Turn off" is pressed)
+//     (remembered in this browser until "Turn off" is pressed)
+// That is model.devMenuOn, which settingsPersistence.js reads and saves.
 // The tools are model actions (model.devResetDailyGame ...), so the changes
 // are saved like any other change.
 // -----------------------------------------------------------------------------
@@ -21,8 +22,6 @@ import { dishAnswer } from "../model/dishNameModel.js";
 import { formatMoney } from "../model/formatModel.js";
 import { SPIN_REWARDS } from "../model/gameRulesModel.js";
 
-// The name under which this browser remembers that the menu is on.
-const STORAGE_KEY = "foodiniDevMode";
 const EXTRA_MONEY = 5000; // "+$50"
 
 // For the "Bonus" line: "+$5, SHIELD"
@@ -40,21 +39,15 @@ const LOTTERY_TESTS = [
   { percent: 50, text: "½ price" },
   { percent: -100, text: "×2 price" },
 ];
-// Is the menu on? Opening the page with ?dev also remembers it.
-function devModeOn() {
-  if (new URLSearchParams(window.location.search).has("dev")) window.localStorage.setItem(STORAGE_KEY, "1");
-  return import.meta.env.DEV || window.localStorage.getItem(STORAGE_KEY) === "1";
-}
 
 export const DevMenu = observer(function DevMenuRender(props) {
   const model = props.model;
-  const [enabled, setEnabled] = useState(devModeOn);
   const [open, setOpen] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [lastAction, setLastAction] = useState("");
 
-  if (!enabled) return null;
+  if (!model.devMenuOn) return null;
 
   // Tells what the last button did, and takes back a half-finished "Clear stats".
   function done(text) {
@@ -134,8 +127,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
     done("Your stats are cleared.");
   }
   function turnOffACB() {
-    window.localStorage.removeItem(STORAGE_KEY);
-    setEnabled(false);
+    model.setDevMenuOn(false);
     setOpen(false);
   }
 
