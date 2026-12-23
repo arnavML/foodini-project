@@ -75,6 +75,7 @@ export function PizzaWheelView(props) {
       </g>
     );
   }
+  // The colours of a prize tag (explained at the top of this file).
   function tagLook(slice, isActive) {
     if (isActive) return "border-ink bg-ink text-mustard";
     if (slice.jackpot) return "border-ink bg-mustard text-ink";

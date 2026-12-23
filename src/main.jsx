@@ -36,9 +36,12 @@ function midnightACB() {
   reactiveModel.checkNewDay(false);
   waitForMidnight();
 }
+// (One second after midnight, so the date has surely changed when we check it.)
 function waitForMidnight() {
   setTimeout(midnightACB, msUntilTomorrow(new Date()) + 1000);
 }
+// (Timers can stand still while a tab is hidden or the phone sleeps, so we also
+// check when the tab is shown again.)
 function tabShownACB() {
   if (document.visibilityState === "visible") reactiveModel.checkNewDay(true);
 }

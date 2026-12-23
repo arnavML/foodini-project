@@ -37,6 +37,7 @@ const MIN_TIME_BETWEEN_REQUESTS = 1100;
 // requests run one by one, never faster than the API allows.
 let queueEnd = Promise.resolve();
 
+// A promise that resolves after ms milliseconds.
 function waitMs(ms) {
   function executorCB(resolve) {
     setTimeout(resolve, ms);
@@ -44,6 +45,8 @@ function waitMs(ms) {
   return new Promise(executorCB);
 }
 
+// Puts one request in the queue and returns ITS promise. (makeRequestCB starts the
+// request, so it isn't sent before its turn.)
 function throttle(makeRequestCB) {
   const requestPromise = queueEnd.then(makeRequestCB);
   function ignoreErrorACB() {} // a failed request must not block the queue

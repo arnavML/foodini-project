@@ -88,6 +88,8 @@ export const model = {
   friendPromiseState: {},
 
   // ===== Computed values (read-only, calculated from the state above) =======
+  // The game on the board, its dish (or drink) and its cards. Which one it is
+  // depends on activeMode.
   get currentGame() {
     if (this.activeMode === "drink") return this.drinkGame;
     return this.activeMode === "daily" ? this.dailyGame : this.freeGame;
@@ -99,22 +101,28 @@ export const model = {
   get currentDish() {
     return this.currentDishPromiseState.data;
   },
+  // The seed shuffles the cards: the date gives everyone the same daily board,
+  // and the start time gives every free game its own.
   get currentCards() {
     if (!this.currentDish || !this.currentGame) return [];
     if (this.currentGame.mode === "drink") return buildDrinkCards(this.currentDish, this.currentGame.dateKey);
     const seed = this.currentGame.mode === "daily" ? this.currentGame.dateKey : String(this.currentGame.startedAt);
     return buildCards(this.currentDish, seed);
   },
+  // The money left, in cents. It is never stored: it is always calculated from
+  // what the player did, so it can't get out of step.
   get currentBalance() {
     if (!this.currentGame) return START_BUDGET;
     const game = this.currentGame;
     const bonus = game.bonusMoney + guessEffectsState(game.guesses, game.guessEffects).change;
     return computeBalance(this.currentCards, game.flippedIds, game.guesses, bonus, game.paidPrices);
   },
+  // "playing", "won" or "lost".
   get currentStatus() {
     if (!this.currentGame) return "playing";
     return computeStatus(this.currentBalance, this.currentGame.guesses, this.currentGame.gaveUp);
   },
+  // The emoji summary to paste to friends (result page).
   get currentShareText() {
     if (!this.currentGame) return "";
     return makeShareText(this.currentGame, this.currentBalance, this.currentStatus);
@@ -258,6 +266,8 @@ export const model = {
       usedAnswers: [...this.history.map(historyAnswer), ...dailyAnswers],
     };
   },
+  // Daily wins in a row, and the numbers of the Stats page. Also calculated
+  // from the history, never stored.
   get streak() {
     return computeStreak(this.history, this.today);
   },
@@ -372,6 +382,7 @@ export const model = {
     else this.today = todayKey(); // free play goes on; the Daily tab starts the new game
   },
 
+  // Shows another game on the board (free play's "Resume" button).
   setActiveMode(mode) {
     if (mode === "free" && !this.freeGame) return; // nothing to show yet
     this.activeMode = mode;
@@ -379,7 +390,7 @@ export const model = {
 
   // ===== Playing =============================================================
   // What this card costs (or cost): what was paid if it is flipped, otherwise
-  // its price after today's spin discount, if there is one.
+  // its price after the price prizes on it, if there are any.
   cardPrice(card) {
     const game = this.currentGame;
     if (!game) return card.price;
@@ -405,6 +416,7 @@ export const model = {
     );
   },
 
+  // Pays for a card and turns it over.
   flipCard(cardId) {
     const card = this.currentCards.find(function sameIdCB(c) {
       return c.id === cardId;
@@ -433,6 +445,7 @@ export const model = {
     applyBonusReward(game, reward, this.currentBalance, this.faceDownCardIds, cardNumber);
   },
 
+  // The player typed in the guess box.
   setGuessText(text) {
     this.guessText = text;
   },
@@ -443,6 +456,7 @@ export const model = {
     this.guessText = suggestion.title;
   },
 
+  // After a guess, and when another game comes on the board.
   clearGuessBox() {
     this.guessText = "";
     this.pickedSuggestion = null;
@@ -463,6 +477,7 @@ export const model = {
     if (this.currentStatus !== "playing") this.finishGame();
   },
 
+  // The player gives up: the game is lost, with a score of $0.
   giveUp() {
     if (this.currentStatus !== "playing") return;
     this.currentGame.gaveUp = true;
@@ -509,6 +524,7 @@ export const model = {
   },
 
   // ===== Leaderboard (its live updates come from loadingService.js) ==========
+  // "everyone" or "friends".
   setLeaderboardScope(scope) {
     this.leaderboardScope = scope;
   },
@@ -517,6 +533,8 @@ export const model = {
   leaderboardChanged(entries) {
     this.leaderboardPromiseState.data = entries;
   },
+  // A live update of the friends' scores: the list becomes { uid: entry }, so the
+  // friends list can look up each friend.
   friendScoresChanged(entries) {
     const scores = {};
     function rememberCB(entry) {
@@ -527,6 +545,8 @@ export const model = {
   },
 
   // ===== Friends ==============================================================
+  // Asks for a friend by code. loadingService.js looks the code up, then calls
+  // friendFound below.
   addFriend(code) {
     const cleanCode = (code || "").trim();
     this.friendRequest = cleanCode ? { code: cleanCode } : null;
@@ -547,6 +567,8 @@ export const model = {
     return profile;
   },
 
+  // Removing works for both sides: the decision is saved in friendLinks, and the
+  // other player's app sees it.
   removeFriend(uid) {
     function otherUidCB(f) {
       return f.uid !== uid;
@@ -571,8 +593,8 @@ export const model = {
 // =============================================================================
 // MobX annotations for main.jsx: observable(model, modelActions).
 // Every method that CHANGES the state is an action. (Getters become computed
-// values by themselves. canFlip is left out on purpose: it only READS state,
-// and the views call it while rendering.)
+// values by themselves. cardPrice, cardAvailable and canFlip are left out on
+// purpose: they only READ state, and the presenters call them while rendering.)
 // =============================================================================
 export const modelActions = {
   ...devToolActions,

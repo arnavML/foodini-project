@@ -6,7 +6,7 @@
      - few colours, each with ONE meaning:
          ink    = text, borders, main buttons
          paper  = background
-         mustard = a revealed INGREDIENT
+         mustard = a revealed INGREDIENT, and the highlight (hover, badges, jackpot)
          sky    = a revealed CLUE
          hit    = correct guess, money still OK
          miss   = wrong guess, money low
@@ -62,7 +62,7 @@
       color: var(--color-mustard);
     }
   }
-  /* a bad result shakes the pop-up (and a tapped cookie wobbles) */
+  /* a bad result shakes the pop-up */
   @keyframes shake {
     20%,
     60% {

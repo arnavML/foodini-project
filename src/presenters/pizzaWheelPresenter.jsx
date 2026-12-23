@@ -18,15 +18,16 @@ import { moodOf } from "../model/bonusLogicModel.js";
 import { plural } from "../model/formatModel.js";
 import { playTick, playSlice, playLiftSlice, playResult } from "../services/soundService.js";
 
+// The numbers behind the show. Angles are in degrees, times in milliseconds.
 const SLICE_DEGREES = 360 / SPIN_REWARDS.length;
-const SPIN_MS = 6000;
+const SPIN_MS = 6000; // how long the wheel turns
 const FULL_TURNS = 6; // before it stops
 const LIFT_AFTER_MS = 2200; // it swings back to the prize, and you see it for a second
 const LAND_AFTER_MS = 1100; // the slice is lifted out
 // Every cut has a peg on the crust. When a peg passes the top it pushes the
 // server aside, and PEG_DEGREES later it slips past.
 const PEG_DEGREES = 12;
-const MAX_TILT = 34;
+const MAX_TILT = 34; // how far a peg pushes the server at most
 // The wheel stops with a peg against the server that hasn't slipped past: it
 // looks as if it could just go one slice further.
 const ALMOST_NEXT = PEG_DEGREES * 0.7;
@@ -51,6 +52,7 @@ function tiltAt(angle) {
 function middleOf(index) {
   return 360 - (index + 0.5) * SLICE_DEGREES;
 }
+// A prize -> what the view needs to draw its slice.
 function toSliceCB(reward) {
   return { label: reward.label, mood: moodOf(reward), jackpot: reward.id === "jackpot" };
 }
@@ -126,6 +128,8 @@ export const PizzaWheel = observer(function PizzaWheelRender(props) {
   }
   useEffect(nextPhaseACB, [phase]);
 
+  // The prize is picked first. Then we calculate the angle where the wheel must stop
+  // to land on it, and start turning.
   function spinACB() {
     if (phase !== "ready" || !model.canSpin) return;
     model.spinDailyWheel(); // picks the prize
@@ -133,6 +137,7 @@ export const PizzaWheel = observer(function PizzaWheelRender(props) {
     setSpin({ from: angle % 360, to: FULL_TURNS * 360 + startOfPrize + ALMOST_NEXT });
     setPhase("spinning");
   }
+  // The big button: close, get ready for the next spin, or spin.
   function actionACB() {
     if (!model.canSpin) props.onClose();
     else if (phase === "landed") setPhase("ready"); // another spin is left

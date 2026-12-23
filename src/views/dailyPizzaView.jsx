@@ -26,7 +26,7 @@
 // -----------------------------------------------------------------------------
 import { polar } from "./pizzaDrawingView.jsx";
 
-const RADIUS = 26;
+const RADIUS = 26; // of the small pizza, in the SVG's own units
 
 // The SVG path of slice number index out of count (from the top, clockwise), or
 // only its first part (0 to 1) for today's clock. polar(radius, degrees) gives a
@@ -59,6 +59,7 @@ export function DailyPizzaView(props) {
   let label = "New in " + props.nextText;
   if (ready) label = props.locked ? "Unlock" : "Spin";
 
+  // Today's slice, filled as far as the day has come, and the clock hand.
   function renderTodayClock() {
     const part = Math.max(0.02, props.dayDone);
     return (

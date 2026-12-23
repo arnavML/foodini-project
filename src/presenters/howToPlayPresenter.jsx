@@ -16,6 +16,7 @@ export const HowToPlay = observer(function HowToPlayRender(props) {
   function closeACB() {
     props.model.closeHowToPlay();
   }
+  // A clue card of the rules, for the price list.
   function toExampleCB(clue) {
     return { emoji: clue.emoji, label: clue.label, priceText: formatMoney(clue.price), priceLevel: priceLevel(clue.price) };
   }

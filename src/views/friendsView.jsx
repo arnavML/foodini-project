@@ -12,6 +12,7 @@
 //   codeCopied, linkCopied
 //   onCopyCode(), onCopyLink(), onAddFriend(code), onRemoveFriend(uid)
 // -----------------------------------------------------------------------------
+// The colours of a friend's result today, by todayMood.
 const TODAY_LOOK = { help: "bg-hit text-white", hurt: "bg-miss text-white", blank: "bg-paper text-ink/70" };
 
 export function FriendsView(props) {

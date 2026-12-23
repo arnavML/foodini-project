@@ -16,6 +16,7 @@ const WIDTH = 472; // the foil in canvas pixels (shown half as big, so it is sha
 const HEIGHT = 192;
 const BRUSH = 52; // how wide a scratch is
 const DONE_AT = 0.5; // the share of the foil that must be gone
+// The colour of the prize text, by mood.
 const PRIZE_LOOK = { help: "text-hit", hurt: "text-miss", blank: "text-ink/65" };
 
 // Draws the silver foil: shiny metal, a pattern of coins, and the text.

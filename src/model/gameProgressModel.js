@@ -4,8 +4,8 @@
 // object that FoodiniModel.js keeps and Firestore saves, and the two things that
 // change it in more than one place: getting a bonus prize, and using up the
 // price prizes of a card.
-// (Arrays are replaced by new ones, never changed inside, so MobX and the
-// saving reaction in firebasePersistence.js notice every change.)
+// (Every change makes a list longer, shorter or new. MobX notices that, and so
+// does the saving reaction in firebasePersistence.js.)
 // -----------------------------------------------------------------------------
 import { MIN_AFTER_SPIN } from "./gameRulesModel.js";
 import { isWrongCB } from "./gameLogicModel.js";

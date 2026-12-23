@@ -10,6 +10,7 @@
 //             (one tile can have several labels: all money prizes share one)
 //   onBack()
 // -----------------------------------------------------------------------------
+// The colours of a group, by mood: the bar on its tiles, and its heading.
 const BAR = { help: "bg-hit", hurt: "bg-miss", blank: "bg-ink/25" };
 const HEADING = { help: "text-hit", hurt: "text-miss", blank: "text-ink/65" };
 

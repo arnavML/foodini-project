@@ -44,6 +44,7 @@ function guideGroup(mood, title, moneyText) {
   const tiles = money.length ? [{ id: mood + "-money", labels: money.map(toLabelCB), text: moneyText, mood }] : [];
   return { id: mood, title, mood, prizes: tiles.concat(rewards.filter(notMoneyCB).map(toTileCB)) };
 }
+// Made once, when the file loads: the prizes never change while the app runs.
 const GUIDE_GROUPS = [
   guideGroup("help", "Good for you", "Money added to today's budget."),
   guideGroup("hurt", "Bad luck", "Money taken from today's budget."),

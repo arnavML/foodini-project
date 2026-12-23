@@ -1,7 +1,8 @@
 // useCopyToClipboardPresenter.js
 // -----------------------------------------------------------------------------
 // One shared helper for "copy this text, then show Copied ✓".
-// Used by the result page (share text) and the leaderboard page (friend code).
+// Used by the result page (share text) and the leaderboard page (friend
+// code and invite link).
 //
 // It is a React "custom hook" (the name starts with "use"): it keeps a tiny
 // piece of UI-only state (copied: true/false) inside the presenter that uses

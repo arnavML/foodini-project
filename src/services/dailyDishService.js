@@ -61,6 +61,8 @@ async function fetchFirstDish(list) {
   return dish;
 }
 
+// The dish of this day: the saved one, or a new one if we are first (steps 1 to 3
+// at the top of this file).
 export async function getDailyDish(dateKey) {
   const dishRef = doc(db, "dailyDishes", dateKey);
   const snapshot = await getDoc(dishRef);

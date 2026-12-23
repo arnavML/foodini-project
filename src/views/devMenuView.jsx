@@ -22,6 +22,7 @@
 //   onOpenMystery("scratch" | "cookie"),
 //   onToggleAnswer(), onHowToPlay(), onClearHistory(), onTurnOff()
 // -----------------------------------------------------------------------------
+// The look of every tool button.
 const TOOL = "btn-plain w-full justify-start gap-2 text-left text-xs";
 
 export function DevMenuView(props) {

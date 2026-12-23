@@ -19,6 +19,7 @@ export const Stats = observer(function StatsRender(props) {
   const stats = model.stats;
   const [selectedBar, setSelectedBar] = useState(null); // index in scoreChart, or null
   const [allDishes, setAllDishes] = useState(false); // show every solved dish, not only the newest 6
+  // A finished game -> a photo card in "Solved dishes".
   function toSolvedDishCB(entry, index) {
     return {
       key: entry.mode + entry.dateKey + entry.dishId + index,
@@ -47,6 +48,7 @@ export const Stats = observer(function StatsRender(props) {
     setSelectedBar(index === selectedBar ? null : index); // click again to hide
   }
 
+  // big: the first three are shown larger.
   const numbers = [
     { label: "Played", value: stats.played, big: true },
     { label: "Win %", value: stats.winRate, big: true },

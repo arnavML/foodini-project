@@ -2,7 +2,8 @@
 // -----------------------------------------------------------------------------
 // The DEVELOPER TOOLS of the model, for testing only (the menu in
 // devMenuPresenter.jsx calls them). FoodiniModel.js adds these methods to the
-// model, so "this" is the model, and MobX saves their changes like any other.
+// model, so "this" is the model. They are actions too, so their changes are saved like
+// any other change (firebasePersistence.js).
 // -----------------------------------------------------------------------------
 import { action } from "mobx";
 import { todayKey, previousDateKey } from "./dateModel.js";

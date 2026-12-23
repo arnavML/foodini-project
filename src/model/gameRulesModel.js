@@ -173,6 +173,7 @@ export const DESCRIBING_WORDS = [
 // A name before "'s" is someone's recipe ("Jean's Seafood Gumbo" -> "Seafood Gumbo"),
 // except in these dish names.
 export const KEEP_BEFORE_APOSTROPHE = ["shepherd", "fisherman", "general", "baker", "farmer", "hunter"];
+// The most words an everyday name may have to count as easy (easy dishes are picked first).
 export const SIMPLE_NAME_MAX_WORDS = 3;
 
 // When a name has no kind of dish from DISH_FAMILIES ("Lemon Garlic Chicken"),
@@ -461,6 +462,7 @@ const CUISINES = [
 function cuisineSearchCB(cuisine) {
   return { type: "main course", cuisine, sortDirection: "desc" }; // "" = any cuisine
 }
+// A search for one kind of dish, from any cuisine.
 function typeSearchCB(type) {
   return { type, cuisine: "", sortDirection: "desc" };
 }
@@ -594,6 +596,7 @@ export const SPIN_REWARDS = [
     text: "Added to today's budget.",
   },
 ];
+// The jackpot: the most money one draw can give.
 export const MAX_SPIN_BONUS = 2500;
 export const MIN_AFTER_SPIN = 100; // $1: a money loss can't end your game
 // One draw a day; a daily streak of this many days (or more) earns a second one.

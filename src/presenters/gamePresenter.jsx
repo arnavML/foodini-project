@@ -34,9 +34,9 @@ function stampFor(percent) {
 // What the player reads while the dish or drink loads.
 const LOADING_TEXTS = { daily: "Setting today's table…", drink: "Mixing today's drink…", free: "Picking a dish for you…" };
 
-// Every kind of game gets its own fresh board (the key), so the display state
-// of one (the lottery, "Sure?") never leaks into another.
-
+// The page around the board. Every kind of game gets its own fresh board (the
+// key), so the display state of one (the lottery, "Sure?") never leaks into
+// another. Only spinNext must survive that change, so it is kept here.
 export const Game = observer(function GameRender(props) {
   const model = props.model;
   const [spinNext, setSpinNext] = useState(false); // open the pizza wheel when the daily board comes back?
@@ -50,6 +50,7 @@ export const Game = observer(function GameRender(props) {
   return <GameBoard key={model.activeMode} model={model} openWheel={spinNext} onWheelOpened={wheelOpenedACB} onLeaveDrink={leaveDrinkACB} />;
 });
 
+// The board of the game that is open now.
 const GameBoard = observer(function GameBoardRender(props) {
   const model = props.model;
   // Tiny UI-only state (is the "Sure?" question showing?), so it lives here,
@@ -114,7 +115,8 @@ const GameBoard = observer(function GameBoardRender(props) {
   }
 
   // ----- Small, display-ready props -------------------------------------------
-  const mysteryTile = model.mysteryTile; // null in free play
+  const mysteryTile = model.mysteryTile; // null in free play and the drink game
+  // A card of the model plus everything CardGridView needs to draw it.
   function prepareCardCB(card) {
     const flipped = finished || game.flippedIds.includes(card.id); // game over: show everything
     const canFlip = model.canFlip(card) && !lotteryRunning;
@@ -156,6 +158,7 @@ const GameBoard = observer(function GameBoardRender(props) {
   }
   const wrongGuesses = game.guesses.filter(isWrongCB).length;
   const isDaily = game.mode === "daily";
+  // What differs per kind of game: the title, a note, and what is in the top right corner.
   let title = "Free play";
   let note = "Free play: no streak, no leaderboard.";
   let corner = null;
@@ -173,6 +176,7 @@ const GameBoard = observer(function GameBoardRender(props) {
       </button>
     );
   }
+  // The line over the board while the card lottery runs.
   let lotteryText = "";
   if (lottery) {
     const prize = stampFor(lottery.bonus.percent).text.toLowerCase();

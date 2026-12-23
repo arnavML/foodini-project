@@ -38,6 +38,7 @@ export const Result = observer(function ResultRender(props) {
   // when the next dish comes.
   let facts = [];
   if (model.currentGame.mode === "daily") {
+    // (The rank needs the full leaderboard: no rank while it shows friends only.)
     const board = model.leaderboardScope === "everyone" ? model.leaderboardPromiseState.data : null;
     function isMineCB(entry) {
       return model.user && entry.uid === model.user.uid;

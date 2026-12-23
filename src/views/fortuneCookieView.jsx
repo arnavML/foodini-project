@@ -17,6 +17,7 @@
 //   fortune     -> { title, mood } on the paper slip once the result is in, else null
 //   onTap()
 // -----------------------------------------------------------------------------
+// The line on the paper slip, by mood.
 const SAYING = {
   help: "Luck is on your plate today.",
   hurt: "Not every cookie is sweet.",
@@ -49,6 +50,7 @@ const MAIN = [
   [110, 108],
   [108, 125],
 ];
+// A list of points as the text of an SVG path: "116 18 L 110 38 L ..."
 function points(list) {
   function pairCB(point) {
     return point[0] + " " + point[1];
@@ -142,6 +144,7 @@ export function FortuneCookieView(props) {
       </>
     );
   }
+  // How a half moves away when the cookie breaks.
   function pieceStyle(side) {
     const shift = side === "left" ? "translate(-20px, 10px) rotate(-12deg)" : "translate(20px, 8px) rotate(10deg)";
     return {
@@ -150,6 +153,7 @@ export function FortuneCookieView(props) {
       transition: "transform 0.7s cubic-bezier(0.2, 0.9, 0.25, 1)",
     };
   }
+  // One half: the whole cookie, cut along the crack by a clipPath.
   function renderPiece(side) {
     return (
       <g style={pieceStyle(side)}>

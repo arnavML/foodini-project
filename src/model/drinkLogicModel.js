@@ -10,6 +10,8 @@ import { DRINK_CLUE_CARDS, DRINK_INGREDIENT_PRICES } from "./gameRulesModel.js";
 import { closeEnough, coreTitle, firstLetterClue, plainLetters, suggestNames } from "./dishNameModel.js";
 import { seededShuffle } from "./gameLogicModel.js";
 
+// All drinks in a mixed order. The seed is a fixed text, so the order is the same
+// for every player and never changes.
 const DRINK_ORDER = seededShuffle(DRINKS, "foodini drinks");
 
 // Today's drink, the same for everyone: the days walk through the shuffled
@@ -19,6 +21,7 @@ export function drinkOfDay(dateKey) {
   return DRINK_ORDER[dayNumber % DRINK_ORDER.length];
 }
 
+// What a clue card says once it is flipped.
 function clueText(kind, drink) {
   if (kind === "glass") return drink.glass;
   if (kind === "alcohol") return drink.alcoholic ? "With alcohol" : "No alcohol";

@@ -24,10 +24,12 @@ export const MysteryTile = observer(function MysteryTileRender(props) {
   const isCookie = model.mysteryTile.kind === "cookie";
   const reward = model.mysteryReward; // null until it is drawn
 
+  // The show is over: play the sound and show the result.
   function landACB() {
     playResult(moodOf(model.mysteryReward));
     setLanded(true);
   }
+  // Each tap cracks the cookie a bit more. The last one draws the prize and breaks it.
   function tapCookieACB() {
     if (taps >= COOKIE_TAPS) return;
     setTaps(taps + 1);

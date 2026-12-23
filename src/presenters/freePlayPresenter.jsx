@@ -1,6 +1,7 @@
 // freePlayPresenter.jsx
 // -----------------------------------------------------------------------------
-// PRESENTER for the free play page.
+// PRESENTER for the free play page. The game itself is played on the game page
+// ("#/", gamePresenter.jsx), so both buttons set the mode and go there.
 // -----------------------------------------------------------------------------
 import { observer } from "mobx-react-lite";
 import { FreePlayView } from "../views/freePlayView.jsx";

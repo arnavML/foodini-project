@@ -15,7 +15,7 @@
 // Building happens in 2 steps, so each step uses the API as little as possible:
 //   1. Info: one search gives 100 dishes WITH their info (≈ 4.5 points).
 //      They become drafts, and their names go into the list. We work through
-//      the searches in gameRules.DISH_SEARCHES; searchIndex + infoOffset
+//      the searches in DISH_SEARCHES (gameRulesModel.js); searchIndex + infoOffset
 //      remember where we are.
 //   2. Prices: each draft needs its price breakdown (1 point each). Then it
 //      is saved in dishes/{id} and marked ready.
@@ -25,7 +25,7 @@ import { db } from "./firebaseService.js";
 import { fetchDishInfoPage, priceDish } from "./foodService.js";
 import { PRICED_DISHES_PER_DAY, INFO_PAGES_PER_DAY, DISH_SEARCHES } from "../model/gameRulesModel.js";
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 100; // dishes per search page
 const MAX_OFFSET = 900; // Spoonacular's limit for one search
 const listRef = doc(db, "meta", "dishNames");
 
@@ -66,6 +66,8 @@ export function rememberDish(dish) {
   return setDoc(doc(db, "dishes", String(dish.id)), { dish, savedAt: serverTimestamp() });
 }
 
+// Saves the list. extra = other fields of the same document to save with it (where
+// the next page is). merge: fields we don't mention stay as they are.
 function saveList(list, extra) {
   return setDoc(listRef, { names: list, ...extra }, { merge: true });
 }
@@ -145,7 +147,7 @@ export async function buildDishDatabase(dateKey) {
     if (!data) return;
     const list = data.names || [];
 
-    // Step 2 runs FIRST, so today's few playable dishes always fit in the quota.
+    // Step 2 runs FIRST, so the dishes that become playable today always fit in the quota.
     let apiCalls = 0;
     for (const entry of list) {
       if (apiCalls >= PRICED_DISHES_PER_DAY) break;

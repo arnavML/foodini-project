@@ -18,6 +18,7 @@
 //   guide        -> the rendered prize guide, or null when it is closed
 //   onAction(), onToggleGuide(), onToggleSound(), onClose()
 // -----------------------------------------------------------------------------
+// The colours of the result box, by mood.
 const RESULT_LOOK = {
   help: "bg-hit text-white",
   hurt: "bg-miss text-white",

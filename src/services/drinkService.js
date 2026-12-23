@@ -3,7 +3,8 @@
 // Our second web API: TheCocktailDB (https://www.thecocktaildb.com/api.php).
 // It gives the ingredients, glass and photo of the drink challenge's drink.
 // "1" in the address is its free public key, and it allows calls from any
-// site, so the browser can call it directly. One request per player and day.
+// site, so the browser can call it directly. We only ask when the drink game is
+// opened, so it is about one request per player and day.
 // -----------------------------------------------------------------------------
 import { playerError } from "../model/loadErrorModel.js";
 

@@ -6,6 +6,7 @@
 // hiss, for scratching and cracking). Presenters call the play... functions.
 // They do nothing when the player turned the sound off.
 // -----------------------------------------------------------------------------
+// Sound on or off is remembered in this browser (localStorage), not in the account.
 const SOUND_KEY = "foodiniSound";
 let audio = null; // the browser's sound output, made at the first sound
 
@@ -58,21 +59,27 @@ function noise(pitchHz, lengthMs, volume, delayMs = 0) {
   hiss.connect(filter);
   playSource(hiss, filter, lengthMs, volume, delayMs);
 }
+// Vibrates the phone. pattern = milliseconds, or a list: buzz, pause, buzz...
 function buzz(pattern) {
   if (isSoundOn() && navigator.vibrate) navigator.vibrate(pattern);
 }
 
+// (The numbers below were chosen by ear: pitch in Hz, length in ms, volume 0 to 1,
+// and for a second sound how many ms later it starts.)
 // ----- The pizza wheel -----
 export function playTick() {
+  // a peg slips past the server
   tone(1700, 25, "square", 0.025);
   buzz(5);
 }
 export function playSlice() {
+  // the cutter goes through the crust
   noise(2500, 160, 0.2);
   tone(180, 60, "triangle", 0.04);
   buzz(8);
 }
 export function playLiftSlice() {
+  // two notes going up
   tone(330, 90, "triangle", 0.06);
   tone(495, 110, "triangle", 0.05, 70);
   buzz(12);
@@ -82,6 +89,7 @@ export function playScratch() {
   noise(3800, 55, 0.1);
 }
 export function playFoilReveal() {
+  // the last foil slides off, with a small sparkle
   noise(4500, 260, 0.06);
   tone(1568, 140, "sine", 0.025, 60);
   tone(2093, 140, "sine", 0.022, 130);
@@ -93,8 +101,8 @@ export function playCookieTap() {
   buzz(15);
 }
 export function playCookieBreak() {
-  tone(80, 220, "sine", 0.35);
-  noise(900, 240, 0.4);
+  tone(80, 220, "sine", 0.35); // the blow
+  noise(900, 240, 0.4); // the big crack
   noise(3000, 60, 0.12, 120); // crumbs
   noise(3500, 60, 0.1, 220);
   buzz([25, 30, 60]);
@@ -105,6 +113,7 @@ export function playLotteryHop() {
   buzz(4);
 }
 export function playStamp() {
+  // the stamp hits the card
   noise(800, 70, 0.3);
   tone(110, 140, "sine", 0.25);
   buzz(30);

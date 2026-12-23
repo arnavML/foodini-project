@@ -4,7 +4,7 @@
 // Three short steps; the rest is folded away under "All the rules".
 // Props:
 //   budgetText, penaltyText -> "$100", "$10"
-//   maxSpinBonusText        -> "$20" (the biggest daily-spin money prize)
+//   maxSpinBonusText        -> "$25" (the biggest money prize of the daily bonus)
 //   clues                   -> [{ emoji, label, priceText, priceLevel }]  (priceLevel: 0 cheap .. 4 expensive)
 //   priceScale              -> the texts of the price colours
 //   onClose()

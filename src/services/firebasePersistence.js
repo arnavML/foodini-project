@@ -16,6 +16,8 @@
 //      a REACTION writes the changed fields back       (modelToPersistence)
 //   4. When the model marks a daily score as "to post" (model.scoreToPost),
 //      a second REACTION posts it to the leaderboard.
+//   5. When my name or my friends change, a third REACTION saves my public
+//      profile.
 //
 // So the model never calls Firestore: persistence is a SIDE EFFECT that runs
 // because the model changed. And this file never changes the model's state
@@ -32,6 +34,7 @@ import { savePublicProfile, saveDailyScore } from "./leaderboardService.js";
 import { todayKey } from "../model/dateModel.js";
 
 // ----- Login / logout (called from the presenters' event handlers) ----------
+// Both return a promise. The result also reaches us through onAuthStateChanged below.
 export function loginWithGoogle() {
   return signInWithPopup(auth, new GoogleAuthProvider());
 }
@@ -66,6 +69,7 @@ function cleanSavedData(data) {
   };
 }
 
+// Puts saved data into the model, through the model's own actions.
 export function persistenceToModel(saved, model) {
   if (model.ready) model.syncSavedData(saved); // changed in another tab or device
   else model.restoreSavedData(saved); // just logged in
@@ -88,6 +92,7 @@ let savedFields = {};
 // zone) would otherwise keep answering each other's save with their own, forever.
 let isReceiving = false;
 
+// The saved fields as texts: { history: "[...]", friends: "[...]", ... }
 function toFields(source) {
   const data = modelToPersistence(source); // (the model, or plain saved data with the same fields)
   function toTextCB(name) {
@@ -96,6 +101,7 @@ function toFields(source) {
   return Object.fromEntries(Object.keys(data).map(toTextCB));
 }
 
+// Writes the fields that changed since the last save (or the last answer).
 export function saveToFirebase(model) {
   if (!model.ready || !model.user) return; // never overwrite before we have read!
   if (isReceiving) return;

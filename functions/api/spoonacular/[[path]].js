@@ -10,9 +10,9 @@
 //   1. The Spoonacular key stays secret: it is a Cloudflare environment
 //      variable (SPOONACULAR_KEY), never part of the JavaScript users download.
 //   2. No CORS problem: the browser only talks to our own domain.
-//   3. Caching: the daily dish search and price breakdowns are the same for
-//      everyone, so Cloudflare's cache answers repeated requests for free.
-//      That protects our small quota (50 points/day on the free plan).
+//   3. Caching: the same request gives the same answer all day, so Cloudflare's
+//      cache answers it for free the second time. That protects our small quota
+//      (50 points/day for each key on the free plan).
 //
 // "[[path]]" in the file name means "match any number of path parts", so
 // params.path is e.g. ["recipes", "716429", "priceBreakdownWidget.json"].
@@ -26,8 +26,10 @@ const ALLOWED_PATHS = [
   /^recipes\/\d+\/priceBreakdownWidget\.json$/,
 ];
 
+// How long an answer stays in the cache.
 const ONE_DAY_SECONDS = 60 * 60 * 24;
 
+// An error answer: a status code and a message, as JSON.
 function jsonError(status, message) {
   return new Response(JSON.stringify({ message }), {
     status,
@@ -47,6 +49,9 @@ function apiKeys(env) {
     .filter(Boolean);
 }
 
+// Cloudflare calls this for every GET request to /api/spoonacular/...
+// It checks the path, looks in the cache, asks Spoonacular if needed, and saves
+// a good answer in the cache.
 export async function onRequestGet(context) {
   const { request, env, params } = context;
   const path = [].concat(params.path || []).join("/");
@@ -66,7 +71,8 @@ export async function onRequestGet(context) {
   const incoming = new URL(request.url);
   const target = "https://api.spoonacular.com/" + path + incoming.search;
 
-  // Random searches (free play) must NOT be cached, everything else can be.
+  // A random search must give a new answer every time, so it is never cached.
+  // (The app doesn't ask for one now: free play picks from our own database.)
   const cacheable = incoming.searchParams.get("sort") !== "random";
   const cache = caches.default;
   const cacheKey = new Request(incoming.toString(), { method: "GET" });
@@ -92,6 +98,8 @@ export async function onRequestGet(context) {
     },
   });
 
+  // waitUntil: the player gets the answer now, and Cloudflare saves it afterwards.
+  // (An answer can be read only once, so the cache gets a clone.)
   if (cacheable && upstream.status === 200) {
     context.waitUntil(cache.put(cacheKey, response.clone()));
   }

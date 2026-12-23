@@ -6,6 +6,7 @@
 // Props:
 //   sliceCount -> 12
 // -----------------------------------------------------------------------------
+// The colours of the pizza.
 const CRUST = "#d38f45";
 const CRUST_LIGHT = "#e6ad62";
 const TOAST = "#a8642a";
@@ -49,14 +50,17 @@ export function numbersTo(count) {
   return [...Array(count).keys()];
 }
 
+// A darker, toasted spot on the crust.
 function renderToastCB(n) {
   const degrees = n * 11 + wobble(n) * 9;
   return <ellipse key={n} rx={2.2 + wobble(n + 0.6) * 1.8} ry="1.3" fill={TOAST} opacity="0.55" transform={placeAt(polar(95, degrees), degrees)} />;
 }
+// A lighter or browner spot in the cheese.
 function renderCheeseSpotCB(n) {
   const spot = polar(8 + wobble(n + 11) * 66, wobble(n + 10) * 360);
   return <ellipse key={n} rx={4 + wobble(n + 13) * 4} ry="3" fill={n % 3 === 0 ? CHEESE_BROWN : CHEESE_LIGHT} opacity="0.6" transform={placeAt(spot, n * 40)} />;
 }
+// One slice of pepperoni. Props: spot = { x, y }, size (its radius), turn (degrees)
 function Pepperoni(props) {
   return (
     <g transform={placeAt(props.spot, props.turn)}>

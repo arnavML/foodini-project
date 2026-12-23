@@ -7,6 +7,7 @@
 // -----------------------------------------------------------------------------
 const PLAIN_TEXT = "We couldn't load this. Check your internet connection, then try again.";
 
+// An error whose text may be shown to the player (forPlayer marks it).
 export function playerError(text) {
   const error = new Error(text);
   error.forPlayer = true;

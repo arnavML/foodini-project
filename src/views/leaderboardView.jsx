@@ -21,6 +21,7 @@ const PODIUM = [
   { place: 2, block: "h-8", avatar: "bg-paper" },
 ];
 
+// A square with the first letter of a player's name. big: for the winner.
 function Avatar(props) {
   return (
     <span
@@ -46,6 +47,7 @@ export function LeaderboardView(props) {
   function tabClass(scope) {
     return "caps flex-1 py-2 " + (props.scope === scope ? "bg-ink text-paper" : "bg-white hover:bg-mustard");
   }
+  // One step of the podium (an empty space if fewer than 3 players are on the board).
   function renderStepCB(step) {
     const entry = props.entries[step.place];
     if (!entry) return <div key={step.place} className="flex-1" />;

@@ -19,7 +19,7 @@ import { LeaderboardPageView } from "../views/leaderboardPageView.jsx";
 import { formatMoney, formatDay } from "../model/formatModel.js";
 import { useCopyToClipboard } from "./useCopyToClipboardPresenter.js";
 
-// "Arnav Kumar" -> "A" (for the little avatar squares)
+// "Julia Child" -> "J" (for the little avatar squares)
 function initialOf(name) {
   return (name || "?").trim().charAt(0) || "?";
 }
@@ -69,6 +69,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
   }
 
   // ----- friends -----
+  // The promise state of the last "add friend" -> one word and one line for the view.
   const friendState = model.friendPromiseState;
   let status = "";
   let message = "";
@@ -89,6 +90,7 @@ export const Leaderboard = observer(function LeaderboardRender(props) {
   function copyLinkACB() {
     copyLink(window.location.origin + window.location.pathname + "#/leaderboard?add=" + model.user.uid);
   }
+  // A friend plus today's result (friendScores only has the friends who have played).
   function toFriendCB(friend) {
     const today = model.friendScores[friend.uid];
     let todayText = "Not played";

@@ -1,9 +1,9 @@
 // devMenuPresenter.jsx
 // -----------------------------------------------------------------------------
 // PRESENTER for the developer menu: a 🛠 button in the corner that opens
-// testing tools (start today's game over, spin again, pick the next prize,
-// run the card lottery, open a scratch card or fortune cookie, flip the
-// mystery tile, add money, show the answer,
+// testing tools (start today's game or drink over, skip the drink, spin again,
+// pick the next prize, run the card lottery, open a scratch card or fortune
+// cookie, flip the mystery tile, add money or a streak day, show the answer,
 // clear your stats). Normal players never see it.
 //
 // It is ON when:
@@ -21,9 +21,11 @@ import { dishAnswer } from "../model/dishNameModel.js";
 import { formatMoney } from "../model/formatModel.js";
 import { SPIN_REWARDS } from "../model/gameRulesModel.js";
 
+// The name under which this browser remembers that the menu is on.
 const STORAGE_KEY = "foodiniDevMode";
 const EXTRA_MONEY = 5000; // "+$50"
 
+// For the "Bonus" line: "+$5, SHIELD"
 function labelCB(reward) {
   return reward.label;
 }
@@ -38,6 +40,7 @@ const LOTTERY_TESTS = [
   { percent: 50, text: "½ price" },
   { percent: -100, text: "×2 price" },
 ];
+// Is the menu on? Opening the page with ?dev also remembers it.
 function devModeOn() {
   if (new URLSearchParams(window.location.search).has("dev")) window.localStorage.setItem(STORAGE_KEY, "1");
   return import.meta.env.DEV || window.localStorage.getItem(STORAGE_KEY) === "1";
@@ -53,6 +56,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
 
   if (!enabled) return null;
 
+  // Tells what the last button did, and takes back a half-finished "Clear stats".
   function done(text) {
     setLastAction(text);
     setConfirmClear(false);
@@ -79,6 +83,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
     model.devSolveDrink();
     done("The pizza spin is unlocked. \"Reset today's drink\" brings the drink back.");
   }
+  // (Compares before and after, to tell if the reset gave more back than the drink.)
   function resetDrinkACB() {
     const startedAt = model.dailyGame ? model.dailyGame.startedAt : null;
     const spins = model.spinsLeft;
@@ -161,6 +166,7 @@ export const DevMenu = observer(function DevMenuRender(props) {
     const list = model.priceBonusList.map(describeCB);
     return list.length ? list.join("; ") : "None";
   }
+  // The shields and curses that haven't been used yet.
   function effectFact() {
     function waitingCB(effect) {
       return !effect.used;

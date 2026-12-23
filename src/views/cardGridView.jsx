@@ -5,11 +5,12 @@
 // exactly two children: the FRONT (face down) and the BACK (revealed).
 //
 // Props:
-//   cards -> [{ id, type, kind, label, emoji, priceText, oldPriceText, priceChange, text, image, flipped, canFlip, tooExpensive, waitText }]
+//   cards -> [{ id, type, kind, label, emoji, text, image, priceText, flipped, canFlip, ... }]
+//            and these, which change how a card looks:
 //            priceLevel: 0 (cheap) to 4 (expensive) -> the colour of the face-down card
 //            tooExpensive: face down but you can't afford it -> the tile says so
 //            waitText: "No set origin" on an Origin card that can't be flipped (else "")
-//            priceChange: "down" / "up" when today's spin changed the price (else "");
+//            priceChange: "down" / "up" when a price prize changed the price (else "");
 //                         oldPriceText is then the normal price
 //            mystery: this flipped card was today's mystery tile (it gets a "?" mark)
 //            the card lottery (gamePresenter.jsx): lit = the light is on this card now,
@@ -30,6 +31,7 @@ const ReactCardFlip = ReactCardFlipPackage.default || ReactCardFlipPackage;
 
 // Colour of a REVEALED tile: ingredients mustard, clues sky.
 const BACK_COLOR = { ingredient: "bg-mustard", clue: "bg-sky" };
+// What the front and the back of a tile have in common.
 const TILE = "flex h-full w-full flex-col items-center justify-center border-3 border-ink text-center";
 // Ink colour of a stamp: green for a good prize, red for a bad one.
 function stampColor(stamp) {

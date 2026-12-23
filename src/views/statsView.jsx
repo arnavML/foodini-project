@@ -12,7 +12,7 @@
 //   numbers       -> [{ label, value, big }] already formatted (e.g. "$46")
 //   hasGames      -> false before the first finished game
 //   calendar      -> [{ dateKey, day, state: "won" | "lost" | "none", today }]
-//   scoreChart    -> [{ day: "8 Dec", score: 46 }] last daily games (dollars)
+//   scoreChart    -> [{ day: "8 Dec", score: 46, title, won }] last daily games (dollars)
 //   selectedBar   -> index of the clicked bar, or null
 //   selectedDay   -> { day, title, result } of the clicked bar, or null
 //   onSelectBar(index) -> a bar was clicked (Recharts' onClick event)
@@ -24,12 +24,15 @@
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from "recharts";
 
 const INK = "#111111";
+// The look and the tooltip of a calendar day, by its state.
 const DAY_LOOK = { won: "bg-hit text-white", lost: "bg-miss text-white", none: "bg-white text-ink/65" };
 const DAY_TEXT = { won: "solved", lost: "not solved", none: "not played" };
+// The colours of the chart's bars. Recharts needs colour values, not Tailwind classes.
 const SELECTED_BAR = "#8ab4ff";
 const WON_BAR = "#ffcf33";
 const LOST_BAR = "#cf321f";
 
+// For the chart's axis and tooltip: 46 -> "$46"
 function dollarsCB(value) {
   return "$" + value;
 }
@@ -58,11 +61,13 @@ export function StatsView(props) {
   function barClickedACB(bar, index) {
     props.onSelectBar(index);
   }
+  // Each bar gets its own colour: won, lost, or the one that was clicked.
   function renderBarCB(point, index) {
     let color = point.won ? WON_BAR : LOST_BAR;
     if (index === props.selectedBar) color = SELECTED_BAR;
     return <Cell key={index} fill={color} />;
   }
+  // The longest row fills the width, and the others are drawn in proportion to it.
   const mostFlips = Math.max(1, ...props.flips.map(countCB));
   function countCB(row) {
     return row.count;

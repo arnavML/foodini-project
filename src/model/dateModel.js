@@ -13,6 +13,7 @@ export function toDateKey(date) {
   return year + "-" + month + "-" + day;
 }
 
+// Today's date key.
 export function todayKey() {
   return toDateKey(new Date());
 }

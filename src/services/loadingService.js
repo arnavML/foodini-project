@@ -28,6 +28,7 @@ import { getDishList, getSavedDish, findDishWithIngredients } from "./dishCacheS
 import { getDrink } from "./drinkService.js";
 import { watchDailyLeaderboard, watchFriendLinks, findProfile } from "./leaderboardService.js";
 
+// The functions that really load things. The tests replace them with fakes.
 const realServices = { getDailyDish, getDishList, getSavedDish, getDrink, watchDailyLeaderboard, watchFriendLinks, findProfile };
 
 // Called ONCE from main.jsx. watchFunction is MobX's reaction(check, effect).
