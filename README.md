@@ -37,6 +37,8 @@ npm test                      # game-rule tests + proxy tests
 npm run build                 # deployable version in dist/ (NOT minified, as the course requires)
 ```
 
+**Developer menu (for testing):** open https://foodini-8vd.pages.dev/?dev, log in and click 🛠 in the bottom-right corner. You can start today's game over, add $50, skip the drink challenge, choose the next prize, open the bonus games and show the answer, so you don't have to wait a day to test again. It stays on in that browser until you click "Turn off developer mode", and it is on by default with `npm run dev`. It changes the game of the account you are logged in with, and "Clear my stats" deletes that account's game history. The leaderboard keeps the first score you posted today.
+
 ## Architecture (MVP + MobX)
 
 - **Model** (`src/model/`): all state lives in one MobX observable, `FoodiniModel.js`. State only changes inside **MobX actions** (`enforceActions` is on in `main.jsx`); the game rules are pure functions in the `...LogicModel.js` files, one subject per file.
