@@ -82,6 +82,12 @@ function userDocument(model) {
 //     can't overwrite the whole history with its old copy
 //   - data that just CAME from Firestore isn't written straight back
 let savedFields = {};
+
+// true while we put data from Firestore into the model. Nothing is saved then:
+// two copies with a different date (just after midnight, or in another time
+// zone) would otherwise keep answering each other's save with their own, forever.
+let isReceiving = false;
+
 function toFields(source) {
   const data = modelToPersistence(source); // (the model, or plain saved data with the same fields)
   function toTextCB(name) {
@@ -92,6 +98,7 @@ function toFields(source) {
 
 export function saveToFirebase(model) {
   if (!model.ready || !model.user) return; // never overwrite before we have read!
+  if (isReceiving) return;
   const fields = toFields(model);
   function isChangedCB(name) {
     return fields[name] !== savedFields[name];
@@ -110,8 +117,10 @@ export function watchFirebase(model) {
     // browser's memory while offline: only what the SERVER says counts.
     if (snapshot.metadata.hasPendingWrites || snapshot.metadata.fromCache) return;
     const saved = cleanSavedData(snapshot.data());
-    savedFields = toFields(saved); // first, because changing the model runs the save reaction at once
+    savedFields = toFields(saved);
+    isReceiving = true; // changing the model runs the save reaction at once
     persistenceToModel(saved, model);
+    isReceiving = false;
     if (!model.ready) model.savedDataReady();
   }
   function readFailedACB(error) {
